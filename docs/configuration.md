@@ -35,7 +35,7 @@ Booleans accept `--<flag>` and `--no-<flag>` (for example `--no-auto-download`) 
 | `LOG_LEVEL` | `--log-level` | `info` | no | `trace`, `debug`, `info`, `warn`, `error` or `silent`. |
 | `LOG_FORMAT` | `--log-format` | `pretty` on a TTY, else `json` | no | `pretty` or `json`. |
 | `BASE_URL` | `--base-url` | unset | no | Public URL of this server (absolute URL). |
-| `TRUST_PROXY` | `--trust-proxy` / `--no-trust-proxy` | `false` | no | Rate-limit by `CF-Connecting-IP`, else the rightmost `X-Forwarded-For` hop (behind nginx, Caddy, Cloudflare). Does not grant keyless access. |
+| `TRUST_PROXY` | `--trust-proxy` / `--no-trust-proxy` | `false` | no | Rate-limit by the rightmost `X-Forwarded-For` hop (behind nginx, Caddy, a tunnel). `TRUST_PROXY=cloudflare` (env only) also trusts `CF-Connecting-IP`; use it only when every request passes through Cloudflare. Does not grant keyless access. |
 | `HTTP_IDLE_TIMEOUT_SEC` | `--idle-timeout` | `255` | no | Seconds without any byte moving before a connection is closed, 0-255 (0 = never). This also cuts a response stream mid-body, so the client sees a truncated 200. |
 
 ### Default voice aliases

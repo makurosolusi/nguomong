@@ -48,8 +48,8 @@ export const CORE_DEFS: ConfigDef[] = [
   },
   {
     ...base, key: "trustProxy", env: "TRUST_PROXY", flags: ["--trust-proxy"], type: "boolean",
-    schema: z.stringbool(), expect: "boolean", default: () => false,
-    description: "Trust X-Forwarded-* and CF-Connecting-IP (behind nginx, Caddy, Cloudflare).",
+    schema: z.union([z.literal("cloudflare"), z.stringbool()]), expect: "boolean or cloudflare", default: () => false,
+    description: "Trust the proxy's X-Forwarded-For (rightmost hop). Use cloudflare to also trust CF-Connecting-IP (only behind Cloudflare or cloudflared).",
   },
   {
     ...base, key: "idleTimeoutSec", env: "HTTP_IDLE_TIMEOUT_SEC", flags: ["--idle-timeout"], type: "integer",
