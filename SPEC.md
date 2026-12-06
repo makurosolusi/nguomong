@@ -55,7 +55,7 @@ An **embedded manifest** (`src/server/assets/manifest.ts`, generated at build ti
 - `MODEL_BASE_URL` defaults to the **GitHub Release of this repo** (public): a dedicated tag `assets-supertonic3-v1`, separate from app releases, so URLs never change and the 383 MB is never re-uploaded. Release assets are flat files, and the manifest maps each one to its path (`onnx__vector_estimator.onnx` → `model/onnx/vector_estimator.onnx`). The release also carries `LICENSE` (OpenRAIL-M) and the use restrictions, as redistribution requires.
 - Fallback URL: a Hugging Face mirror under the owner's account (free). The upstream `Supertone/supertonic-3` repo is the last fallback. All values live in config (Rule 15). Never put model files in git or LFS (100 MB file limit, 1 GB/month LFS quota).
 - The ONNX Runtime library is downloaded straight from the official microsoft/onnxruntime GitHub release; it is not mirrored.
-- Checksums come from the verified local copy (`~/.wibu/tts/model`). A build script (`scripts/assets-manifest.ts`) writes them into the manifest. The build fails if any file is unreachable or has the wrong hash.
+- Checksums come from the verified local copy (`~/.wibu/tts/model`). A build script (`scripts/assets-stage.ts`) writes them into the manifest. The build fails if any file is unreachable or has the wrong hash.
 
 ### 2.2 Behaviour
 
