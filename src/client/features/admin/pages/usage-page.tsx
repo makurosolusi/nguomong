@@ -43,7 +43,7 @@ export function UsagePage() {
         }
       />
 
-      <div className="overflow-hidden rounded-card border border-line bg-surface/80 backdrop-blur-sm">
+      <div className="overflow-hidden rounded-xl border border-border bg-card/80 backdrop-blur-sm">
         <Table>
           <TableCaption className="sr-only">{t("usage.caption")}</TableCaption>
           <TableHeader>
@@ -60,9 +60,9 @@ export function UsagePage() {
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={cols}>
                   <div role="alert" className="grid justify-items-center gap-2 py-10 text-center">
-                    <AlertTriangle className="size-6 text-danger" aria-hidden="true" />
+                    <AlertTriangle className="size-6 text-destructive" aria-hidden="true" />
                     <p className="font-medium">{t("common.loadError")}</p>
-                    <p className="max-w-sm text-sm text-muted">{query.error.message}</p>
+                    <p className="max-w-sm text-sm text-muted-foreground">{query.error.message}</p>
                     <Button size="sm" variant="outline" onClick={() => void query.refetch()}>{t("common.retry")}</Button>
                   </div>
                 </TableCell>
@@ -81,9 +81,9 @@ export function UsagePage() {
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={cols}>
                   <div className="grid justify-items-center gap-2 py-12 text-center">
-                    <BarChart3 className="size-8 text-muted" aria-hidden="true" />
+                    <BarChart3 className="size-8 text-muted-foreground" aria-hidden="true" />
                     <p className="font-medium">{t("usage.empty.title")}</p>
-                    <p className="max-w-sm text-sm text-muted">{t("usage.empty.hint")}</p>
+                    <p className="max-w-sm text-sm text-muted-foreground">{t("usage.empty.hint")}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -95,27 +95,27 @@ export function UsagePage() {
                       <Initial name={r.name ?? "?"} />
                       <div className="grid min-w-0">
                         <span className="truncate font-medium">{r.name ?? t("usage.anonymous")}</span>
-                        {r.email && <span className="truncate text-xs text-muted">{r.email}</span>}
+                        {r.email && <span className="truncate text-xs text-muted-foreground">{r.email}</span>}
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     <div className="grid justify-items-end gap-1">
                       {nf.format(r.requests)}
-                      <div className="h-1 w-20 overflow-hidden rounded-full bg-line" role="img" aria-label={`${t("usage.columns.share")}: ${new Intl.NumberFormat(lng, { style: "percent", maximumFractionDigits: 0 }).format(share(r.requests, pageRequests))}`}>
-                        <div className="h-full rounded-full bg-[image:var(--grad)]" style={{ width: `${share(r.requests, maxRequests) * 100}%` }} />
+                      <div className="h-1 w-20 overflow-hidden rounded-full bg-border" role="img" aria-label={`${t("usage.columns.share")}: ${new Intl.NumberFormat(lng, { style: "percent", maximumFractionDigits: 0 }).format(share(r.requests, pageRequests))}`}>
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${share(r.requests, maxRequests) * 100}%` }} />
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="hidden text-right tabular-nums sm:table-cell">{compact(r.chars, lng)}</TableCell>
                   <TableCell className="hidden text-right tabular-nums md:table-cell">{formatAudio(r.audioMs, lng)}</TableCell>
-                  <TableCell className={cn("hidden text-right tabular-nums md:table-cell", r.errors > 0 && "text-danger")}>{nf.format(r.errors)}</TableCell>
+                  <TableCell className={cn("hidden text-right tabular-nums md:table-cell", r.errors > 0 && "text-destructive")}>{nf.format(r.errors)}</TableCell>
                 </TableRow>
               ))
             )}
           </TableBody>
           {rows && rows.length > 0 && (
-            <tfoot className="border-t border-line bg-surface-2/60">
+            <tfoot className="border-t border-border bg-secondary/60">
               <TableRow className="hover:bg-transparent">
                 <TableCell className="font-medium">{t("usage.totals")}</TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">{nf.format(pageRequests)}</TableCell>
@@ -128,7 +128,7 @@ export function UsagePage() {
         </Table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <span aria-live="polite">{t("usage.range_", { from, to, total })}</span>
         <Pagination page={page} pageCount={pageCount(total, PAGE_SIZE)} onPageChange={setPage} />
       </div>

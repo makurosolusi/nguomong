@@ -28,7 +28,7 @@ export function SuccessScreen({ onContinue }: { onContinue: () => void }) {
       </div>
       <div className="space-y-1.5">
         <h2 className="font-display text-2xl font-bold tracking-tight">{t("success.title")}</h2>
-        <p className="text-sm text-muted">{t("success.body")}</p>
+        <p className="text-sm text-muted-foreground">{t("success.body")}</p>
       </div>
       <Button variant="outline" onClick={onContinue}>
         {t("success.go")}

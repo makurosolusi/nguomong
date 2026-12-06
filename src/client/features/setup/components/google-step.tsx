@@ -53,7 +53,7 @@ export function GoogleStep({ wizard, redirectUri }: Props) {
       <div className="grid gap-2">
         <p className="text-sm font-medium">{t("google.redirectUri")}</p>
         <CopyField value={redirectUri} what={t("google.redirectUri")} />
-        <p className="text-xs text-muted">{t("google.redirectHint")}</p>
+        <p className="text-xs text-muted-foreground">{t("google.redirectHint")}</p>
         {originDiffers(baseUrl) && (
           <p role="alert" className="text-xs text-destructive">
             {t("google.originMismatch", { url: baseUrl })}
@@ -61,7 +61,7 @@ export function GoogleStep({ wizard, redirectUri }: Props) {
         )}
       </div>
 
-      <section className="mt-6 rounded-xl border border-line bg-surface-2/40 p-4" aria-labelledby="google-guide">
+      <section className="mt-6 rounded-xl border border-border bg-secondary/40 p-4" aria-labelledby="google-guide">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 id="google-guide" className="text-sm font-semibold">
             {t("google.guideTitle")}
@@ -76,17 +76,17 @@ export function GoogleStep({ wizard, redirectUri }: Props) {
         <ol className="grid gap-2.5 text-sm">
           {GUIDE_KEYS.map((key, i) => (
             <li key={key} className="flex gap-3">
-              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent/15 text-[0.7rem] font-semibold text-accent-text" aria-hidden="true">
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[0.7rem] font-semibold text-primary" aria-hidden="true">
                 {i + 1}
               </span>
-              <span className="text-muted">{t(`google.${key}`)}</span>
+              <span className="text-muted-foreground">{t(`google.${key}`)}</span>
             </li>
           ))}
         </ol>
       </section>
 
       <form className="mt-6 grid gap-5" onSubmit={(e) => e.preventDefault()} noValidate>
-        {wizard.googleReady && <p className="text-xs text-muted">{t("google.configured")}</p>}
+        {wizard.googleReady && <p className="text-xs text-muted-foreground">{t("google.configured")}</p>}
         <RhfField control={control} name="clientId" label={t("google.clientId")} required={!wizard.googleReady}>
           {(w, field) => <Input {...w} {...field} autoComplete="off" spellCheck={false} className="font-mono text-xs" placeholder="1234567890-abc.apps.googleusercontent.com" />}
         </RhfField>
@@ -108,17 +108,17 @@ export function GoogleStep({ wizard, redirectUri }: Props) {
           <p role="status" aria-live="polite" className="flex min-w-0 flex-1 items-start gap-2 text-sm">
             {test.kind === "ok" && (
               <>
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />
-                <span className="text-ok">{t("google.testOk")}</span>
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-chart-2" aria-hidden="true" />
+                <span className="text-chart-2">{t("google.testOk")}</span>
               </>
             )}
             {(test.kind === "fail" || test.kind === "error") && (
               <>
-                <XCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
-                <span className="text-danger">{t(test.kind === "fail" ? "google.testFail" : "google.testError", { message: test.message })}</span>
+                <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                <span className="text-destructive">{t(test.kind === "fail" ? "google.testFail" : "google.testError", { message: test.message })}</span>
               </>
             )}
-            {test.kind === "idle" && <span className="text-muted">{passed ? t("google.configured") : t("google.testIdle")}</span>}
+            {test.kind === "idle" && <span className="text-muted-foreground">{passed ? t("google.configured") : t("google.testIdle")}</span>}
           </p>
         </div>
       </form>

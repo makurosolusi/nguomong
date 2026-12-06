@@ -93,14 +93,14 @@ function WizardProgress({ wizard }: { wizard: Wizard }) {
   const { t } = useTranslation("setup");
   const percent = Math.round(((wizard.steps.indexOf(wizard.step) + 1) / wizard.steps.length) * 100);
   return (
-    <div className="-mt-2 mb-6 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t("common.progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-      <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${percent}%`, background: "var(--grad)" }} />
+    <div className="-mt-2 mb-6 h-1.5 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label={t("common.progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${percent}%`, background: "var(--primary)" }} />
     </div>
   );
 }
 
 function Notice({ children }: { children: ReactNode }) {
-  return <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">{children}</div>;
+  return <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">{children}</div>;
 }
 
 function ReadyBody({ snapshot, wizard, magic, refresh, redirect, finish, markClaimed, leave }: Extract<Body, { kind: "ready" }>) {
@@ -114,10 +114,10 @@ function ReadyBody({ snapshot, wizard, magic, refresh, redirect, finish, markCla
     <>
       {snapshot.claimMode === "first_login" && (
         <Notice>
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="space-y-1">
             <Badge variant="danger">{t("firstLogin.badge")}</Badge>
-            <p className="text-muted">{t("firstLogin.warning")}</p>
+            <p className="text-muted-foreground">{t("firstLogin.warning")}</p>
           </div>
         </Notice>
       )}

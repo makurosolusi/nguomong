@@ -81,17 +81,17 @@ function Take({ entry, label, player, themeKey, onPlay, onPause }: { entry: Hist
   const v = voiceInfo(entry.settings.voice);
   const rtf = rtfOf(entry.metrics);
   return (
-    <div className="space-y-2 rounded-xl border border-line bg-surface/60 p-3">
+    <div className="space-y-2 rounded-xl border border-border bg-card/60 p-3">
       <div className="flex items-center gap-2">
-        <span className="grid size-6 place-items-center rounded-md bg-surface-2 font-mono text-xs font-bold">{label}</span>
+        <span className="grid size-6 place-items-center rounded-md bg-secondary font-mono text-xs font-bold">{label}</span>
         <Orb hues={v.hues} size={22} />
         <span className="text-sm font-medium">{v.name}</span>
-        <span className="ml-auto font-mono text-xs text-muted">
+        <span className="ml-auto font-mono text-xs text-muted-foreground">
           {entry.settings.lang.toUpperCase()} · {fmt.decimal(entry.settings.speed, 2)}× · {entry.settings.steps}
         </span>
       </div>
       <Waveform player={player} streaming={false} themeKey={themeKey} className="h-16" />
-      <div className="flex items-center gap-3 text-xs text-muted">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <button type="button" className="btn !size-9 !rounded-full !p-0" onClick={clock.playing ? onPause : onPlay} disabled={!player} aria-label={clock.playing ? t("player.pause") : t("player.play")}>
           {clock.playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
         </button>

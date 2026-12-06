@@ -20,7 +20,7 @@ interface Colors {
 function readColors(): Colors {
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
-  return { a: v("--accent-a"), b: v("--accent-b"), line: v("--line"), fg: v("--fg") };
+  return { a: v("--primary"), b: v("--chart-2"), line: v("--border"), fg: v("--foreground") };
 }
 
 interface Props {

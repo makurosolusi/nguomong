@@ -11,7 +11,7 @@
 .auth-wave > span {
   height: calc(var(--h) * 1%);
   transform-origin: center;
-  background: var(--grad);
+  background: var(--primary);
   animation: auth-wave 1.6s ease-in-out infinite;
   animation-delay: calc(var(--i) * -0.11s);
 }

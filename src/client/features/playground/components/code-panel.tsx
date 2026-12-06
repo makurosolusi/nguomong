@@ -39,7 +39,7 @@ export function CodePanel({ text, settings, authRequired }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label={t("code.title")} className="flex gap-1 rounded-xl border border-line bg-surface-2/70 p-0.5">
+        <div role="tablist" aria-label={t("code.title")} className="flex gap-1 rounded-xl border border-border bg-secondary/70 p-0.5">
           {KINDS.map((k) => (
             <button
               key={k}
@@ -59,7 +59,7 @@ export function CodePanel({ text, settings, authRequired }: Props) {
               }}
               className={clsx(
                 "rounded-[0.65rem] px-3 py-1.5 text-xs font-medium transition-colors duration-150",
-                kind === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg",
+                kind === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t(`code.tabs.${k}`)}
@@ -68,7 +68,7 @@ export function CodePanel({ text, settings, authRequired }: Props) {
         </div>
         <span className="flex-1" />
         <button type="button" className="btn" onClick={copy}>
-          {copied ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+          {copied ? <Check className="size-4 text-chart-2" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
           {copied ? t("code.copied") : t("code.copy")}
         </button>
       </div>
@@ -77,11 +77,11 @@ export function CodePanel({ text, settings, authRequired }: Props) {
         role="tabpanel"
         aria-labelledby={`snippet-tab-${kind}`}
         tabIndex={0}
-        className="max-h-96 overflow-auto rounded-xl border border-line bg-bg/70 p-4 font-mono text-[0.8rem] leading-6 text-fg"
+        className="max-h-96 overflow-auto rounded-xl border border-border bg-background/70 p-4 font-mono text-[0.8rem] leading-6 text-foreground"
       >
         <code>{code}</code>
       </pre>
-      <p className="text-xs text-muted">{t("code.note")}</p>
+      <p className="text-xs text-muted-foreground">{t("code.note")}</p>
     </div>
   );
 }

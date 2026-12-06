@@ -11,10 +11,10 @@ export function Toaster() {
       closeButton
       toastOptions={{
         classNames: {
-          toast: "!rounded-xl !border !border-line !bg-surface !text-fg !shadow-2xl",
-          description: "!text-muted",
-          actionButton: "!bg-[image:var(--grad)] !text-[color:var(--grad-ink)]",
-          closeButton: "!border-line !bg-surface-2 !text-fg",
+          toast: "!rounded-xl !border !border-border !bg-card !text-foreground !shadow-2xl",
+          description: "!text-muted-foreground",
+          actionButton: "!bg-primary !text-primary-foreground",
+          closeButton: "!border-border !bg-secondary !text-foreground",
         },
       }}
     />

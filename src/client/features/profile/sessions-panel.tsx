@@ -69,7 +69,7 @@ export function SessionsPanel({ email }: { email: string }) {
           <h2 id="sessions-title" className="font-display text-lg font-semibold">
             {t("sessions.title")}
           </h2>
-          <p className="text-sm text-muted">{t("sessions.description")}</p>
+          <p className="text-sm text-muted-foreground">{t("sessions.description")}</p>
         </div>
         {others > 0 && (
           <Button variant="outline" size="sm" onClick={() => setConfirmOthers(true)}>
@@ -86,7 +86,7 @@ export function SessionsPanel({ email }: { email: string }) {
         </div>
       )}
       {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] px-3 py-2.5 text-sm text-danger">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
           <span>{error instanceof SessionsError ? authErrorMessage(error.failure, tr) : t("sessions.loadFailed")}</span>
           {error instanceof SessionsError && isNotFresh(error.failure) ? (
             <Button variant="outline" size="sm" onClick={() => reauth.ask(() => void refetch())}>
@@ -107,14 +107,14 @@ export function SessionsPanel({ email }: { email: string }) {
           const when = relativeTime(row.updatedAt, Date.now(), i18n.language);
           const Icon = os && MOBILE.has(os) ? Smartphone : os ? Laptop : Globe;
           return (
-            <li key={row.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface/70 p-3">
-              <Icon className="size-5 shrink-0 text-muted" aria-hidden="true" />
+            <li key={row.id} className="flex items-center gap-3 rounded-xl border border-border bg-card/70 p-3">
+              <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                   <span className="truncate">{label}</span>
                   {current && <Badge variant="accent">{t("sessions.thisDevice")}</Badge>}
                 </p>
-                <p className="truncate text-xs text-muted">
+                <p className="truncate text-xs text-muted-foreground">
                   {row.ipAddress ? t("sessions.ip", { ip: row.ipAddress }) : t("sessions.noIp")} · {when ? t("sessions.lastActive", { when }) : t("sessions.justNow")}
                 </p>
               </div>
@@ -127,7 +127,7 @@ export function SessionsPanel({ email }: { email: string }) {
           );
         })}
       </ul>
-      {data && others === 0 && <p className="text-sm text-muted">{t("sessions.empty")}</p>}
+      {data && others === 0 && <p className="text-sm text-muted-foreground">{t("sessions.empty")}</p>}
 
       <ConfirmDialog
         open={confirmOthers}

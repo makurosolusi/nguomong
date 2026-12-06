@@ -64,9 +64,9 @@ export function ClaimStep({ wizard, baseUrl, onClaimed, onAlreadyClaimed }: Prop
           <GoogleButton onClick={() => void google()} loading={googleBusy} disabled={!wizard.googleReady}>
             {googleBusy ? t("claim.redirecting") : t("claim.google")}
           </GoogleButton>
-          {!wizard.googleReady && <p className="text-sm text-muted">{t("claim.googleMissing")}</p>}
+          {!wizard.googleReady && <p className="text-sm text-muted-foreground">{t("claim.googleMissing")}</p>}
           {googleError && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-sm text-destructive">
               {googleError}
             </p>
           )}
@@ -87,7 +87,7 @@ export function ClaimStep({ wizard, baseUrl, onClaimed, onAlreadyClaimed }: Prop
           </RhfField>
           <PasswordStrength password={watch("password")} />
           {passwordError && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-sm text-destructive">
               {passwordError}
             </p>
           )}

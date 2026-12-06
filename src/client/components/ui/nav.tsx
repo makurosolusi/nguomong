@@ -16,19 +16,19 @@ export function Breadcrumb({ items, className }: { items: BreadcrumbEntry[]; cla
   const tr = useUiT();
   return (
     <nav aria-label={tr("breadcrumb")} className={className}>
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (
             <Fragment key={`${i}-${item.label}`}>
               <li className="inline-flex items-center">
                 {last ? (
-                  <span aria-current="page" className="font-medium text-fg">
+                  <span aria-current="page" className="font-medium text-foreground">
                     {item.label}
                   </span>
                 ) : (
                   (item.render?.(item.label) ?? (
-                    <a href={item.href} className="rounded-md transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+                    <a href={item.href} className="rounded-md transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
                       {item.label}
                     </a>
                   ))
@@ -44,7 +44,7 @@ export function Breadcrumb({ items, className }: { items: BreadcrumbEntry[]; cla
 }
 
 const pageBtn =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
 
 interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange"> {
   /** 1-based current page. */
@@ -63,7 +63,7 @@ export function Pagination({ page, pageCount, onPageChange, className, ...props 
       </button>
       {pageWindow(page, pageCount).map((item, i) =>
         item === "gap" ? (
-          <span key={`gap-${i}`} className="grid h-9 min-w-9 place-items-center text-muted">
+          <span key={`gap-${i}`} className="grid h-9 min-w-9 place-items-center text-muted-foreground">
             <MoreHorizontal className="size-4" aria-hidden="true" />
             <span className="sr-only">{tr("moreItems")}</span>
           </span>
@@ -74,7 +74,7 @@ export function Pagination({ page, pageCount, onPageChange, className, ...props 
             aria-label={tr("page", { page: item })}
             aria-current={item === page ? "page" : undefined}
             onClick={() => onPageChange(item)}
-            className={cn(pageBtn, "hidden sm:inline-flex", item === page && "inline-flex bg-surface-2 text-fg ring-1 ring-accent/60")}
+            className={cn(pageBtn, "hidden sm:inline-flex", item === page && "inline-flex bg-secondary text-foreground ring-1 ring-ring/60")}
           >
             {item}
           </button>

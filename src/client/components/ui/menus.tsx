@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "./cn";
 import "./ui.css";
 
-const surface = "ui-pop z-50 rounded-xl border border-line bg-surface p-1 text-fg shadow-2xl";
+const surface = "ui-pop z-50 rounded-xl border border-border bg-card p-1 text-foreground shadow-2xl";
 
 export const DropdownMenu = MenuPrimitive.Root;
 export const DropdownMenuTrigger = MenuPrimitive.Trigger;
@@ -20,8 +20,8 @@ export function DropdownMenuItem({ className, destructive, ...props }: Component
   return (
     <MenuPrimitive.Item
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2",
-        destructive && "text-danger data-[highlighted]:bg-[color:var(--danger-soft)]",
+        "flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-secondary",
+        destructive && "text-destructive data-[highlighted]:bg-destructive/10",
         className,
       )}
       {...props}
@@ -30,10 +30,10 @@ export function DropdownMenuItem({ className, destructive, ...props }: Component
 }
 
 export const DropdownMenuLabel = ({ className, ...p }: ComponentProps<typeof MenuPrimitive.Label>) => (
-  <MenuPrimitive.Label className={cn("px-3 py-1.5 text-xs font-medium tracking-wide text-muted uppercase", className)} {...p} />
+  <MenuPrimitive.Label className={cn("px-3 py-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase", className)} {...p} />
 );
 export const DropdownMenuSeparator = ({ className, ...p }: ComponentProps<typeof MenuPrimitive.Separator>) => (
-  <MenuPrimitive.Separator className={cn("my-1 h-px bg-line", className)} {...p} />
+  <MenuPrimitive.Separator className={cn("my-1 h-px bg-border", className)} {...p} />
 );
 
 export const Popover = PopoverPrimitive.Root;
@@ -60,17 +60,17 @@ export function TooltipContent({ className, sideOffset = 6, ...props }: Componen
 export const Tabs = TabsPrimitive.Root;
 
 export const TabsList = ({ className, ...p }: ComponentProps<typeof TabsPrimitive.List>) => (
-  <TabsPrimitive.List className={cn("inline-flex items-center gap-1 rounded-xl border border-line bg-surface-2/70 p-1", className)} {...p} />
+  <TabsPrimitive.List className={cn("inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/70 p-1", className)} {...p} />
 );
 export const TabsTrigger = ({ className, ...p }: ComponentProps<typeof TabsPrimitive.Trigger>) => (
   <TabsPrimitive.Trigger
     className={cn(
-      "rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent data-[state=active]:bg-surface data-[state=active]:text-fg data-[state=active]:shadow-sm",
+      "rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm",
       className,
     )}
     {...p}
   />
 );
 export const TabsContent = ({ className, ...p }: ComponentProps<typeof TabsPrimitive.Content>) => (
-  <TabsPrimitive.Content className={cn("mt-4 focus-visible:outline-2 focus-visible:outline-accent", className)} {...p} />
+  <TabsPrimitive.Content className={cn("mt-4 focus-visible:outline-2 focus-visible:outline-ring", className)} {...p} />
 );

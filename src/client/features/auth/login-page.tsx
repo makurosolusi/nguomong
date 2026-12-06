@@ -80,7 +80,7 @@ export function LoginPage() {
           {(c, field) => <PasswordInput {...c} {...field} autoComplete="current-password" />}
         </RhfField>
         <div className="-mt-2 text-right">
-          <Link to="/forgot-password" className="text-xs text-accent-text underline-offset-4 hover:underline">
+          <Link to="/forgot-password" className="text-xs text-primary underline-offset-4 hover:underline">
             {t("login.forgot")}
           </Link>
         </div>
@@ -90,10 +90,10 @@ export function LoginPage() {
       </form>
       {meta.google && (
         <>
-          <div className="flex items-center gap-3 text-xs text-muted" aria-hidden="true">
-            <span className="h-px flex-1 bg-line" />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+            <span className="h-px flex-1 bg-border" />
             {t("or")}
-            <span className="h-px flex-1 bg-line" />
+            <span className="h-px flex-1 bg-border" />
           </div>
           <Button variant="outline" size="lg" loading={googleBusy} onClick={() => void google()}>
             <GoogleMark />
@@ -101,9 +101,9 @@ export function LoginPage() {
           </Button>
         </>
       )}
-      <p className="text-center text-sm text-muted">
+      <p className="text-center text-sm text-muted-foreground">
         {t("login.noAccount")}{" "}
-        <Link to={withRedirect("/register", search)} className="font-medium text-accent-text underline-offset-4 hover:underline">
+        <Link to={withRedirect("/register", search)} className="font-medium text-primary underline-offset-4 hover:underline">
           {t("login.createAccount")}
         </Link>
       </p>

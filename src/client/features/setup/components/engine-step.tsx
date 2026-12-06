@@ -37,10 +37,10 @@ export function EngineStep({ wizard }: { wizard: Wizard }) {
       <div className="mt-4 space-y-2" role="status" aria-live="off">
         <div className="flex items-center justify-between text-sm">
           <span className="font-medium">{t("engine.files")}</span>
-          <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted">
+          <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted-foreground">
             {ready ? (
               <>
-                <CheckCircle2 className="size-3.5 text-ok" aria-hidden="true" />
+                <CheckCircle2 className="size-3.5 text-chart-2" aria-hidden="true" />
                 {t("engine.done")}
               </>
             ) : assets && assets.bytesTotal > 0 ? (
@@ -51,18 +51,18 @@ export function EngineStep({ wizard }: { wizard: Wizard }) {
           </span>
         </div>
         <div
-          className="relative h-2.5 overflow-hidden rounded-full bg-surface-2"
+          className="relative h-2.5 overflow-hidden rounded-full bg-secondary"
           role="progressbar"
           aria-label={t("engine.files")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(fraction * 100)}
         >
-          <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fraction * 100}%`, background: "var(--grad)" }} />
+          <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fraction * 100}%`, background: "var(--primary)" }} />
           {downloading && <div className="sheen absolute inset-0" aria-hidden="true" />}
         </div>
         {downloading && assets.bytesPerSec > 0 && (
-          <p className="flex justify-between font-mono text-xs tabular-nums text-muted">
+          <p className="flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
             <span>{t("engine.speed", { speed: fmt.bytes(assets.bytesPerSec) })}</span>
             {assets.etaSec !== null && <span>{t("engine.eta", { time: fmt.eta(assets.etaSec) })}</span>}
           </p>
@@ -70,7 +70,7 @@ export function EngineStep({ wizard }: { wizard: Wizard }) {
       </div>
 
       {failed && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] p-3 text-sm text-danger">
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
           <span className="min-w-0 flex-1">{t("engine.failed", { message: startError ?? assets?.error ?? "" })}</span>
           <Button variant="destructive" size="sm" onClick={() => void pull()} loading={starting}>
             <RefreshCw className="size-3.5" aria-hidden="true" />
@@ -78,7 +78,7 @@ export function EngineStep({ wizard }: { wizard: Wizard }) {
           </Button>
         </div>
       )}
-      {!ready && !failed && <p className="mt-4 text-xs text-muted">{t("engine.background")}</p>}
+      {!ready && !failed && <p className="mt-4 text-xs text-muted-foreground">{t("engine.background")}</p>}
 
       <StepNav
         onBack={wizard.back}

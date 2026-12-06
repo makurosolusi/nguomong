@@ -26,7 +26,7 @@ export function AuthFrame({ title, subtitle, children }: { title: string; subtit
       <header className="grid gap-2">
         <VoiceWave />
         <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </header>
       {children}
     </div>
@@ -45,7 +45,7 @@ export function PasswordInput(props: Omit<ComponentProps<typeof Input>, "type">)
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? t("hidePassword") : t("showPassword")}
         aria-pressed={shown}
-        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-xl text-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
         {shown ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
       </button>
@@ -56,7 +56,7 @@ export function PasswordInput(props: Omit<ComponentProps<typeof Input>, "type">)
 /** Inline form-level error (credentials, banned, rate limit) announced to screen readers. */
 export function FormAlert({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-xl border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] px-3 py-2.5 text-sm text-danger">
+    <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div className="grid gap-1.5">{children}</div>
     </div>

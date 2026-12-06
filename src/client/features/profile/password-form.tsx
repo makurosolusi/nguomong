@@ -41,7 +41,7 @@ export function PasswordForm({ email }: { email: string }) {
       <form onSubmit={(e) => void submit(e)} noValidate className="grid max-w-md gap-4">
         <header>
           <h2 className="font-display text-lg font-semibold">{t("password.title")}</h2>
-          <p className="text-sm text-muted">{t("password.description")}</p>
+          <p className="text-sm text-muted-foreground">{t("password.description")}</p>
         </header>
         <RhfField control={form.control} name="current" label={t("password.current")} required>
           {(c, field) => <PasswordInput {...c} {...field} autoComplete="current-password" />}

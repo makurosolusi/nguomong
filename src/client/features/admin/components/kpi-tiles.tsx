@@ -12,9 +12,9 @@ const FLAT_BAND = 0.02;
 /** Tile frame: icon chip, label, big value, free-form footer. */
 export function Tile({ icon: Icon, label, value, children, className }: { icon: LucideIcon; label: string; value: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <Card className={cn("grid content-start gap-3 p-5 transition-[border-color,transform] duration-200 hover:border-accent/50 motion-safe:hover:-translate-y-0.5", className)}>
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <span className="grid size-7 place-items-center rounded-lg bg-[image:var(--grad)] text-[color:var(--grad-ink)]">
+    <Card className={cn("grid content-start gap-3 p-5 transition-[border-color,transform] duration-200 hover:border-primary/50 motion-safe:hover:-translate-y-0.5", className)}>
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
           <Icon className="size-4" aria-hidden="true" />
         </span>
         {label}
@@ -46,16 +46,16 @@ export function TrendFooter({ today, week, weekText }: { today: number; week: nu
   return (
     <div className="grid gap-2">
       <div className="grid gap-1" role="img" aria-label={delta === null ? t("overview.kpi.noData") : flat ? t("overview.kpi.flat") : t("overview.kpi.vsAverage", { delta: pct })}>
-        <div className="h-1.5 overflow-hidden rounded-full bg-line">
-          <div className="h-full rounded-full bg-[image:var(--grad)] transition-[width] duration-500 ease-out" style={{ width: `${bars.today}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-border">
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${bars.today}%` }} />
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-line">
-          <div className="h-full rounded-full bg-muted/50 transition-[width] duration-500 ease-out" style={{ width: `${bars.average}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-border">
+          <div className="h-full rounded-full bg-muted-foreground/50 transition-[width] duration-500 ease-out" style={{ width: `${bars.average}%` }} />
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2 text-xs text-muted">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <Arrow className={cn("size-3.5", delta !== null && !flat && (delta > 0 ? "text-ok" : "text-danger"))} aria-hidden="true" />
+          <Arrow className={cn("size-3.5", delta !== null && !flat && (delta > 0 ? "text-chart-2" : "text-destructive"))} aria-hidden="true" />
           {delta === null ? t("overview.kpi.noData") : flat ? t("overview.kpi.flat") : t("overview.kpi.vsAverage", { delta: pct })}
         </span>
         <span className="tabular-nums">{weekText}</span>
@@ -64,7 +64,7 @@ export function TrendFooter({ today, week, weekText }: { today: number; week: nu
   );
 }
 
-const ROLE_COLOR = { user: "var(--accent-b)", admin: "var(--accent-a)", super_admin: "var(--ok)" } as const;
+const ROLE_COLOR = { user: "var(--chart-2)", admin: "var(--primary)", super_admin: "var(--chart-2)" } as const;
 
 /** Stacked bar of accounts by role with a legend (never colour alone). */
 export function RoleSplit({ stats }: { stats: AdminStats["users"] }) {
@@ -72,16 +72,16 @@ export function RoleSplit({ stats }: { stats: AdminStats["users"] }) {
   const nf = new Intl.NumberFormat(i18n.language);
   return (
     <div className="grid gap-2">
-      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-line" role="img" aria-label={t("overview.roles")}>
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-border" role="img" aria-label={t("overview.roles")}>
         {ROLES.map((r) => (
           <div key={r} className="h-full transition-[width] duration-500 ease-out" style={{ width: `${share(stats.byRole[r] ?? 0, stats.total) * 100}%`, background: ROLE_COLOR[r] }} />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {ROLES.map((r) => (
           <li key={r} className="inline-flex items-center gap-1.5">
             <span className="size-2 rounded-full" style={{ background: ROLE_COLOR[r] }} aria-hidden="true" />
-            {t(`role.${r}`)} <span className="font-medium text-fg tabular-nums">{nf.format(stats.byRole[r] ?? 0)}</span>
+            {t(`role.${r}`)} <span className="font-medium text-foreground tabular-nums">{nf.format(stats.byRole[r] ?? 0)}</span>
           </li>
         ))}
       </ul>
@@ -94,16 +94,16 @@ export function QuickLink({ to, icon: Icon, title, hint }: { to: string; icon: L
   return (
     <Link
       to={to}
-      className="group flex items-center gap-3 rounded-card border border-line bg-surface/80 p-4 transition-[border-color,background] duration-200 hover:border-accent/60 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+      className="group flex items-center gap-3 rounded-xl border border-border bg-card/80 p-4 transition-[border-color,background] duration-200 hover:border-primary/60 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent-text group-hover:bg-[image:var(--grad)] group-hover:text-[color:var(--grad-ink)]">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary group-hover:bg-primary group-hover:text-primary-foreground">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="grid min-w-0 flex-1">
         <span className="font-medium">{title}</span>
-        <span className="line-clamp-2 text-sm text-muted">{hint}</span>
+        <span className="line-clamp-2 text-sm text-muted-foreground">{hint}</span>
       </span>
-      <ArrowRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+      <ArrowRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
     </Link>
   );
 }

@@ -22,7 +22,7 @@ export function Transcript({ text, chunks, position, playing, onSeek }: Props) {
     <p className="min-h-40 text-base leading-8 whitespace-pre-wrap" data-testid="transcript">
       {pieces.map((p, i) =>
         p.index < 0 ? (
-          <span key={i} className="text-muted">
+          <span key={i} className="text-muted-foreground">
             {p.text}
           </span>
         ) : (
@@ -42,10 +42,10 @@ export function Transcript({ text, chunks, position, playing, onSeek }: Props) {
             className={clsx(
               "cursor-pointer rounded-md px-0.5 transition-[background,color,box-shadow] duration-200 ease-out [box-decoration-break:clone]",
               p.index === active
-                ? "bg-accent/20 text-fg shadow-[inset_0_-2px_0_var(--accent-a)]"
+                ? "bg-primary/20 text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
                 : p.index < active
-                  ? "text-fg/80 hover:bg-surface-2"
-                  : "text-fg hover:bg-surface-2",
+                  ? "text-foreground/80 hover:bg-secondary"
+                  : "text-foreground hover:bg-secondary",
             )}
           >
             {p.text}

@@ -39,8 +39,8 @@ export function ResetPasswordPage() {
     return (
       <AuthFrame title={t("reset.invalidTitle")}>
         <div className="grid justify-items-start gap-4">
-          <LinkIcon className="size-8 text-muted" aria-hidden="true" />
-          <p className="text-sm text-muted">{t("reset.invalidBody")}</p>
+          <LinkIcon className="size-8 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">{t("reset.invalidBody")}</p>
           <Button asChild variant="gradient" size="lg" className="w-full">
             <Link to="/forgot-password">{t("reset.requestNew")}</Link>
           </Button>

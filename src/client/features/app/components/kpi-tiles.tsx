@@ -32,7 +32,7 @@ export function KpiTiles({ rows, loading, error, onRetry, now }: Props) {
   if (error) {
     return (
       <Card className="flex flex-wrap items-center gap-3 p-5" role="alert">
-        <AlertTriangle className="size-5 text-danger" aria-hidden="true" />
+        <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
         <p className="flex-1 text-sm">{t("kpi.error")}</p>
         <Button size="sm" onClick={onRetry}>{t("keys.retry")}</Button>
       </Card>
@@ -52,8 +52,8 @@ export function KpiTiles({ rows, loading, error, onRetry, now }: Props) {
       <div className="grid gap-3 md:grid-cols-3">
         {METRICS.map(({ id, icon: Icon, label }, i) => (
           <Card key={id} className="rise grid gap-3 p-5" style={{ "--i": i } as React.CSSProperties}>
-            <div className="flex items-center gap-2 text-sm text-muted">
-              <Icon className="size-4 text-accent-text" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Icon className="size-4 text-primary" aria-hidden="true" />
               {t(`kpi.${label}`)}
             </div>
             {loading || !kpis ? (
@@ -66,11 +66,11 @@ export function KpiTiles({ rows, loading, error, onRetry, now }: Props) {
                 <div className="flex items-end justify-between gap-4">
                   <div>
                     <div className="font-display text-3xl font-semibold tabular-nums" data-testid={`kpi-today-${id}`}>{show(id, kpis.today)}</div>
-                    <div className="text-xs text-muted">{t("kpi.today")}</div>
+                    <div className="text-xs text-muted-foreground">{t("kpi.today")}</div>
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-medium tabular-nums">{show(id, kpis.week)}</div>
-                    <div className="text-xs text-muted">{t("kpi.week")}</div>
+                    <div className="text-xs text-muted-foreground">{t("kpi.week")}</div>
                   </div>
                 </div>
                 <Sparkline

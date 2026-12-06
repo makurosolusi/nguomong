@@ -55,7 +55,7 @@ export function PlayerCard({ take, phase, clock, retryIn, themeKey, text, settin
   return (
     <div className="glass rise space-y-4 p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
       <div className="flex items-center gap-3">
-        <div role="tablist" aria-label={t("player.title")} className="flex rounded-xl border border-line bg-surface-2/70 p-0.5">
+        <div role="tablist" aria-label={t("player.title")} className="flex rounded-xl border border-border bg-secondary/70 p-0.5">
           {(["listen", "code"] as const).map((k) => (
             <button
               key={k}
@@ -73,14 +73,14 @@ export function PlayerCard({ take, phase, clock, retryIn, themeKey, text, settin
                   document.getElementById(`tab-${next}`)?.focus();
                 }
               }}
-              className={clsx("rounded-[0.65rem] px-4 py-1.5 text-sm font-medium transition-colors duration-150", tab === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}
+              className={clsx("rounded-[0.65rem] px-4 py-1.5 text-sm font-medium transition-colors duration-150", tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
             >
               {t(`player.${k}`)}
             </button>
           ))}
         </div>
         <span className="flex-1" />
-        <p className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
+        <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status" aria-live="polite">
           {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
           {phase === "retrying" ? t(statusKey, { count: retryIn }) : t(statusKey)}
         </p>
@@ -92,12 +92,12 @@ export function PlayerCard({ take, phase, clock, retryIn, themeKey, text, settin
           {!take && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 pb-1 text-center">
               <p className="font-display text-base font-semibold">{t("player.idleTitle")}</p>
-              <p className="max-w-xs px-4 text-xs text-muted">{t("player.idleBody")}</p>
+              <p className="max-w-xs px-4 text-xs text-muted-foreground">{t("player.idleBody")}</p>
             </div>
           )}
           {phase === "retrying" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-bg/80 backdrop-blur-sm">
-              <TimerReset className="size-6 text-accent-text" aria-hidden="true" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/80 backdrop-blur-sm">
+              <TimerReset className="size-6 text-primary" aria-hidden="true" />
               <p className="font-medium">{t("player.status.retrying", { count: retryIn })}</p>
               <button type="button" className="btn" onClick={onCancelRetry}>
                 {t("errors.cancelRetry")}

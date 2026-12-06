@@ -56,7 +56,7 @@ export function BanDialog({ name, onClose, onConfirm }: BanDialogProps) {
               <RadioGroup.Item
                 key={p.id}
                 value={p.id}
-                className="rounded-xl border border-line bg-surface-2/60 px-3 py-2 text-sm font-medium text-muted transition-[background,border-color,color] duration-150 hover:border-accent/60 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent data-[state=checked]:border-accent data-[state=checked]:bg-accent/15 data-[state=checked]:text-fg"
+                className="rounded-xl border border-border bg-secondary/60 px-3 py-2 text-sm font-medium text-muted-foreground transition-[background,border-color,color] duration-150 hover:border-primary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=checked]:border-primary data-[state=checked]:bg-primary/15 data-[state=checked]:text-foreground"
               >
                 {t(`users.ban.presets.${p.id}`)}
               </RadioGroup.Item>
@@ -67,7 +67,7 @@ export function BanDialog({ name, onClose, onConfirm }: BanDialogProps) {
           {(control) => <Textarea {...control} value={reason} maxLength={REASON_MAX} rows={3} onChange={(e) => setReason(e.target.value)} />}
         </FormField>
         {error && (
-          <p role="alert" className="text-sm font-medium text-danger">
+          <p role="alert" className="text-sm font-medium text-destructive">
             {error}
           </p>
         )}

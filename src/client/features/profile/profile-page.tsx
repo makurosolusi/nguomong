@@ -28,7 +28,7 @@ export function ProfilePage() {
     <div className="mx-auto grid w-full max-w-3xl gap-6 p-4 sm:p-8">
       <header>
         <h1 className="font-display text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="text-sm text-muted">{t("subtitle")}</p>
+        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </header>
       <Tabs className="min-w-0" value={tab} onValueChange={(v) => setParams(v === "profile" ? {} : { tab: v }, { replace: true })}>
         <TabsList className="max-w-full overflow-x-auto">

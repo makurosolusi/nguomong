@@ -64,7 +64,7 @@ export function DevAuditPage() {
             {hasNextPage ? (
               <Button variant="outline" size="sm" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>{tr("common.loadMore")}</Button>
             ) : (
-              <p className="text-xs text-muted">{tr("common.endOfList")}</p>
+              <p className="text-xs text-muted-foreground">{tr("common.endOfList")}</p>
             )}
           </div>
         </>
@@ -86,33 +86,33 @@ function AuditRow({ row }: { row: AuditItem }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-surface-2/50"
+        className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-secondary/50"
       >
-        <ChevronRight className={cn("size-4 shrink-0 text-muted transition-transform duration-200", open && "rotate-90")} aria-hidden="true" />
+        <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-90")} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={TONE_VARIANT[auditTone(row.action)]}>{label}</Badge>
-            {row.targetType && <span className="truncate font-mono text-xs text-muted">{row.targetType}{row.targetId && row.targetType !== "user" ? `:${row.targetId}` : ""}</span>}
-            {row.targetId && row.targetType === "user" && <UserRef id={row.targetId} name={row.targetName} email={row.targetEmail} className="text-xs text-muted" />}
+            {row.targetType && <span className="truncate font-mono text-xs text-muted-foreground">{row.targetType}{row.targetId && row.targetType !== "user" ? `:${row.targetId}` : ""}</span>}
+            {row.targetId && row.targetType === "user" && <UserRef id={row.targetId} name={row.targetName} email={row.targetEmail} className="text-xs text-muted-foreground" />}
           </div>
-          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted">
+          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
             <span className="shrink-0">{tr("audit.actor")}:</span>
             {row.actorUserId ? <UserRef id={row.actorUserId} name={row.actorName} email={row.actorEmail} /> : tr("audit.system")}
             {row.ip && <span className="hidden shrink-0 font-mono sm:inline">· {row.ip}</span>}
           </p>
         </div>
-        <time dateTime={new Date(row.createdAt).toISOString()} title={absolute} className="shrink-0 text-xs text-muted tabular-nums">
+        <time dateTime={new Date(row.createdAt).toISOString()} title={absolute} className="shrink-0 text-xs text-muted-foreground tabular-nums">
           {relativeTime(row.createdAt, Date.now(), i18n.language)}
         </time>
       </button>
       {open && (
-        <div className="border-t border-line bg-surface-2/40 p-3.5">
+        <div className="border-t border-border bg-secondary/40 p-3.5">
           {hasData ? (
-            <pre className="max-h-72 overflow-auto rounded-lg bg-[color:var(--bg)]/60 p-3 font-mono text-xs leading-relaxed">{JSON.stringify(row.data, null, 2)}</pre>
+            <pre className="max-h-72 overflow-auto rounded-lg bg-background/60 p-3 font-mono text-xs leading-relaxed">{JSON.stringify(row.data, null, 2)}</pre>
           ) : (
-            <p className="text-xs text-muted">{tr("audit.noData")}</p>
+            <p className="text-xs text-muted-foreground">{tr("audit.noData")}</p>
           )}
-          <p className="mt-2 text-[0.7rem] break-all text-muted">{absolute}{row.ip ? ` · ${row.ip}` : ""}{row.userAgent ? ` · ${row.userAgent}` : ""}</p>
+          <p className="mt-2 text-[0.7rem] break-all text-muted-foreground">{absolute}{row.ip ? ` · ${row.ip}` : ""}{row.userAgent ? ` · ${row.userAgent}` : ""}</p>
         </div>
       )}
     </li>

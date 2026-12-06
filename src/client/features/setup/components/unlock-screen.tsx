@@ -30,14 +30,14 @@ const ERROR_KEY: Record<UnlockError, string> = {
 
 function Location({ icon, title, body, children }: { icon: ReactNode; title: string; body: string; children: ReactNode }) {
   return (
-    <li className="rise rounded-xl border border-line bg-surface-2/40 p-4">
+    <li className="rise rounded-xl border border-border bg-secondary/40 p-4">
       <div className="flex items-center gap-2.5">
-        <span className="grid size-8 place-items-center rounded-lg bg-accent/12 text-accent-text" aria-hidden="true">
+        <span className="grid size-8 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden="true">
           {icon}
         </span>
         <h3 className="text-sm font-semibold">{title}</h3>
       </div>
-      <p className="mt-2 mb-3 text-sm text-muted">{body}</p>
+      <p className="mt-2 mb-3 text-sm text-muted-foreground">{body}</p>
       <div className="grid gap-2">{children}</div>
     </li>
   );
@@ -71,7 +71,7 @@ export function UnlockScreen({ tokenFile, checkingLink, linkError, onUnlocked }:
       <StepHeader icon={<Lock className="size-5" />} title={t("unlock.title")} body={t("unlock.body")} />
 
       {checkingLink && (
-        <p role="status" className="mb-5 flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent-text">
+        <p role="status" className="mb-5 flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-primary">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           {t("unlock.magic")}
         </p>
@@ -82,7 +82,7 @@ export function UnlockScreen({ tokenFile, checkingLink, linkError, onUnlocked }:
           <CopyField value={t("unlock.terminalLine")} what={t("unlock.terminal")} />
         </Location>
         <Location icon={<FileKey2 className="size-4" />} title={t("unlock.file")} body={t("unlock.fileBody")}>
-          {tokenFile ? <CopyField value={tokenFile} what={t("unlock.file")} /> : <p className="text-xs text-muted">{t("unlock.fileMissing")}</p>}
+          {tokenFile ? <CopyField value={tokenFile} what={t("unlock.file")} /> : <p className="text-xs text-muted-foreground">{t("unlock.fileMissing")}</p>}
         </Location>
         <Location icon={<TerminalSquare className="size-4" />} title={t("unlock.command")} body={t("unlock.commandBody")}>
           <CopyField value={t("unlock.cmdBinary")} what={t("unlock.command")} />
@@ -90,9 +90,9 @@ export function UnlockScreen({ tokenFile, checkingLink, linkError, onUnlocked }:
         </Location>
       </ol>
 
-      <form onSubmit={(e) => void submit(e)} className="mt-6 grid gap-4 border-t border-line pt-6" noValidate>
+      <form onSubmit={(e) => void submit(e)} className="mt-6 grid gap-4 border-t border-border pt-6" noValidate>
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <KeyRound className="size-4 text-accent-text" aria-hidden="true" />
+          <KeyRound className="size-4 text-primary" aria-hidden="true" />
           {t("unlock.pasteTitle")}
         </h3>
         <FormField label={t("unlock.tokenLabel")} description={t("unlock.tokenHint")} error={shownError ? t(ERROR_KEY[shownError]) : undefined} required>

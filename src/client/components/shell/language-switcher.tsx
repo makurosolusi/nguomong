@@ -8,7 +8,7 @@ export function LanguageSwitcher() {
   const { t, i18n } = useTranslation("shell");
   return (
     <label className="relative inline-flex items-center">
-      <Languages className="pointer-events-none absolute left-2.5 size-4 text-muted" aria-hidden="true" />
+      <Languages className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" aria-hidden="true" />
       <span className="sr-only">{t("language.label")}</span>
       <select
         value={isLocale(i18n.language) ? i18n.language : "en"}

@@ -32,8 +32,8 @@ export function UserRowActions({ user, actor, onAction }: Props) {
             aria-disabled={reason ? true : undefined}
             onClick={() => verdict.allowed && onAction(action, user)}
             className={cn(
-              "grid size-8 place-items-center rounded-lg transition-[background,color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-accent",
-              reason ? "cursor-not-allowed text-muted/60" : danger ? "text-muted hover:bg-[color:var(--danger-soft)] hover:text-danger active:scale-90" : "text-muted hover:bg-surface-2 hover:text-fg active:scale-90",
+              "grid size-8 place-items-center rounded-lg transition-[background,color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-ring",
+              reason ? "cursor-not-allowed text-muted-foreground/60" : danger ? "text-muted-foreground hover:bg-destructive/10 hover:text-destructive active:scale-90" : "text-muted-foreground hover:bg-secondary hover:text-foreground active:scale-90",
             )}
           >
             <Icon className="size-4" aria-hidden="true" />

@@ -61,11 +61,11 @@ export function AccountsTab() {
         <h2 id="accounts-title" className="font-display text-lg font-semibold">
           {t("accounts.title")}
         </h2>
-        <p className="text-sm text-muted">{t("accounts.description")}</p>
+        <p className="text-sm text-muted-foreground">{t("accounts.description")}</p>
       </header>
       {isPending && <Skeleton className="h-16" aria-busy="true" />}
       {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
           {t("accounts.loadFailed")}
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             {t("sessions.retry")}
@@ -74,13 +74,13 @@ export function AccountsTab() {
       )}
       {data && (
         <ul className="grid gap-2">
-          <li className="flex items-center gap-3 rounded-xl border border-line bg-surface/70 p-3">
-            <KeyRound className="size-5 text-muted" aria-hidden="true" />
+          <li className="flex items-center gap-3 rounded-xl border border-border bg-card/70 p-3">
+            <KeyRound className="size-5 text-muted-foreground" aria-hidden="true" />
             <span className="flex-1 text-sm font-medium">{t("accounts.password")}</span>
             <Badge variant={hasPassword ? "success" : "neutral"}>{hasPassword ? t("accounts.connected") : t("accounts.notConnected")}</Badge>
           </li>
           {(meta.google || google) && (
-            <li className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/70 p-3">
+            <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/70 p-3">
               <GoogleMark />
               <span className="flex-1 text-sm font-medium">{t("accounts.google")}</span>
               {google ? (

@@ -15,7 +15,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const { t } = useTranslation("shell");
   const { pref, setPref } = useTheme();
   return (
-    <div role="group" aria-label={t("theme.label")} className={clsx("flex rounded-xl border border-line bg-surface-2/70 p-0.5", className)}>
+    <div role="group" aria-label={t("theme.label")} className={clsx("flex rounded-xl border border-border bg-secondary/70 p-0.5", className)}>
       {OPTIONS.map(({ value, icon: Icon, label }) => (
         <button
           key={value}
@@ -26,7 +26,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           onClick={() => setPref(value)}
           className={clsx(
             "grid size-8 place-items-center rounded-[0.65rem] transition-colors duration-150",
-            pref === value ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg",
+            pref === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >
           <Icon className="size-4" aria-hidden="true" />

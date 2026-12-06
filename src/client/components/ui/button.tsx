@@ -6,17 +6,17 @@ import { cn } from "./cn";
 import { useUiT } from "./ui.strings";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[background,transform,border-color,box-shadow,filter,opacity] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[background,transform,border-color,box-shadow,filter,opacity] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        gradient: "bg-[image:var(--grad)] font-semibold text-[color:var(--grad-ink)] shadow-[0_8px_28px_-10px_var(--accent-a)] hover:brightness-110",
-        secondary: "border border-line bg-surface-2 text-fg hover:border-accent/60",
-        outline: "border border-line bg-transparent text-fg hover:border-accent/60 hover:bg-surface-2",
-        ghost: "text-muted hover:bg-surface-2 hover:text-fg",
+        gradient: "bg-primary font-semibold text-primary-foreground hover:bg-primary/90",
+        secondary: "border border-border bg-secondary text-foreground hover:border-primary/60",
+        outline: "border border-border bg-transparent text-foreground hover:border-primary/60 hover:bg-secondary",
+        ghost: "text-muted-foreground hover:bg-secondary hover:text-foreground",
         destructive:
-          "border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] font-semibold text-danger hover:bg-[color:var(--danger-soft-hover)]",
-        link: "rounded-md text-accent-text underline-offset-4 hover:underline",
+          "border border-destructive/50 bg-destructive/10 font-semibold text-destructive hover:bg-destructive/20",
+        link: "rounded-md text-primary underline-offset-4 hover:underline",
       },
       size: {
         sm: "h-8 px-3 text-xs",
