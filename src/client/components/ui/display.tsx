@@ -1,0 +1,59 @@
+import { cva, type VariantProps } from "class-variance-authority";
+import { Avatar as AvatarPrimitive, Separator as SeparatorPrimitive } from "radix-ui";
+import type { ComponentProps } from "react";
+import { cn } from "./cn";
+import "./ui.css";
+
+const badgeVariants = cva("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", {
+  variants: {
+    variant: {
+      neutral: "border-line bg-surface-2 text-muted",
+      accent: "border-accent/40 bg-accent/10 text-accent-text",
+      success: "border-ok/40 bg-ok/10 text-ok",
+      danger: "border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] text-danger",
+    },
+  },
+  defaultVariants: { variant: "neutral" },
+});
+
+export function Badge({ className, variant, ...props }: ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
+}
+
+export function Card({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("rounded-card border border-line bg-surface/80 backdrop-blur-sm", className)} {...props} />;
+}
+export const CardHeader = ({ className, ...p }: ComponentProps<"div">) => <div className={cn("grid gap-1 p-5 pb-0", className)} {...p} />;
+export const CardTitle = ({ className, ...p }: ComponentProps<"h3">) => <h3 className={cn("font-display text-base font-semibold", className)} {...p} />;
+export const CardDescription = ({ className, ...p }: ComponentProps<"p">) => <p className={cn("text-sm text-muted", className)} {...p} />;
+export const CardContent = ({ className, ...p }: ComponentProps<"div">) => <div className={cn("p-5", className)} {...p} />;
+export const CardFooter = ({ className, ...p }: ComponentProps<"div">) => <div className={cn("flex items-center gap-2 p-5 pt-0", className)} {...p} />;
+
+export function Avatar({ className, ...props }: ComponentProps<typeof AvatarPrimitive.Root>) {
+  return <AvatarPrimitive.Root className={cn("relative inline-flex size-9 shrink-0 overflow-hidden rounded-full border border-line", className)} {...props} />;
+}
+export const AvatarImage = ({ className, ...p }: ComponentProps<typeof AvatarPrimitive.Image>) => (
+  <AvatarPrimitive.Image className={cn("size-full object-cover", className)} {...p} />
+);
+export const AvatarFallback = ({ className, ...p }: ComponentProps<typeof AvatarPrimitive.Fallback>) => (
+  <AvatarPrimitive.Fallback
+    className={cn("grid size-full place-items-center bg-[image:var(--grad)] text-xs font-semibold text-[color:var(--grad-ink)] uppercase", className)}
+    {...p}
+  />
+);
+
+/** Placeholder block; hidden from assistive tech (pair with a labelled busy region). */
+export function Skeleton({ className, ...props }: ComponentProps<"div">) {
+  return <div aria-hidden="true" className={cn("ui-skeleton h-4 rounded-lg", className)} {...props} />;
+}
+
+export function Separator({ className, orientation = "horizontal", decorative = true, ...props }: ComponentProps<typeof SeparatorPrimitive.Root>) {
+  return (
+    <SeparatorPrimitive.Root
+      orientation={orientation}
+      decorative={decorative}
+      className={cn("shrink-0 bg-line", orientation === "horizontal" ? "h-px w-full" : "h-full w-px", className)}
+      {...props}
+    />
+  );
+}
