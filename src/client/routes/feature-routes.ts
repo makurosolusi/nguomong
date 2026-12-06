@@ -1,3 +1,4 @@
+import { appRoutes } from "../features/app/routes";
 import type { FeatureRouteGroup } from "./registry";
 
 /**
@@ -5,4 +6,4 @@ import type { FeatureRouteGroup } from "./registry";
  * e.g. `import { adminRoutes } from "../features/admin/routes"`.
  * The playground has its group in routes.tsx because it exists today.
  */
-export const FEATURE_ROUTE_GROUPS: readonly FeatureRouteGroup[] = [];
+export const FEATURE_ROUTE_GROUPS: readonly FeatureRouteGroup[] = [appRoutes];
