@@ -15,7 +15,7 @@ describe("POST /v1/audio/speech validation", () => {
     ["empty input", { ...VALID, input: "" }, 400, "invalid_request_error", "input"],
     ["input too long", { ...VALID, input: "a".repeat(4097) }, 400, "invalid_request_error", "input"],
     ["unknown voice", { ...VALID, voice: "zzz" }, 400, "invalid_request_error", "voice"],
-    ["mp3 format", { ...VALID, response_format: "mp3" }, 400, "unsupported_format", "response_format"],
+    ["flac format", { ...VALID, response_format: "flac" }, 400, "unsupported_format", "response_format"],
     ["speed too low", { ...VALID, speed: 0.4 }, 400, "invalid_request_error", "speed"],
     ["speed too high", { ...VALID, speed: 2.1 }, 400, "invalid_request_error", "speed"],
     ["steps zero", { ...VALID, steps: 0 }, 400, "invalid_request_error", "steps"],

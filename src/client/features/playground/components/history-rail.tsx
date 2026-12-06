@@ -1,15 +1,17 @@
 import clsx from "clsx";
 import { Download, GitCompare, Play, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Orb } from "../../../components/orb";
 import { useFormat } from "../../../lib/use-format";
-import { encodeTake, saveBlob, takeFileName } from "../lib/download";
+import { exportTake, saveBlob, takeFileName } from "../lib/download";
 import type { HistoryEntry } from "../lib/history-store";
 import { voiceInfo } from "../lib/voices";
 
 interface Props {
   entries: HistoryEntry[];
   available: boolean;
+  apiKey: string | null;
   activeId: string | null;
   compareIds: string[];
   onPlay: (e: HistoryEntry) => void;
@@ -18,13 +20,13 @@ interface Props {
   onToggleCompare: (id: string) => void;
 }
 
-export async function downloadEntry(entry: HistoryEntry): Promise<void> {
+export async function downloadEntry(entry: HistoryEntry, apiKey: string | null): Promise<void> {
   const pcm = new Uint8Array(await entry.pcm.arrayBuffer());
-  const { blob, ext } = encodeTake({ pcm, sampleRate: entry.sampleRate }, entry.settings.format);
+  const { blob, ext } = await exportTake({ pcm, sampleRate: entry.sampleRate, text: entry.text, settings: entry.settings, apiKey });
   saveBlob(blob, takeFileName(entry.settings.voice, ext, new Date(entry.createdAt)));
 }
 
-export function HistoryRail({ entries, available, activeId, compareIds, onPlay, onReuse, onRemove, onToggleCompare }: Props) {
+export function HistoryRail({ entries, available, apiKey, activeId, compareIds, onPlay, onReuse, onRemove, onToggleCompare }: Props) {
   const { t } = useTranslation();
   const fmt = useFormat();
   return (
@@ -59,7 +61,7 @@ export function HistoryRail({ entries, available, activeId, compareIds, onPlay, 
                 </div>
                 <div className="flex items-center gap-1">
                   <IconAction label={t("history.play")} onClick={() => onPlay(e)} icon={<Play className="size-4" aria-hidden="true" />} />
-                  <IconAction label={t("history.download")} onClick={() => void downloadEntry(e)} icon={<Download className="size-4" aria-hidden="true" />} />
+                  <IconAction label={t("history.download")} onClick={() => void downloadEntry(e, apiKey).catch((err: unknown) => toast.error(err instanceof Error ? err.message : String(err)))} icon={<Download className="size-4" aria-hidden="true" />} />
                   <IconAction label={t("history.reuse")} onClick={() => onReuse(e)} icon={<RotateCcw className="size-4" aria-hidden="true" />} />
                   <IconAction label={t("history.compare")} pressed={picked} onClick={() => onToggleCompare(e.id)} icon={<GitCompare className="size-4" aria-hidden="true" />} />
                   <span className="flex-1" />

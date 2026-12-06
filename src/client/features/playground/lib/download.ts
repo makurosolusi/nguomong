@@ -1,5 +1,6 @@
+import { postSpeech, speechPayload } from "./api";
 import { buildWav } from "./pcm";
-import type { AudioFormat } from "./settings";
+import type { AudioFormat, Settings } from "./settings";
 
 export interface Playable {
   pcm: Uint8Array;
@@ -10,6 +11,22 @@ export interface Playable {
 export function encodeTake(take: Playable, format: AudioFormat): { blob: Blob; ext: string } {
   const bytes = format === "wav" ? buildWav(take.pcm, take.sampleRate) : take.pcm;
   return { blob: new Blob([bytes as BlobPart], { type: format === "wav" ? "audio/wav" : "application/octet-stream" }), ext: format };
+}
+
+/** Opus and MP3 are encoded by the server only; WAV and PCM are packed from the received samples. */
+export const isServerEncoded = (format: AudioFormat): boolean => format === "opus" || format === "mp3";
+
+export interface ExportInput extends Playable {
+  text: string;
+  settings: Settings;
+  apiKey: string | null;
+}
+
+/** Produces the download file; compressed formats are synthesised again by the server (a random seed gives a different take). */
+export async function exportTake({ text, settings, apiKey, ...take }: ExportInput): Promise<{ blob: Blob; ext: string }> {
+  if (!isServerEncoded(settings.format)) return encodeTake(take, settings.format);
+  const res = await postSpeech(speechPayload(text, settings, "file"), apiKey, new AbortController().signal);
+  return { blob: await res.blob(), ext: settings.format };
 }
 
 export function saveBlob(blob: Blob, name: string): void {

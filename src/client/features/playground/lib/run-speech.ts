@@ -1,3 +1,4 @@
+import { isServerEncoded } from "./download";
 import { postSpeech, speechPayload } from "./api";
 import type { ChunkInfo } from "./highlight";
 import type { HistoryMetrics } from "./history-store";
@@ -33,7 +34,9 @@ const headerNumber = (header: string | null): number | null => {
 
 /** Runs one synthesis (SSE streaming or whole file) and feeds the player as audio arrives. */
 export async function runSpeech(input: RunInput): Promise<RunResult> {
-  const { text, settings, apiKey, signal } = input;
+  const { text, apiKey, signal } = input;
+  // Playback needs raw samples; Opus/MP3 are only produced on download (see exportTake).
+  const settings = isServerEncoded(input.settings.format) ? { ...input.settings, format: "wav" as const } : input.settings;
   const player = new PcmPlayer(PCM_RATE);
   input.onPlayer(player);
   const t0 = performance.now();
