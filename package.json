@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot src/server/main.ts",
-    "start": "bun src/server/main.ts",
+    "dev": "bun --hot src/server/main.ts serve",
+    "start": "bun src/server/main.ts serve",
     "test": "bun test src scripts",
+    "build:binary": "bun build --compile --minify --entry-naming '[name].[ext]' src/server/main.ts src/server/tts/engine/worker.ts --outfile dist/nguomong",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
