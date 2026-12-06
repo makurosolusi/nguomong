@@ -60,7 +60,7 @@ export function VoiceGrid({ voices, value, onChange, lang, preview, mutePreviews
                 if (preview.voice === v.id) preview.stop();
               }}
               className={clsx(
-                "rise group relative rounded-2xl border p-3 transition-[border-color,background,transform,box-shadow] duration-200 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                "rise group/voice relative rounded-2xl border p-3 transition-[border-color,background,transform,box-shadow] duration-200 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
                 selected ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-secondary/40 hover:-translate-y-0.5 hover:border-primary/50",
               )}
             >
@@ -86,7 +86,7 @@ export function VoiceGrid({ voices, value, onChange, lang, preview, mutePreviews
                 onClick={() => (playing || loading ? preview.stop() : void startPreview(v))}
                 aria-label={loading ? t("voices.previewLoading", { name: v.name }) : playing ? t("voices.previewing", { name: v.name }) : t("voices.preview", { name: v.name })}
                 aria-pressed={playing}
-                className="icon-btn absolute top-1.5 right-1.5 !size-8 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
+                className="icon-btn absolute top-1.5 right-1.5 !size-8 opacity-70 group-hover/voice:opacity-100 focus-visible:opacity-100"
               >
                 {loading ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />

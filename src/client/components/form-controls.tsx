@@ -8,7 +8,7 @@ export function FieldLabel({ htmlFor, label, tip }: { htmlFor?: string; label: s
   return (
     <span className="field-label">
       <label htmlFor={htmlFor}>{label}</label>
-      <span className="group relative inline-flex">
+      <span className="group/tip relative inline-flex">
         <button
           type="button"
           aria-describedby={tipId}
@@ -20,7 +20,7 @@ export function FieldLabel({ htmlFor, label, tip }: { htmlFor?: string; label: s
         <span
           id={tipId}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 translate-y-1 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-normal tracking-normal text-foreground normal-case opacity-0 shadow-xl transition duration-150 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-52 max-w-[min(13rem,calc(100vw-2rem))] -translate-x-1/2 translate-y-1 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-normal tracking-normal text-foreground normal-case opacity-0 shadow-xl transition duration-150 ease-out delay-100 group-focus-within/tip:translate-y-0 group-focus-within/tip:opacity-100 group-hover/tip:translate-y-0 group-hover/tip:opacity-100"
         >
           {tip}
         </span>
