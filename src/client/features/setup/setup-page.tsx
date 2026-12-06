@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Badge } from "../../components/ui";
 import { SetupLayout } from "../../layouts/setup-layout";
-import { baseUrlOfRedirectUri } from "../../lib/base-url";
+import { baseUrlOfRedirectUri, redirectToBaseOrigin } from "../../lib/base-url";
 import { queryClient } from "../../lib/api-client";
 import { safeRedirect } from "../../routes/access";
 import { SESSION_KEY } from "../../routes/session";
@@ -43,6 +43,8 @@ export function SetupRoot() {
   if (claimedHere || query.data === null) return <Framed body={{ kind: "claimed" }} keys={["done"]} current={0} />;
   if (query.isError) return <Framed body={{ kind: "error", retry: () => void query.refetch() }} keys={["signin"]} current={0} />;
   if (!query.data) return <Framed body={{ kind: "loading" }} keys={["signin"]} current={0} />;
+  // Before Ready mounts: the magic-link exchange must not set the claim cookie on a host Google will not return to.
+  if (redirectToBaseOrigin(baseUrlOfRedirectUri(query.data.google?.redirectUri ?? ""))) return <Framed body={{ kind: "loading" }} keys={["signin"]} current={0} />;
   return <Ready snapshot={query.data} refresh={() => query.refetch()} onClaimed={() => setClaimedHere(true)} />;
 }
 

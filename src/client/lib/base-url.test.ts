@@ -29,6 +29,19 @@ describe("base URL helpers", () => {
     expect(seen).toEqual(["http://localhost:3000/login?redirect=%2Fdev#x"]);
   });
 
+  test("the setup token survives the move", () => {
+    const { loc, seen } = here("http://[::1]:3000/setup?token=ABCD-1234");
+    expect(redirectToBaseOrigin("http://localhost:3000", loc)).toBe(true);
+    expect(seen).toEqual(["http://localhost:3000/setup?token=ABCD-1234"]);
+  });
+
+  test("a public base URL is not loopback-equivalent: no redirect", () => {
+    const { loc, seen } = here("http://127.0.0.1:3000/setup?token=T");
+    expect(redirectToBaseOrigin("https://tts.example.com", loc)).toBe(false);
+    expect(redirectToBaseOrigin("", loc)).toBe(false);
+    expect(seen).toEqual([]);
+  });
+
   test("no redirect when already on the base origin or on a non-loopback host", () => {
     const a = here("http://localhost:3000/login");
     expect(redirectToBaseOrigin("http://localhost:3000", a.loc)).toBe(false);

@@ -22,11 +22,12 @@ export function originDiffers(baseUrl: string, pageOrigin: string = location.ori
 }
 
 /**
- * Moves a page opened at a loopback IP to the base URL's origin, so the OAuth state cookie and the callback share one host.
+ * Moves a page opened at a loopback IP to the base URL's origin when that origin is the same server under its `localhost` name
+ * (a public base URL is left alone), so the OAuth state and claim cookies and the callback share one host.
  * Returns true when the browser is navigating away (the caller must stop).
  */
 export function redirectToBaseOrigin(baseUrl: string, here: Location = location): boolean {
-  if (!LOOPBACK_IPS.has(here.hostname) || !originDiffers(baseUrl, here.origin)) return false;
+  if (!LOOPBACK_IPS.has(here.hostname) || !originDiffers(baseUrl, here.origin) || canonicalOrigin(here.origin) !== canonicalOrigin(baseUrl)) return false;
   here.replace(`${new URL(baseUrl).origin}${here.pathname}${here.search}${here.hash}`);
   return true;
 }

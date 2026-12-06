@@ -55,7 +55,7 @@ export function GoogleStep({ wizard, redirectUri }: Props) {
         <CopyField value={redirectUri} what={t("google.redirectUri")} />
         <p className="text-xs text-muted">{t("google.redirectHint")}</p>
         {originDiffers(baseUrl) && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-xs text-destructive">
             {t("google.originMismatch", { url: baseUrl })}
           </p>
         )}
