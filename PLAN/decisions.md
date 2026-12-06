@@ -28,3 +28,4 @@ Newest last. Reopen a decision only with new evidence, and record the reversal h
 | D22 | 2026-12-06 | `/setup` 404 after claim: drop it from the static routes at boot when claimed, `server.reload` at claim time; fallback is a client-side 404 view until restart | Bun static routes bypass Elysia | Manager |
 | D23 | 2026-12-06 | Per-key rate limits use config defaults; no per-key override UI yet | Smallest useful scope | Manager |
 | D24 | 2026-12-06 | Phase 2 starts before formal owner acceptance of Phase 1 | Owner order: "work on everything until done and usable", while in sleep mode | Owner |
+| D25 | 2026-12-06 | Drop the darwin-x64 binary target; runtime libs are mirrored into `assets-supertonic3-v1` from the onnxruntime-node 1.31.1 npm package | onnxruntime-node 1.31.1 ships no macOS x64 lib; mirroring keeps the lib version identical to the one tested | Manager |
