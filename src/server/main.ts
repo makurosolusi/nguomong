@@ -22,6 +22,8 @@ import { ServiceState } from "./tts/service/state";
 
 /** How long in-flight streams may keep running after SIGINT/SIGTERM before connections are cut. */
 export const SHUTDOWN_GRACE_MS = 30_000;
+/** How long the banner waits for the first asset check so it shows a real asset state, not the initial "missing". */
+const BANNER_ASSETS_WAIT_MS = 2_000;
 
 export interface RunningServer {
   url: string;
@@ -98,6 +100,7 @@ registerServe(async ({ config, io, color }) => {
   hot.__nguomong?.off();
   const runtime = activeRuntime();
   const running = await startServer(config, { runtime });
+  await Promise.race([running.startup.done, new Promise((r) => setTimeout(r, BANNER_ASSETS_WAIT_MS).unref())]);
   io.err(startupBanner(running, { warnings: runtime?.warnings, color }));
   return new Promise<number>((resolve) => {
     const onSignal = () => {
