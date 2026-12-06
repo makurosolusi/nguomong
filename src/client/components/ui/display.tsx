@@ -7,10 +7,10 @@ import "./ui.css";
 const badgeVariants = cva("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", {
   variants: {
     variant: {
-      neutral: "border-line bg-surface-2 text-muted",
-      accent: "border-accent/40 bg-accent/10 text-accent-text",
-      success: "border-ok/40 bg-ok/10 text-ok",
-      danger: "border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] text-danger",
+      neutral: "border-border bg-secondary text-muted-foreground",
+      accent: "border-primary/40 bg-primary/10 text-primary",
+      success: "border-chart-2/40 bg-chart-2/10 text-chart-2",
+      danger: "border-destructive/50 bg-destructive/10 text-destructive",
     },
   },
   defaultVariants: { variant: "neutral" },
@@ -21,23 +21,23 @@ export function Badge({ className, variant, ...props }: ComponentProps<"span"> &
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-card border border-line bg-surface/80 backdrop-blur-sm", className)} {...props} />;
+  return <div className={cn("rounded-xl border border-border bg-card/80 backdrop-blur-sm", className)} {...props} />;
 }
 export const CardHeader = ({ className, ...p }: ComponentProps<"div">) => <div className={cn("grid gap-1 p-5 pb-0", className)} {...p} />;
 export const CardTitle = ({ className, ...p }: ComponentProps<"h3">) => <h3 className={cn("font-display text-base font-semibold", className)} {...p} />;
-export const CardDescription = ({ className, ...p }: ComponentProps<"p">) => <p className={cn("text-sm text-muted", className)} {...p} />;
+export const CardDescription = ({ className, ...p }: ComponentProps<"p">) => <p className={cn("text-sm text-muted-foreground", className)} {...p} />;
 export const CardContent = ({ className, ...p }: ComponentProps<"div">) => <div className={cn("p-5", className)} {...p} />;
 export const CardFooter = ({ className, ...p }: ComponentProps<"div">) => <div className={cn("flex items-center gap-2 p-5 pt-0", className)} {...p} />;
 
 export function Avatar({ className, ...props }: ComponentProps<typeof AvatarPrimitive.Root>) {
-  return <AvatarPrimitive.Root className={cn("relative inline-flex size-9 shrink-0 overflow-hidden rounded-full border border-line", className)} {...props} />;
+  return <AvatarPrimitive.Root className={cn("relative inline-flex size-9 shrink-0 overflow-hidden rounded-full border border-border", className)} {...props} />;
 }
 export const AvatarImage = ({ className, ...p }: ComponentProps<typeof AvatarPrimitive.Image>) => (
   <AvatarPrimitive.Image className={cn("size-full object-cover", className)} {...p} />
 );
 export const AvatarFallback = ({ className, ...p }: ComponentProps<typeof AvatarPrimitive.Fallback>) => (
   <AvatarPrimitive.Fallback
-    className={cn("grid size-full place-items-center bg-[image:var(--grad)] text-xs font-semibold text-[color:var(--grad-ink)] uppercase", className)}
+    className={cn("grid size-full place-items-center bg-primary text-xs font-semibold text-primary-foreground uppercase", className)}
     {...p}
   />
 );
@@ -52,7 +52,7 @@ export function Separator({ className, orientation = "horizontal", decorative = 
     <SeparatorPrimitive.Root
       orientation={orientation}
       decorative={decorative}
-      className={cn("shrink-0 bg-line", orientation === "horizontal" ? "h-px w-full" : "h-full w-px", className)}
+      className={cn("shrink-0 bg-border", orientation === "horizontal" ? "h-px w-full" : "h-full w-px", className)}
       {...props}
     />
   );

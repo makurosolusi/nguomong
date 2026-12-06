@@ -41,8 +41,8 @@ export function OnboardingCards({ pending, onFlag, onCreateKey }: Props) {
     <section aria-labelledby="onboarding-title" className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="onboarding-title" className="font-display text-lg font-semibold">{t("onboarding.title")}</h2>
-        <span className="flex items-center gap-1.5 text-xs text-muted tabular-nums">
-          <Check className="size-3.5 text-ok" aria-hidden="true" />
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+          <Check className="size-3.5 text-chart-2" aria-hidden="true" />
           {t("onboarding.progress", { done, total: ONBOARDING_STEPS.length })}
         </span>
       </div>
@@ -52,9 +52,9 @@ export function OnboardingCards({ pending, onFlag, onCreateKey }: Props) {
           return (
             <li key={step} className="card rise grid content-between gap-4 p-5" style={{ "--i": i } as React.CSSProperties}>
               <div className="grid gap-2">
-                <span className="grid size-9 place-items-center rounded-xl bg-surface-2 text-accent-text"><Icon className="size-[1.1rem]" aria-hidden="true" /></span>
+                <span className="grid size-9 place-items-center rounded-xl bg-secondary text-primary"><Icon className="size-[1.1rem]" aria-hidden="true" /></span>
                 <h3 className="font-display text-base font-semibold">{t(`onboarding.${step}.title`)}</h3>
-                <p className="text-sm text-muted">{t(`onboarding.${step}.body`)}</p>
+                <p className="text-sm text-muted-foreground">{t(`onboarding.${step}.body`)}</p>
               </div>
               <div>{action(step)}</div>
             </li>

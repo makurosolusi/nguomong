@@ -20,7 +20,7 @@ function KeysEmpty({ onCreate }: { onCreate: () => void }) {
       <Orb hues={[268, 190]} size={72} floating />
       <div className="grid gap-1">
         <h3 className="font-display text-lg font-semibold">{t("keys.empty.title")}</h3>
-        <p className="max-w-md text-sm text-muted">{t("keys.empty.body")}</p>
+        <p className="max-w-md text-sm text-muted-foreground">{t("keys.empty.body")}</p>
       </div>
       <Button variant="gradient" onClick={onCreate}>
         <Plus className="size-4" aria-hidden="true" />
@@ -53,7 +53,7 @@ export function KeysPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">{t("keys.title")}</h1>
-          <p className="text-sm text-muted">{t("keys.subtitle")}</p>
+          <p className="text-sm text-muted-foreground">{t("keys.subtitle")}</p>
         </div>
         <Button variant="gradient" onClick={() => setCreating(true)}>
           <Plus className="size-4" aria-hidden="true" />
@@ -70,11 +70,11 @@ export function KeysPage() {
         <TabsContent value="keys" className="grid gap-3">
           {keys.isPending ? (
             <div className="grid gap-3" aria-busy="true" aria-label={t("keys.caption")}>
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full rounded-card" />)}
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
             </div>
           ) : keys.isError ? (
             <div role="alert" className="card grid justify-items-center gap-3 px-6 py-10 text-center">
-              <AlertTriangle className="size-7 text-danger" aria-hidden="true" />
+              <AlertTriangle className="size-7 text-destructive" aria-hidden="true" />
               <p className="text-sm">{t("keys.loadError")}</p>
               <Button onClick={() => void keys.refetch()} loading={keys.isFetching}>
                 <RefreshCw className="size-4" aria-hidden="true" />
@@ -85,7 +85,7 @@ export function KeysPage() {
             <KeysEmpty onCreate={() => setCreating(true)} />
           ) : (
             <>
-              <p className="text-xs text-muted" aria-live="polite">{t("keys.count", { count: keys.data.length, formattedCount: f.number(keys.data.length) })}</p>
+              <p className="text-xs text-muted-foreground" aria-live="polite">{t("keys.count", { count: keys.data.length, formattedCount: f.number(keys.data.length) })}</p>
               <KeysList keys={keys.data} />
             </>
           )}

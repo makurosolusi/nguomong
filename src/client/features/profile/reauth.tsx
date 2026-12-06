@@ -72,7 +72,7 @@ function ReauthDialog({ email, open, onClose, onConfirmed }: DialogProps) {
       <DialogContent>
         <div className="grid gap-2">
           <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="size-5 text-accent-text" aria-hidden="true" />
+            <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
             {t("reauth.title")}
           </DialogTitle>
           <DialogDescription>{t("reauth.body", { email })}</DialogDescription>
@@ -82,12 +82,12 @@ function ReauthDialog({ email, open, onClose, onConfirmed }: DialogProps) {
             <Label htmlFor={inputId}>{t("reauth.password")}</Label>
             <PasswordInput id={inputId} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus aria-invalid={error ? true : undefined} aria-describedby={error ? `${inputId}-err` : undefined} />
           </div>
-          <p id={`${inputId}-err`} role="alert" className={error ? "text-sm font-medium text-danger" : "hidden"}>{error}</p>
+          <p id={`${inputId}-err`} role="alert" className={error ? "text-sm font-medium text-destructive" : "hidden"}>{error}</p>
           <Button type="submit" variant="gradient" loading={busy} disabled={password === ""}>{t("reauth.confirm")}</Button>
         </form>
-        <p className="text-center text-sm text-muted">
+        <p className="text-center text-sm text-muted-foreground">
           {t("reauth.noPassword")}{" "}
-          <button type="button" disabled={busy} onClick={() => void signInAgain()} className="font-medium text-accent-text underline-offset-4 hover:underline disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => void signInAgain()} className="font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">
             {t("reauth.signInAgain")}
           </button>
         </p>

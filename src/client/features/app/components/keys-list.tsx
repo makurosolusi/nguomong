@@ -15,7 +15,7 @@ const masked = (k: ApiKey) => `${k.start ?? k.prefix ?? ""}${"•".repeat(10)}`;
 function Meta({ icon: Icon, label, children }: { icon: typeof Clock; label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-1.5">
-      <Icon className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+      <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <dt className="sr-only">{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -49,16 +49,16 @@ export function KeysList({ keys }: { keys: readonly ApiKey[] }) {
           return (
             <li key={k.id} className="card rise flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent-text"><KeyRound className="size-[1.1rem]" aria-hidden="true" /></span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><KeyRound className="size-[1.1rem]" aria-hidden="true" /></span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="truncate font-display text-base font-semibold">{name}</h3>
                     {expired && <Badge variant="danger">{t("keys.expired")}</Badge>}
                   </div>
-                  <code className="block truncate font-mono text-xs text-muted" title={t("keys.col.key")}>{masked(k)}</code>
+                  <code className="block truncate font-mono text-xs text-muted-foreground" title={t("keys.col.key")}>{masked(k)}</code>
                 </div>
               </div>
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-muted sm:flex sm:flex-wrap sm:justify-end">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:justify-end">
                 <Meta icon={Clock} label={t("keys.col.created")}>{created ? f.date(created) : "-"}</Meta>
                 <Meta icon={Clock} label={t("keys.col.lastUsed")}>{last ? f.relative(last, now) : t("keys.neverUsed")}</Meta>
                 <Meta icon={Clock} label={t("keys.col.expires")}>{expires === null ? t("keys.never") : expired ? f.date(expires) : f.relative(expires, now)}</Meta>

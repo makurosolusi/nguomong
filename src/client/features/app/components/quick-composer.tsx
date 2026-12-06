@@ -27,7 +27,7 @@ export function QuickComposer() {
 
   return (
     <section aria-labelledby={labelId} className="card relative overflow-hidden p-5 sm:p-6">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full opacity-60 blur-3xl" style={{ background: "var(--glow-a)" }} />
+      <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-primary/10 blur-3xl" />
       <div className="relative grid gap-4">
         <div className="flex items-center gap-3">
           <Orb hues={[268, 190]} size={36} floating />
@@ -57,9 +57,9 @@ export function QuickComposer() {
             }}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span id="quick-hint" className="text-xs text-muted">{t("composer.hint")}</span>
+            <span id="quick-hint" className="text-xs text-muted-foreground">{t("composer.hint")}</span>
             <span className="flex-1" />
-            <span className="text-xs text-muted tabular-nums" aria-hidden="true">{t("composer.count", { count: text.length, max: MAX_INPUT_CHARS })}</span>
+            <span className="text-xs text-muted-foreground tabular-nums" aria-hidden="true">{t("composer.count", { count: text.length, max: MAX_INPUT_CHARS })}</span>
             <Button type="submit" variant="gradient" disabled={!trimmed}>
               {t("composer.submit")}
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -67,9 +67,9 @@ export function QuickComposer() {
           </div>
         </form>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("composer.samples")}>
-          <span className="text-xs text-muted">{t("composer.samples")}</span>
+          <span className="text-xs text-muted-foreground">{t("composer.samples")}</span>
           {SAMPLES.map((s) => (
-            <button key={s} type="button" className="rounded-full border border-line bg-surface-2/70 px-3 py-1 text-xs text-muted transition-colors hover:border-accent/60 hover:text-fg" onClick={() => setText(t(`composer.sampleText.${s}`))}>
+            <button key={s} type="button" className="rounded-full border border-border bg-secondary/70 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground" onClick={() => setText(t(`composer.sampleText.${s}`))}>
               {t(`composer.sampleLabels.${s}`)}
             </button>
           ))}

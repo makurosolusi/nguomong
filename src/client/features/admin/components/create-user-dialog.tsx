@@ -91,7 +91,7 @@ export function CreateUserDialog({ open, onOpenChange, actorRole, onCreate }: Cr
                   onClick={() => setReveal((r) => !r)}
                   aria-label={reveal ? t("users.create_.hide") : t("users.create_.show")}
                   aria-pressed={reveal}
-                  className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                  className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {reveal ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                 </button>
@@ -105,7 +105,7 @@ export function CreateUserDialog({ open, onOpenChange, actorRole, onCreate }: Cr
             </FormField>
           )}
           {serverError && (
-            <p role="alert" className="text-sm font-medium text-danger">
+            <p role="alert" className="text-sm font-medium text-destructive">
               {serverError}
             </p>
           )}

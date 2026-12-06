@@ -41,16 +41,16 @@ export function Composer({ text, onText, onSample, maxChars, generating, onGener
   return (
     <Panel className="rise space-y-4">
       {firstRun && (
-        <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 p-3">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary/50 p-3">
           <Orb hues={[268, 190]} size={40} floating />
-          <p className="text-sm text-muted">{t("composer.welcome")}</p>
+          <p className="text-sm text-muted-foreground">{t("composer.welcome")}</p>
         </div>
       )}
       <div className="flex items-center justify-between gap-2">
         <label htmlFor="composer-text" className="field-label">
           {t("composer.label")}
         </label>
-        <span className={clsx("font-mono text-xs tabular-nums", over ? "text-danger" : near ? "text-accent-text" : "text-muted")}>
+        <span className={clsx("font-mono text-xs tabular-nums", over ? "text-destructive" : near ? "text-primary" : "text-muted-foreground")}>
           {t("composer.counter", { count: fmt.number(text.length), max: fmt.number(maxChars) })}
         </span>
       </div>
@@ -59,7 +59,7 @@ export function Composer({ text, onText, onSample, maxChars, generating, onGener
         <div className="space-y-2">
           <Transcript text={transcript.text} chunks={transcript.chunks} position={transcript.clock.position} playing={transcript.clock.playing} onSeek={transcript.onSeek} />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-muted">{t("composer.editHint")}</span>
+            <span className="text-xs text-muted-foreground">{t("composer.editHint")}</span>
             <button type="button" className="btn" onClick={onEdit}>
               <Pencil className="size-4" aria-hidden="true" />
               {t("composer.edit")}
@@ -80,18 +80,18 @@ export function Composer({ text, onText, onSample, maxChars, generating, onGener
         />
       )}
       {over && (
-        <p id="composer-over" role="alert" className="text-sm text-danger">
+        <p id="composer-over" role="alert" className="text-sm text-destructive">
           {t("composer.tooLong", { max: fmt.number(maxChars) })}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">{t("composer.samples")}</span>
+        <span className="text-xs text-muted-foreground">{t("composer.samples")}</span>
         {SAMPLES.map((s) => (
           <button
             key={s.key}
@@ -102,7 +102,7 @@ export function Composer({ text, onText, onSample, maxChars, generating, onGener
               area.current?.focus();
             }}
           >
-            <span className="font-mono text-[0.65rem] text-accent-text uppercase">{s.lang}</span>
+            <span className="font-mono text-[0.65rem] text-primary uppercase">{s.lang}</span>
             {t(`samples.${s.key}`)}
           </button>
         ))}

@@ -36,9 +36,9 @@ export function ForgotPasswordPage() {
     return (
       <AuthFrame title={t("forgot.sentTitle")}>
         <div className="grid justify-items-start gap-4">
-          <MailCheck className="size-8 text-accent-text" aria-hidden="true" />
-          <p className="text-sm text-muted">{t("forgot.sentBody")}</p>
-          {LOCAL_HOSTS.has(location.hostname) && <p className="rounded-lg border border-dashed border-line px-3 py-2 text-xs text-muted">{t("forgot.localHint")}</p>}
+          <MailCheck className="size-8 text-primary" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">{t("forgot.sentBody")}</p>
+          {LOCAL_HOSTS.has(location.hostname) && <p className="rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">{t("forgot.localHint")}</p>}
           <Button asChild variant="outline" size="lg" className="w-full">
             <Link to="/login">{t("forgot.back")}</Link>
           </Button>
@@ -63,7 +63,7 @@ export function ForgotPasswordPage() {
         </Button>
       </form>
       <p className="text-center text-sm">
-        <Link to="/login" className="font-medium text-accent-text underline-offset-4 hover:underline">
+        <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
           {t("forgot.back")}
         </Link>
       </p>

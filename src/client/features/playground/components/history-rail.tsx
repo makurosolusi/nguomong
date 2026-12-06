@@ -35,7 +35,7 @@ export function HistoryRail({ entries, available, apiKey, activeId, compareIds, 
         {t("history.title")}
       </h2>
       {entries.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">{available ? t("history.empty") : t("history.unavailable")}</p>
+        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{available ? t("history.empty") : t("history.unavailable")}</p>
       ) : (
         <ul className="flex snap-x gap-3 overflow-x-auto pb-2">
           {entries.map((e, i) => {
@@ -46,15 +46,15 @@ export function HistoryRail({ entries, available, apiKey, activeId, compareIds, 
                 key={e.id}
                 className={clsx(
                   "card w-72 shrink-0 snap-start space-y-2 p-3 transition-colors duration-200",
-                  activeId === e.id && "border-accent",
-                  picked && "ring-2 ring-accent-b",
+                  activeId === e.id && "border-primary",
+                  picked && "ring-2 ring-ring-b",
                 )}
               >
                 <div className="flex items-center gap-2.5">
                   <Orb hues={v.hues} size={28} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{e.text}</p>
-                    <p className="font-mono text-[0.7rem] text-muted">
+                    <p className="font-mono text-[0.7rem] text-muted-foreground">
                       {t("history.take", { n: fmt.number(entries.length - i) })} · {v.name} · {fmt.seconds(e.metrics.audioSec)} · {fmt.date(e.createdAt)}
                     </p>
                   </div>
@@ -78,7 +78,7 @@ export function HistoryRail({ entries, available, apiKey, activeId, compareIds, 
 
 function IconAction({ label, icon, onClick, pressed }: { label: string; icon: React.ReactNode; onClick: () => void; pressed?: boolean }) {
   return (
-    <button type="button" className={clsx("icon-btn", pressed && "bg-accent-b/20 !text-fg")} aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
+    <button type="button" className={clsx("icon-btn", pressed && "bg-chart-2/20 !text-foreground")} aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
       {icon}
     </button>
   );

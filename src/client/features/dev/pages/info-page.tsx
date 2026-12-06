@@ -49,14 +49,14 @@ export function DevInfoPage() {
       ) : !info.data ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           {Array.from({ length: SKELETON_CARDS }, (_, i) => (
-            <Skeleton key={i} className="h-48 rounded-card" />
+            <Skeleton key={i} className="h-48 rounded-xl" />
           ))}
         </div>
       ) : (
         <div className="grid gap-4">
           <WelcomeChecklist autoDone={info.data.smtp.configured ? ["smtp"] : []} />
           {info.data.smtp.configured ? (
-            <p className="inline-flex items-center gap-2 text-sm text-muted"><MailCheck className="size-4 text-ok" aria-hidden="true" />{tr("info.smtpOk")}</p>
+            <p className="inline-flex items-center gap-2 text-sm text-muted-foreground"><MailCheck className="size-4 text-chart-2" aria-hidden="true" />{tr("info.smtpOk")}</p>
           ) : (
             <Notice
               icon={Mail}
@@ -74,7 +74,7 @@ export function DevInfoPage() {
             <SourcesCard info={info.data} />
             <InstanceCard info={info.data} />
           </div>
-          <p className="text-right text-xs text-muted">{tr("info.updated", { time: relativeTime(info.dataUpdatedAt, now, i18n.language) })}</p>
+          <p className="text-right text-xs text-muted-foreground">{tr("info.updated", { time: relativeTime(info.dataUpdatedAt, now, i18n.language) })}</p>
         </div>
       )}
     </div>

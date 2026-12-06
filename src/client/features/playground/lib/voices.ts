@@ -4,7 +4,7 @@ export interface VoiceInfo {
   id: VoiceId;
   name: string;
   gender: "female" | "male";
-  /** Two hues (degrees) that tint this voice's orb inside the violet-cyan family. */
+  /** Two hues (degrees) that tint this voice's orb within the voice palette. */
   hues: [number, number];
 }
 

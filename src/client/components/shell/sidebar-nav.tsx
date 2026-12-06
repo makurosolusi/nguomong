@@ -33,21 +33,21 @@ export function SidebarNav({ groups, pathname, collapsed = false, onNavigate }: 
     <nav aria-label={t("a11y.primaryNav")} onKeyDown={onKeyDown} className="flex flex-col gap-5">
       {groups.map((group) => (
         <div key={group.id} className="flex flex-col gap-1">
-          <p className={clsx("px-3 text-[0.68rem] font-semibold tracking-widest text-muted uppercase", collapsed && "sr-only")}>{t(group.labelKey)}</p>
-          {collapsed && group.id !== groups[0]?.id && <hr className="mx-3 border-line" aria-hidden="true" />}
+          <p className={clsx("px-3 text-[0.68rem] font-semibold tracking-widest text-muted-foreground uppercase", collapsed && "sr-only")}>{t(group.labelKey)}</p>
+          {collapsed && group.id !== groups[0]?.id && <hr className="mx-3 border-border" aria-hidden="true" />}
           {group.items.map((item) => {
             const label = t(item.labelKey);
             const isActive = item.id === active;
             const Icon = item.icon;
             const cls = clsx(
               "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium outline-offset-0 transition-colors duration-150",
-              isActive ? "bg-surface-2 text-fg" : "text-muted hover:bg-surface-2/70 hover:text-fg",
+              isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
               collapsed && "justify-center px-0",
             );
             const inner = (
               <>
-                {isActive && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full" style={{ background: "var(--grad)" }} aria-hidden="true" />}
-                <Icon className={clsx("size-[1.15rem] shrink-0", isActive && "text-accent")} aria-hidden="true" />
+                {isActive && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full" style={{ background: "var(--primary)" }} aria-hidden="true" />}
+                <Icon className={clsx("size-[1.15rem] shrink-0", isActive && "text-primary")} aria-hidden="true" />
                 <span className={clsx("truncate", collapsed && "sr-only")}>{label}</span>
               </>
             );

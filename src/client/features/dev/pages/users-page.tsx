@@ -56,7 +56,7 @@ export function DevUsersPage() {
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader icon={Users} title={tr("users.title")} subtitle={tr("users.subtitle")} />
       <div className="relative mb-4 max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("users.search")} aria-label={tr("users.search")} className="pl-9" />
       </div>
 
@@ -70,7 +70,7 @@ export function DevUsersPage() {
         <EmptyState icon={Search} title={tr("users.noMatch", { q })} />
       ) : (
         <>
-          <p className="mb-2 text-xs text-muted" aria-live="polite">{tr("users.count", { count: shown.length })}</p>
+          <p className="mb-2 text-xs text-muted-foreground" aria-live="polite">{tr("users.count", { count: shown.length })}</p>
           <ul className="grid gap-2">
             {shown.map((u) => (
               <UserRow key={u.id} user={u} isMe={u.id === me} locale={i18n.language} onRole={(role) => setPending({ kind: "role", user: u, role })} onImpersonate={() => setPending({ kind: "impersonate", user: u })} />
@@ -118,7 +118,7 @@ function UserRow({ user, isMe, locale, onRole, onImpersonate }: RowProps) {
     <li className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-3.5 sm:p-4">
       <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
         <Avatar className="size-10">
-          <AvatarFallback className={cn("bg-[image:var(--grad)] text-xs font-semibold text-[color:var(--grad-ink)]")}>{initials(user.name, user.email)}</AvatarFallback>
+          <AvatarFallback className={cn("bg-primary text-xs font-semibold text-primary-foreground")}>{initials(user.name, user.email)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0">
           <p className="flex items-center gap-2 truncate font-medium">
@@ -126,12 +126,12 @@ function UserRow({ user, isMe, locale, onRole, onImpersonate }: RowProps) {
             {isMe && <Badge variant="accent">{tr("common.you")}</Badge>}
             {user.banned && <Badge variant="danger">{tr("users.banned")}</Badge>}
           </p>
-          <p className="truncate text-sm text-muted">{user.email}</p>
-          <p className="text-xs text-muted">{tr("users.joined", { time: relativeTime(user.createdAt, Date.now(), locale) })}</p>
+          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+          <p className="text-xs text-muted-foreground">{tr("users.joined", { time: relativeTime(user.createdAt, Date.now(), locale) })}</p>
         </div>
       </div>
       <div className="flex items-center gap-2">
-        {user.role === "super_admin" && <ShieldCheck className="size-4 text-ok" aria-hidden="true" />}
+        {user.role === "super_admin" && <ShieldCheck className="size-4 text-chart-2" aria-hidden="true" />}
         <Select value={user.role} onValueChange={(v) => v !== user.role && onRole(v as Role)} options={ROLE_OPTIONS} aria-label={tr("users.roleFor", { name })} className="h-9 w-36" />
       </div>
       <Tooltip>

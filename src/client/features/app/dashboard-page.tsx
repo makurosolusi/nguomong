@@ -43,7 +43,7 @@ export function DashboardPage() {
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">
             {t(`greeting.${dayPart(new Date().getHours())}`, { name: user ? firstName(user.name, user.email) : "" })}
           </h1>
-          <p className="text-sm text-muted">{t("subtitle")}</p>
+          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <EngineChip />
       </header>

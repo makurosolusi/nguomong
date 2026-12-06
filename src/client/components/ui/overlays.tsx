@@ -8,14 +8,14 @@ import "./ui.css";
 import { useUiT } from "./ui.strings";
 
 const overlayClasses = "ui-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm";
-const panelClasses = "border border-line bg-surface text-fg shadow-2xl";
+const panelClasses = "border border-border bg-card text-foreground shadow-2xl";
 
 function CloseButton() {
   const tr = useUiT();
   return (
     <DialogPrimitive.Close
       aria-label={tr("close")}
-      className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+      className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <X className="size-4" aria-hidden="true" />
     </DialogPrimitive.Close>
@@ -29,7 +29,7 @@ export const DialogTitle = ({ className, ...p }: ComponentProps<typeof DialogPri
   <DialogPrimitive.Title className={cn("font-display text-lg font-semibold", className)} {...p} />
 );
 export const DialogDescription = ({ className, ...p }: ComponentProps<typeof DialogPrimitive.Description>) => (
-  <DialogPrimitive.Description className={cn("text-sm text-muted", className)} {...p} />
+  <DialogPrimitive.Description className={cn("text-sm text-muted-foreground", className)} {...p} />
 );
 
 /** Centered modal; title and description must be rendered inside for screen readers. */
@@ -38,7 +38,7 @@ export function DialogContent({ className, children, ...props }: ComponentProps<
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayClasses} />
       <DialogPrimitive.Content
-        className={cn("ui-pop fixed top-1/2 left-1/2 z-50 grid w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-card p-6", panelClasses, className)}
+        className={cn("ui-pop fixed top-1/2 left-1/2 z-50 grid w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-6", panelClasses, className)}
         {...props}
       >
         {children}
@@ -54,7 +54,7 @@ export const AlertDialogTitle = ({ className, ...p }: ComponentProps<typeof Aler
   <AlertPrimitive.Title className={cn("font-display text-lg font-semibold", className)} {...p} />
 );
 export const AlertDialogDescription = ({ className, ...p }: ComponentProps<typeof AlertPrimitive.Description>) => (
-  <AlertPrimitive.Description className={cn("text-sm text-muted", className)} {...p} />
+  <AlertPrimitive.Description className={cn("text-sm text-muted-foreground", className)} {...p} />
 );
 export const AlertDialogAction = ({ className, variant, ...p }: ComponentProps<typeof AlertPrimitive.Action> & VariantProps<typeof buttonVariants>) => (
   <AlertPrimitive.Action className={cn(buttonVariants({ variant: variant ?? "gradient" }), className)} {...p} />
@@ -69,7 +69,7 @@ export function AlertDialogContent({ className, children, ...props }: ComponentP
     <AlertPrimitive.Portal>
       <AlertPrimitive.Overlay className={overlayClasses} />
       <AlertPrimitive.Content
-        className={cn("ui-pop fixed top-1/2 left-1/2 z-50 grid w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-card p-6", panelClasses, className)}
+        className={cn("ui-pop fixed top-1/2 left-1/2 z-50 grid w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-6", panelClasses, className)}
         {...props}
       >
         {children}

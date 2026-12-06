@@ -28,7 +28,7 @@ function CopyButton({ text, label, doneLabel, onCopied, variant = "secondary" }:
   };
   return (
     <Button variant={variant} size="sm" onClick={click}>
-      {done ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+      {done ? <Check className="size-4 text-chart-2" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
       <span aria-live="polite">{done ? doneLabel : label}</span>
     </Button>
   );
@@ -52,8 +52,8 @@ export function KeyReveal({ name, secret, onCopied, onDone }: Props) {
         <DialogTitle>{t("reveal.title")}</DialogTitle>
         <DialogDescription>{t("reveal.description")}</DialogDescription>
       </div>
-      <div role="note" className="flex gap-3 rounded-xl border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] p-3 text-sm">
-        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
+      <div role="note" className="flex gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm">
+        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
         <p>{t("reveal.warning")}</p>
       </div>
       <div className="grid gap-2">
@@ -89,7 +89,7 @@ export function KeyReveal({ name, secret, onCopied, onDone }: Props) {
         </div>
         {snippets.map(([k, code]) => (
           <TabsContent key={k} value={k} className="grid gap-2">
-            <pre tabIndex={0} className="max-h-60 overflow-auto rounded-xl border border-line bg-bg/70 p-4 font-mono text-[0.78rem] leading-6"><code>{code}</code></pre>
+            <pre tabIndex={0} className="max-h-60 overflow-auto rounded-xl border border-border bg-background/70 p-4 font-mono text-[0.78rem] leading-6"><code>{code}</code></pre>
             <div><CopyButton text={code} label={t("reveal.copySnippet")} doneLabel={t("reveal.copied")} /></div>
           </TabsContent>
         ))}

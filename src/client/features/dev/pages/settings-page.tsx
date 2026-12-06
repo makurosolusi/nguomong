@@ -54,11 +54,11 @@ export function DevSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <PageHeader icon={Settings} title={tr("settings.title")} subtitle={tr("settings.subtitle")} actions={dirtyKeys.size > 0 ? <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium text-accent-text">{tr("settings.unsavedCount", { count: dirtyKeys.size })}</span> : undefined} />
+      <PageHeader icon={Settings} title={tr("settings.title")} subtitle={tr("settings.subtitle")} actions={dirtyKeys.size > 0 ? <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{tr("settings.unsavedCount", { count: dirtyKeys.size })}</span> : undefined} />
 
-      <div className="sticky top-0 z-10 -mx-1 mb-4 grid gap-3 bg-[color:var(--bg)]/85 px-1 py-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 -mx-1 mb-4 grid gap-3 bg-background/85 px-1 py-2 backdrop-blur-md">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("settings.search")} aria-label={tr("settings.search")} className="pl-9" />
         </div>
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={tr("settings.title")}>
@@ -70,7 +70,7 @@ export function DevSettingsPage() {
               onClick={() => setGroup(g)}
               className={cn(
                 "shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                group === g ? "border-transparent bg-[image:var(--grad)] text-[color:var(--grad-ink)]" : "border-line text-muted hover:border-accent/60 hover:text-fg",
+                group === g ? "border-transparent bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/60 hover:text-foreground",
               )}
             >
               {g ? tr(`settings.groups.${g}`) : tr("common.all")}
@@ -97,9 +97,9 @@ export function DevSettingsPage() {
         <div className="grid gap-8">
           {groups.map(([g, items]) => (
             <section key={g} aria-labelledby={`grp-${g}`}>
-              <h2 id={`grp-${g}`} className="mb-3 flex items-center gap-2 font-display text-sm font-semibold tracking-wide text-muted uppercase">
+              <h2 id={`grp-${g}`} className="mb-3 flex items-center gap-2 font-display text-sm font-semibold tracking-wide text-muted-foreground uppercase">
                 {tr(`settings.groups.${g}`)}
-                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[0.7rem] tabular-nums">{items.length}</span>
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] tabular-nums">{items.length}</span>
               </h2>
               <ul className="grid gap-3">
                 {items.map((item) => (
