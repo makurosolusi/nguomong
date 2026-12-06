@@ -48,7 +48,7 @@ export async function startServer(config: AppConfig, deps: ServerDeps = {}): Pro
 
   const startup = startBackground({
     config, state, logger, assets,
-    makeEngine: deps.makeEngine ?? (() => createEngine(config, assets.modelDir())),
+    makeEngine: deps.makeEngine ?? (() => createEngine(config, assets.modelDir(), logger)),
   });
   logger.info(`nguomong ${APP_VERSION} listening`, { mode: config.nodeEnv, url, dataDir: config.dataDir, auth: config.ttsApiKeys.length ? "api-key" : "loopback-only" });
   for (const w of authWarnings(config)) logger.warn(w);

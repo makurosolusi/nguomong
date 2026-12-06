@@ -1,6 +1,6 @@
 // Worker pool + FIFO queue in front of the model workers (D5: inference never runs on the main thread).
 import {
-  EngineTimeoutError, QueueFullError, validateRequest,
+  EngineTimeoutError, EngineUnavailableError, QueueFullError, RESPAWN_BACKOFF_MS, validateRequest,
   type EngineOptions, type SynthRequest, type WorkerIn, type WorkerOut,
 } from "./types";
 
@@ -21,6 +21,8 @@ interface Slot {
   state: "starting" | "idle" | "busy" | "dead";
   /** Kept after the caller gave up (abort/timeout) until the worker answers, so the slot stays busy. */
   job?: Job;
+  /** A respawn is scheduled or running, so the slot may come back. */
+  respawning?: boolean;
 }
 
 const WORKER_URL = new URL("./worker.ts", import.meta.url);
@@ -65,6 +67,7 @@ export class TtsEngine {
       return Promise.reject(err);
     }
     if (this.closing) return Promise.reject(new Error("engine is closed"));
+    if (!this.slots.some((s) => s.state !== "dead" || s.respawning)) return Promise.reject(new EngineUnavailableError("no synthesis worker is running"));
     if (signal?.aborted) return Promise.reject(abortError());
     if (!this.idleSlot() && this.queue.length >= this.opts.queueMax)
       return Promise.reject(new QueueFullError(`synth queue is full (queueMax=${this.opts.queueMax})`));
@@ -129,10 +132,34 @@ export class TtsEngine {
     if (this.closing && !this.slots.some((s) => s.job)) for (const r of this.drainWaiters.splice(0)) r();
   }
 
+  /** Retries a crashed slot with backoff; when every attempt fails the slot stays dead, and if it was the last one the queue is failed. */
+  private async respawn(slot: Slot, cause: string): Promise<void> {
+    const delays = this.opts.respawnBackoffMs ?? RESPAWN_BACKOFF_MS;
+    const log = this.opts.log;
+    log?.("warn", "engine worker crashed", { cause, willRetry: delays.length > 0 });
+    slot.respawning = true;
+    for (const [i, delay] of delays.entries()) {
+      await new Promise((r) => setTimeout(r, delay));
+      if (this.closing) break;
+      try {
+        await this.spawn(slot);
+        log?.("warn", "engine worker respawned", { attempt: i + 1 });
+        slot.respawning = false;
+        return;
+      } catch (err) {
+        log?.("warn", "engine worker respawn failed", { attempt: i + 1, of: delays.length, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    slot.respawning = false;
+    if (this.closing || this.slots.some((s) => s.state !== "dead" || s.respawning)) return;
+    log?.("error", "engine has no running worker and gave up respawning");
+    for (const job of this.queue.splice(0)) this.settle(job, () => job.reject(new EngineUnavailableError("no synthesis worker is running")));
+  }
+
   /** Starts a worker for the slot and resolves once it is warm. */
   private spawn(slot: Slot): Promise<void> {
     return new Promise((resolve, reject) => {
-      const worker = new Worker(WORKER_URL);
+      const worker = this.opts.makeWorker?.() ?? new Worker(WORKER_URL);
       slot.worker = worker;
       slot.state = "starting";
       let ready = false;
@@ -146,7 +173,7 @@ export class TtsEngine {
         if (job) this.settle(job, () => job.reject(new Error(`synth failed: worker crashed (voice=${job.req.voice}, lang=${job.req.lang}): ${cause}`)));
         worker.terminate();
         if (!ready) reject(new Error(`engine worker failed to start: ${cause}`));
-        else if (!this.closing) this.spawn(slot).catch(() => undefined); // stays "dead" if respawn fails
+        else if (!this.closing) void this.respawn(slot, cause);
         this.releaseDrain();
       };
       worker.onerror = (e) => die(e.message || "worker error");

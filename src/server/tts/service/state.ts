@@ -14,6 +14,8 @@ export interface AssetsView {
 
 export type EngineState = "idle" | "loading" | "ready" | "error";
 
+const NO_WORKERS_ERROR = "engine_unavailable: No synthesis worker is running. Check the server log.";
+
 export const EMPTY_ASSETS: AssetsView = { ready: false, bytesDone: 0, bytesTotal: 0, bytesPerSec: 0, etaSec: null, state: "missing" };
 
 /** Folds per-file asset status and download progress into one AssetsView. */
@@ -65,10 +67,12 @@ export class ServiceState {
 
   engineView(): { state: EngineState; workers: number; warm: number; queued: number; active: number; error?: string } {
     const s = this.engine?.stats() ?? { workers: 0, warm: 0, queued: 0, active: 0 };
+    if (this.engineState === "ready" && s.workers > 0 && s.warm === 0) return { state: "error", ...s, error: NO_WORKERS_ERROR };
     return { state: this.engineState, ...s, ...(this.engineError ? { error: this.engineError } : {}) };
   }
 
+  /** Ready needs a warm worker: with every worker dead (crashed, respawn pending or given up) requests would only queue until timeout. */
   isReady(): boolean {
-    return this.assets.ready && this.engineState === "ready" && this.engine !== undefined;
+    return this.assets.ready && this.engineState === "ready" && this.engine !== undefined && this.engineView().state === "ready";
   }
 }

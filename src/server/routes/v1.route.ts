@@ -1,7 +1,7 @@
 import type { AnyElysia } from "elysia";
 import { MODEL_STEPS, NATIVE_MODEL } from "../../shared/tts.schema";
 import { ApiError, jsonResponse } from "../http/errors";
-import { EngineTimeoutError, QueueFullError, VOICES } from "../tts/engine";
+import { EngineTimeoutError, EngineUnavailableError, QueueFullError, VOICES } from "../tts/engine";
 import { EmptyInputError, MAX_CHUNKS_PER_REQUEST, TooManyChunksError, isAbortError, speak, speakSse, type SpeakResult, type StreamEnd } from "../tts/service";
 import { guard, type ApiContext } from "./context";
 import { parseSpeech, readSpeechBody } from "./speech.parse";
@@ -17,6 +17,7 @@ function mapEngineError(err: unknown): never {
   if (err instanceof QueueFullError) throw ApiError.busy(RETRY_AFTER_BUSY_SEC);
   if (err instanceof EmptyInputError) throw ApiError.invalid("input has no speakable text.", "input");
   if (err instanceof TooManyChunksError) throw ApiError.invalid(`input is too long or too fragmented: it splits into ${err.chunks} chunks and the limit is ${MAX_CHUNKS_PER_REQUEST}. Send it in several requests.`, "input");
+  if (err instanceof EngineUnavailableError) throw ApiError.notReady("The voice engine has no running worker. Check /api/ready.");
   if (err instanceof EngineTimeoutError) throw new ApiError(504, "server_error", "timeout", "Synthesis timed out.");
   throw err;
 }

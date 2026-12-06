@@ -178,7 +178,7 @@ Every error uses the OpenAI shape. `param` is the offending field or `null`.
 | 429 | `rate_limit_exceeded` | `rate_limit_error` | Rate limit hit. `Retry-After` is set. |
 | 429 | `server_busy` | `server_error` | The synthesis queue is full (`TTS_QUEUE_MAX`). `Retry-After: 2`. |
 | 500 | `internal_error` | `server_error` | Unexpected failure. |
-| 503 | `model_not_ready` | `server_error` | Assets are missing or the engine is still loading. `Retry-After: 5`. Check `/api/ready`. |
+| 503 | `model_not_ready` | `server_error` | Assets are missing, the engine is still loading, or no worker is running (crashed and not yet respawned). `/api/ready` then shows `engine.state: "error"`. `Retry-After: 5`. Check `/api/ready`. |
 | 503 | `too_many_streams` | `server_error` | `GET /api/assets/events` already has 32 open streams. `Retry-After: 5`. Streams close after 10 minutes. |
 | 504 | `timeout` | `server_error` | The first chunk was not ready within `TTS_REQUEST_TIMEOUT_MS`. |
 

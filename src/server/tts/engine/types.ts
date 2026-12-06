@@ -25,10 +25,23 @@ export interface EngineOptions {
   threads: number;
   queueMax: number;
   timeoutMs: number;
+  /** Delays before each respawn attempt of a crashed worker; once they are used up the slot stays dead. Default RESPAWN_BACKOFF_MS. */
+  respawnBackoffMs?: number[];
+  /** Diagnostics sink (worker crashes, respawn outcomes); full causes go here, not into API responses. */
+  log?: (level: "warn" | "error", msg: string, fields?: Record<string, unknown>) => void;
+  /** Creates a worker; tests inject a fake (default: the model worker). */
+  makeWorker?: () => Worker;
 }
+
+/** Default respawn delays: quick first retry for a transient crash, then back off. */
+export const RESPAWN_BACKOFF_MS = [500, 2000, 8000];
 
 export class QueueFullError extends Error {
   override name = "QueueFullError";
+}
+/** No worker is running and none will be respawned. */
+export class EngineUnavailableError extends Error {
+  override name = "EngineUnavailableError";
 }
 export class EngineTimeoutError extends Error {
   override name = "EngineTimeoutError";

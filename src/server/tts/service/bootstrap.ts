@@ -32,10 +32,12 @@ export function createAssetManager(config: Pick<AppConfig, "assetsDir" | "modelB
 export async function createEngine(
   config: Pick<AppConfig, "assetsDir" | "ttsWorkers" | "ttsThreads" | "ttsQueueMax" | "ttsRequestTimeoutMs">,
   modelDir: string,
+  logger?: Logger,
 ): Promise<TtsEngine> {
   await loadOrt(detectContext().compiled ? { runtimeDir: join(config.assetsDir, "runtime") } : {});
   return TtsEngine.create({
     modelDir, workers: config.ttsWorkers, threads: config.ttsThreads, queueMax: config.ttsQueueMax, timeoutMs: config.ttsRequestTimeoutMs,
+    log: logger && ((level, msg, fields) => logger[level](msg, fields)),
   });
 }
 
