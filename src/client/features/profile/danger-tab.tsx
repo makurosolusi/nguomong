@@ -2,6 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import type { SessionUser } from "../../../shared/session.schema";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { Button } from "../../components/ui";
@@ -9,6 +10,7 @@ import { authClient, callAuth, refreshSession } from "../auth/auth.client";
 import { authErrorMessage } from "../auth/auth.errors";
 import { useAuthT } from "../auth/use-auth-t";
 import "./profile.strings";
+import { isNotFresh, useReauth } from "./reauth";
 
 const HTTP_NOT_FOUND = 404;
 
@@ -18,10 +20,13 @@ export function DangerTab({ user }: { user: SessionUser }) {
   const tr = useAuthT();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const reauth = useReauth(user.email);
 
-  const remove = async () => {
+  const remove = async (): Promise<void> => {
     const res = await callAuth(() => authClient.deleteUser({}));
     if (!res.ok) {
+      if (isNotFresh(res.failure)) // Closes this dialog, asks for the password, then retries; the dialog is gone by then, so a refusal becomes a toast.
+      return reauth.ask(() => remove().catch((e: unknown) => void toast.error(e instanceof Error ? e.message : String(e))));
       // better-auth answers 404 while `user.deleteUser.enabled` is off; a super admin guard on the server replies with its own text.
       if (res.failure.status === HTTP_NOT_FOUND) throw new Error(t("danger.unavailable"));
       throw new Error(authErrorMessage(res.failure, tr));
@@ -54,6 +59,7 @@ export function DangerTab({ user }: { user: SessionUser }) {
         typedConfirmation={user.email}
         onConfirm={remove}
       />
+      {reauth.dialog}
     </section>
   );
 }

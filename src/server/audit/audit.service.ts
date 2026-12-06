@@ -1,6 +1,6 @@
-import { and, desc, eq, lt, type SQL } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, lt, type SQL } from "drizzle-orm";
 import type { AppDb } from "../db";
-import { auditLog } from "../db/schema";
+import { auditLog, user } from "../db/schema";
 
 export type AuditAction =
   | "instance.claimed"
@@ -32,6 +32,12 @@ export interface AuditRow {
   ip: string | null;
   userAgent: string | null;
   data: unknown;
+  /** Joined from `user`; both null when the actor is gone (or there was none). */
+  actorName: string | null;
+  actorEmail: string | null;
+  /** Only filled when the target is a user that still exists. */
+  targetName: string | null;
+  targetEmail: string | null;
 }
 
 export const AUDIT_MAX_LIMIT = 100;
@@ -60,10 +66,18 @@ export function listAudit(
   if (q.cursor !== undefined) where.push(lt(auditLog.id, q.cursor));
   if (q.action) where.push(eq(auditLog.action, q.action));
   if (q.actorUserId) where.push(eq(auditLog.actorUserId, q.actorUserId));
-  const rows = db.select().from(auditLog).where(and(...where)).orderBy(desc(auditLog.id)).limit(limit + 1).all();
+  const actor = aliasedTable(user, "actor");
+  const target = aliasedTable(user, "target");
+  // One query: LEFT JOINs keep rows whose user was deleted (the names come back null).
+  const rows = db.select({
+    log: auditLog, actorName: actor.name, actorEmail: actor.email, targetName: target.name, targetEmail: target.email,
+  }).from(auditLog)
+    .leftJoin(actor, eq(auditLog.actorUserId, actor.id))
+    .leftJoin(target, and(eq(auditLog.targetType, "user"), eq(auditLog.targetId, target.id)))
+    .where(and(...where)).orderBy(desc(auditLog.id)).limit(limit + 1).all();
   const page = rows.slice(0, limit);
   return {
-    items: page.map(({ dataJson, ...r }) => ({ ...r, data: dataJson ? JSON.parse(dataJson) : null })),
-    nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
+    items: page.map(({ log: { dataJson, ...r }, ...names }) => ({ ...r, ...names, data: dataJson ? JSON.parse(dataJson) : null })),
+    nextCursor: rows.length > limit ? (page.at(-1)?.log.id ?? null) : null,
   };
 }

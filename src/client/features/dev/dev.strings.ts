@@ -61,7 +61,7 @@ registerStrings("dev", {
     audit: {
       title: "Audit log", subtitle: "Who changed what, newest first.", actionFilter: "Action", actorFilter: "Actor user id", allActions: "All actions",
       empty: "Nothing recorded yet", emptyHint: "Role changes, setting edits and impersonation will show up here.", noMatch: "No entries match these filters",
-      actor: "Actor", target: "Target", system: "System", showData: "Show details", hideData: "Hide details", noData: "No extra data",
+      actor: "Actor", target: "Target", system: "System", deletedUser: "Deleted user", copyId: "Copy user id {{id}}", showData: "Show details", hideData: "Hide details", noData: "No extra data",
       actions: {
         instance_claimed: "Instance claimed", user_create: "User created", user_password_reset: "Password reset", user_role_change: "Role changed", user_ban: "User banned", user_unban: "User unbanned", user_delete: "User deleted",
         user_impersonate_start: "Impersonation started", user_impersonate_stop: "Impersonation stopped", settings_update: "Setting updated", settings_unset: "Setting reset",
@@ -133,7 +133,7 @@ registerStrings("dev", {
     audit: {
       title: "Log audit", subtitle: "Siapa mengubah apa, terbaru dulu.", actionFilter: "Aksi", actorFilter: "ID pengguna pelaku", allActions: "Semua aksi",
       empty: "Belum ada catatan", emptyHint: "Perubahan peran, edit pengaturan, dan impersonasi akan muncul di sini.", noMatch: "Tidak ada catatan yang cocok dengan filter ini",
-      actor: "Pelaku", target: "Target", system: "Sistem", showData: "Tampilkan detail", hideData: "Sembunyikan detail", noData: "Tidak ada data tambahan",
+      actor: "Pelaku", target: "Target", system: "Sistem", deletedUser: "Pengguna terhapus", copyId: "Salin ID pengguna {{id}}", showData: "Tampilkan detail", hideData: "Sembunyikan detail", noData: "Tidak ada data tambahan",
       actions: {
         instance_claimed: "Instans diklaim", user_create: "Pengguna dibuat", user_password_reset: "Kata sandi direset", user_role_change: "Peran diubah", user_ban: "Pengguna diblokir", user_unban: "Blokir dibuka", user_delete: "Pengguna dihapus",
         user_impersonate_start: "Impersonasi dimulai", user_impersonate_stop: "Impersonasi dihentikan", settings_update: "Pengaturan diubah", settings_unset: "Pengaturan dikembalikan",

@@ -88,6 +88,14 @@ registerStrings("profile", {
       unavailable: "Account deletion is not available on this server. Ask an administrator.",
       lastAdmin: "You are the last super admin. Hand the role to someone else first.",
     },
+    reauth: {
+      title: "Please confirm it's you",
+      body: "For your security this needs a recent sign-in. Enter the password for {{email}} and we will continue where you left off.",
+      password: "Password",
+      confirm: "Confirm and continue",
+      noPassword: "No password (Google sign-in)?",
+      signInAgain: "Sign in again",
+    },
   },
   id: {
     title: "Akunmu",
@@ -174,6 +182,14 @@ registerStrings("profile", {
       confirm: "Hapus selamanya",
       unavailable: "Penghapusan akun tidak tersedia di server ini. Hubungi administrator.",
       lastAdmin: "Kamu super admin terakhir. Serahkan peran itu ke orang lain dulu.",
+    },
+    reauth: {
+      title: "Konfirmasi dulu bahwa ini kamu",
+      body: "Demi keamanan, ini butuh login yang baru. Masukkan kata sandi {{email}} dan kita lanjutkan dari tempat tadi.",
+      password: "Kata sandi",
+      confirm: "Konfirmasi dan lanjut",
+      noPassword: "Tanpa kata sandi (masuk dengan Google)?",
+      signInAgain: "Masuk lagi",
     },
   },
 });

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { ReadyView } from "../../../../shared/ops.schema";
 import { Badge, cn } from "../../../components/ui";
 import { useFormat } from "../../../lib/use-format";
+import { UserRef } from "./user-ref";
 import { formatUptime, liveUptime } from "../dev.logic";
 import { useDevT } from "../dev.strings";
 import type { DevInfo, SourceKind } from "../dev.types";
@@ -170,7 +171,7 @@ export function InstanceCard({ info }: { info: DevInfo }) {
           <Row label={tr("info.instance.state")}>
             <Badge variant={inst.state === "claimed" ? "success" : "neutral"}>{tr(`info.instance.states.${inst.state}`, { defaultValue: inst.state })}</Badge>
           </Row>
-          {inst.ownerUserId && <Row label={tr("info.instance.owner")} mono>{inst.ownerUserId}</Row>}
+          {inst.ownerUserId && <Row label={tr("info.instance.owner")}><UserRef id={inst.ownerUserId} name={inst.ownerName} email={inst.ownerEmail} /></Row>}
           {inst.claimMethod && <Row label={tr("info.instance.method")}>{inst.claimMethod}</Row>}
           {inst.claimedAt && <Row label={tr("info.instance.claimedAt")}>{f.date(new Date(inst.claimedAt).getTime())}</Row>}
         </>

@@ -30,7 +30,7 @@ export function ProfilePage() {
         <h1 className="font-display text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted">{t("subtitle")}</p>
       </header>
-      <Tabs value={tab} onValueChange={(v) => setParams(v === "profile" ? {} : { tab: v }, { replace: true })}>
+      <Tabs className="min-w-0" value={tab} onValueChange={(v) => setParams(v === "profile" ? {} : { tab: v }, { replace: true })}>
         <TabsList className="max-w-full overflow-x-auto">
           {TABS.map((id) => (
             <TabsTrigger key={id} value={id} className="whitespace-nowrap">
@@ -41,9 +41,9 @@ export function ProfilePage() {
         <TabsContent value="profile">
           <ProfileTab user={user} />
         </TabsContent>
-        <TabsContent value="security" className="grid gap-10">
-          <PasswordForm />
-          <SessionsPanel />
+        <TabsContent value="security" className="grid grid-cols-[minmax(0,1fr)] gap-10">
+          <PasswordForm email={user.email} />
+          <SessionsPanel email={user.email} />
         </TabsContent>
         <TabsContent value="accounts">
           <AccountsTab />

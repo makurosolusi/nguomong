@@ -3,6 +3,7 @@ import type { Translate } from "../auth/auth.schema";
 import { canUnlink } from "./accounts.logic";
 import { AVATAR_MAX_CHARS, AVATAR_MAX_SIDE, checkAvatarValue, fitWithin } from "./avatar.logic";
 import { profileSchema } from "./profile.schema";
+import { isNotFresh } from "./reauth";
 import { parseDevice, relativeTime, sortSessions } from "./sessions.format";
 
 // test-only: echo the key so assertions do not depend on copy
@@ -78,5 +79,14 @@ describe("accounts", () => {
     expect(canUnlink([g], "google")).toBe(false);
     expect(canUnlink([pw, g], "google")).toBe(true);
     expect(canUnlink([pw], "google")).toBe(false);
+  });
+});
+
+describe("stale-session detection", () => {
+  test("flags both better-auth codes for a not-fresh session and nothing else", () => {
+    expect(isNotFresh({ code: "SESSION_EXPIRED", status: 403 })).toBe(true);
+    expect(isNotFresh({ code: "SESSION_NOT_FRESH", status: 403 })).toBe(true);
+    expect(isNotFresh({ code: "INVALID_PASSWORD", status: 400 })).toBe(false);
+    expect(isNotFresh({ status: 0 })).toBe(false);
   });
 });

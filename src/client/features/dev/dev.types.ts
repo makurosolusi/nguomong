@@ -17,7 +17,7 @@ export interface DevInfo {
   engine: EngineView;
   configSources: Record<string, number>;
   smtp: { configured: boolean; noticeKey: string | null };
-  instance: { state: string; ownerUserId: string | null; claimMethod: string | null; claimedAt: string | number | null } | null;
+  instance: { state: string; ownerUserId: string | null; ownerName: string | null; ownerEmail: string | null; claimMethod: string | null; claimedAt: string | number | null } | null;
 }
 
 export interface DevUser {
@@ -60,6 +60,10 @@ export interface AuditItem {
   ip: string | null;
   userAgent: string | null;
   data: unknown;
+  actorName: string | null;
+  actorEmail: string | null;
+  targetName: string | null;
+  targetEmail: string | null;
 }
 
 export const LOG_LEVELS = ["trace", "debug", "info", "warn", "error"] as const;
