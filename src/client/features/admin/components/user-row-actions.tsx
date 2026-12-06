@@ -1,0 +1,53 @@
+import { Ban, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import type { AdminUser } from "../../../../shared/admin.schema";
+import { cn, Tooltip, TooltipContent, TooltipTrigger } from "../../../components/ui";
+import { rowVerdicts, type PolicyActor, type RowAction } from "../lib/user-policy";
+
+interface Props {
+  user: AdminUser;
+  actor: PolicyActor;
+  onAction: (action: RowAction, user: AdminUser) => void;
+}
+
+/**
+ * Inline ban/unban + delete buttons. A forbidden action stays focusable (aria-disabled) so its tooltip
+ * can say why it is unavailable; a native `disabled` button would swallow hover and focus.
+ */
+export function UserRowActions({ user, actor, onAction }: Props) {
+  const { t } = useTranslation("admin");
+  const verdicts = rowVerdicts(actor, user);
+  const toggle: RowAction = user.banned ? "unban" : "ban";
+
+  const button = (action: RowAction, Icon: LucideIcon, danger: boolean) => {
+    const verdict = verdicts[action];
+    const label = t("users.actions.for", { action: t(`users.actions.${action}`), name: user.name });
+    const reason = verdict.allowed ? null : t(`users.why.${verdict.reason}`);
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={reason ? `${label}. ${reason}` : label}
+            aria-disabled={reason ? true : undefined}
+            onClick={() => verdict.allowed && onAction(action, user)}
+            className={cn(
+              "grid size-8 place-items-center rounded-lg transition-[background,color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-accent",
+              reason ? "cursor-not-allowed text-muted/40" : danger ? "text-muted hover:bg-[color:var(--danger-soft)] hover:text-danger active:scale-90" : "text-muted hover:bg-surface-2 hover:text-fg active:scale-90",
+            )}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{reason ?? t(`users.actions.${action}`)}</TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  return (
+    <div className="flex items-center justify-end gap-0.5">
+      {button(toggle, toggle === "ban" ? Ban : ShieldCheck, toggle === "ban")}
+      {button("delete", Trash2, true)}
+    </div>
+  );
+}
