@@ -55,7 +55,7 @@ describe("plugins", () => {
     const call = build({
       plugins: [
         (app, ctx) => (seen.push(`a:${ctx.config.defaultTtsLang}`), app.get("/api/probe-a", () => new Response("a"))),
-        (app) => void seen.push("b"),
+        () => void seen.push("b"),
       ],
     });
     expect(seen).toEqual(["a:id", "b"]);
