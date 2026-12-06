@@ -1,3 +1,5 @@
+import type { LogRing } from "./ring";
+
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "silent";
 export type LogFields = Record<string, unknown>;
 
@@ -16,6 +18,8 @@ export interface LoggerOptions {
   format: "pretty" | "json";
   /** Line sink; defaults to stdout. Tests inject a collector. */
   write?: (line: string) => void;
+  /** Also keep every emitted (redacted) record here, for /dev/logs. */
+  ring?: LogRing;
 }
 
 const ORDER: Record<LogLevel, number> = { trace: 10, debug: 20, info: 30, warn: 40, error: 50, silent: 99 };
@@ -33,6 +37,7 @@ export function createLogger(opts: LoggerOptions, base: LogFields = {}): Logger 
   const emit = (level: Exclude<LogLevel, "silent">, msg: string, fields?: LogFields) => {
     if (ORDER[level] < ORDER[opts.level]) return;
     const all = redact({ ...base, ...fields });
+    opts.ring?.push(level, msg, all);
     if (opts.format === "json") return write(JSON.stringify({ time: new Date().toISOString(), level, msg, ...all }));
     const kv = Object.entries(all).map(([k, v]) => `${k}=${pretty(v)}`).join(" ");
     write(`${new Date().toISOString().slice(11, 19)} ${level.toUpperCase().padEnd(5)} ${msg}${kv ? ` ${kv}` : ""}`);
