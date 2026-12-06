@@ -5,7 +5,7 @@ import { authRequired } from "../http/auth";
 import { jsonResponse } from "../http/errors";
 import { LANGS, VOICES, type VoiceId } from "../tts/engine";
 import type { AssetsView } from "../tts/service/state";
-import { guard, ipOf, type ApiContext } from "./context";
+import { guard, type ApiContext } from "./context";
 
 const SSE_HEARTBEAT_MS = 15_000;
 const enc = new TextEncoder();
@@ -61,7 +61,7 @@ export function registerOps(app: AnyElysia, ctx: ApiContext): AnyElysia {
         defaults: { voice: VOICES[0], lang: config.defaultTtsLang, steps: config.ttsDefaultSteps, speed: 1, format: AUDIO_FORMATS[0] },
         limits: { maxInput: MAX_INPUT_CHARS, steps: [...STEPS_LIMITS], speed: [...SPEED_LIMITS] },
         aliases,
-        auth: { required: authRequired(ipOf(request, ctx), config) },
+        auth: { required: authRequired(request, ctx.socketIp(request), config) },
       });
     })
     .get("/api/assets/events", ({ request }) => assetsEvents(ctx, request.signal))

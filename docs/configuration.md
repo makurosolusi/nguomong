@@ -29,13 +29,13 @@ Booleans accept `--<flag>` and `--no-<flag>` (for example `--no-auto-download`) 
 | `TTS_DEFAULT_STEPS` | `--tts-steps` | `8` | no | Default diffusion steps (1-64). Requests accept 1-16. |
 | `TTS_QUEUE_MAX` | `--tts-queue-max` | `16` | no | Max queued requests before answering 429 `server_busy` (0-10000). |
 | `TTS_REQUEST_TIMEOUT_MS` | `--tts-timeout-ms` | `120000` | no | Per-request synthesis timeout (1000-3600000). |
-| `TTS_API_KEYS` | `--tts-api-keys` | empty | **yes** | Accepted Bearer keys, comma-separated. Empty means loopback-only access. |
+| `TTS_API_KEYS` | `--tts-api-keys` | empty | **yes** | Accepted Bearer keys, comma-separated. Empty means keyless access only for direct loopback requests (no proxy headers); a startup warning is logged if the host is not loopback. |
 | `DEFAULT_TTS_LANG` | `--default-lang` | `id` | no | Language used when a request omits `lang`. Format `id` or `en-US`. |
 | `TTS_VOICE_ALIASES` | `--voice-aliases` | see below | no | OpenAI voice name to native voice mapping. JSON object or `alloy=F1,echo=M1` pairs. |
 | `LOG_LEVEL` | `--log-level` | `info` | no | `trace`, `debug`, `info`, `warn`, `error` or `silent`. |
 | `LOG_FORMAT` | `--log-format` | `pretty` on a TTY, else `json` | no | `pretty` or `json`. |
 | `BASE_URL` | `--base-url` | unset | no | Public URL of this server (absolute URL). |
-| `TRUST_PROXY` | `--trust-proxy` / `--no-trust-proxy` | `false` | no | Trust `CF-Connecting-IP` and `X-Forwarded-For` (behind nginx, Caddy, Cloudflare). |
+| `TRUST_PROXY` | `--trust-proxy` / `--no-trust-proxy` | `false` | no | Rate-limit by `CF-Connecting-IP`, else the rightmost `X-Forwarded-For` hop (behind nginx, Caddy, Cloudflare). Does not grant keyless access. |
 | `HTTP_IDLE_TIMEOUT_SEC` | `--idle-timeout` | `255` | no | Seconds without any byte moving before a connection is closed, 0-255 (0 = never). This also cuts a response stream mid-body, so the client sees a truncated 200. |
 
 ### Default voice aliases

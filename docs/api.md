@@ -17,7 +17,7 @@ Base URL: `http://127.0.0.1:3000` (see [configuration](configuration.md) for `HO
 ## Authentication and rate limits
 
 - Send `Authorization: Bearer <key>`. Keys come from `TTS_API_KEYS` (comma-separated).
-- With no key configured, only loopback callers are accepted; everyone else gets 401. Behind a proxy, set `TRUST_PROXY=true` so the real client address is used.
+- With no key configured, only direct loopback callers are accepted: the socket peer must be loopback and the request must carry none of `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `CF-Connecting-IP`, `X-Real-IP`. Everyone else gets 401, so behind a proxy or tunnel set `TTS_API_KEYS`. `TRUST_PROXY=true` only changes which address the rate limit uses.
 - Rate limit on keyed endpoints: a token bucket of 30 requests, refilled at 1 per second, per key and per client IP. Exceeding it returns 429 `rate_limit_exceeded` with `Retry-After`. The bucket is in memory, per process.
 
 ## POST /v1/audio/speech
@@ -150,7 +150,7 @@ Quick tunnels do not support SSE; see [cloudflare](cloudflare.md).
  "auth":{"required":false}}
 ```
 
-`auth.required` is `false` only when no keys are configured and the caller is on loopback.
+`auth.required` is `false` only when no keys are configured and the caller is on a direct loopback connection.
 
 ## GET /api/assets/events
 

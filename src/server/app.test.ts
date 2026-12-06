@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createTestApp, FakeEngine, VALID } from "./app.fixtures";
+import { authWarnings, clientIp } from "./http/auth";
 import { RateLimiter } from "./http/rate-limit";
 import { QueueFullError } from "./tts/engine";
 
@@ -143,7 +144,40 @@ describe("auth", () => {
     const spoof = createTestApp({ ip: "203.0.113.9", trustProxy: false });
     expect((await spoof.speech(VALID, { "CF-Connecting-IP": "127.0.0.1" })).status).toBe(401);
     const xff = createTestApp({ ip: "203.0.113.9", trustProxy: true });
-    expect((await xff.speech(VALID, { "X-Forwarded-For": "127.0.0.1, 10.0.0.1" })).status).toBe(200);
+    expect((await xff.speech(VALID, { "X-Forwarded-For": "127.0.0.1, 10.0.0.1" })).status).toBe(401);
+  });
+
+  test("keyless mode: loopback socket with any proxy header is not local (spoof/tunnel bypass)", async () => {
+    const headers: Record<string, string>[] = [
+      { "X-Forwarded-For": "127.0.0.1" }, { "CF-Connecting-IP": "127.0.0.1" }, { "X-Real-IP": "127.0.0.1" },
+      { Forwarded: "for=127.0.0.1" }, { "X-Forwarded-Host": "example.com" },
+    ];
+    for (const trustProxy of [false, true]) {
+      for (const h of headers) {
+        const t = createTestApp({ ip: "127.0.0.1", trustProxy });
+        const res = await t.speech(VALID, h);
+        expect(res.status).toBe(401);
+        expect((await errorOf(res)).code).toBe("invalid_api_key");
+      }
+    }
+    const plain = createTestApp({ ip: "127.0.0.1" });
+    const ok = await plain.speech(VALID);
+    expect(ok.status).toBe(200);
+    await ok.arrayBuffer();
+  });
+
+  test("clientIp uses CF-Connecting-IP, else the rightmost X-Forwarded-For hop, only under TRUST_PROXY", () => {
+    const req = (h: Record<string, string>) => new Request("http://x/", { headers: h });
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1, 2.2.2.2, 3.3.3.3" }), "10.0.0.1", true)).toBe("3.3.3.3");
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1", "CF-Connecting-IP": "9.9.9.9" }), "10.0.0.1", true)).toBe("9.9.9.9");
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1" }), "10.0.0.1", false)).toBe("10.0.0.1");
+  });
+
+  test("startup warns when keyless on a non-loopback host or behind TRUST_PROXY", () => {
+    expect(authWarnings({ ttsApiKeys: [], host: "0.0.0.0", trustProxy: false })).toHaveLength(1);
+    expect(authWarnings({ ttsApiKeys: [], host: "127.0.0.1", trustProxy: true })).toHaveLength(1);
+    expect(authWarnings({ ttsApiKeys: [], host: "127.0.0.1", trustProxy: false })).toEqual([]);
+    expect(authWarnings({ ttsApiKeys: ["k"], host: "0.0.0.0", trustProxy: true })).toEqual([]);
   });
 
   test("/v1/models and /v1/audio/voices need auth too and have the OpenAI list shape", async () => {
