@@ -1,6 +1,8 @@
 import { bindRuntime, ConfigError, ConfigRuntime, configFlagSpecs, type ConfigContext } from "../config";
 import { parseArgs, suggest, UsageError, type FlagSpec } from "./args";
 import { printVersion } from "./commands/builtin";
+import { runDocs } from "./commands/docs";
+import { colorEnabled } from "./color";
 import { APP_NAME, commandHelp, groupHelp, rootHelp } from "./help";
 import { CliError, COMMANDS, getHandler, type CommandDef, type Io } from "./registry";
 
@@ -14,6 +16,8 @@ const GLOBAL_SPECS: FlagSpec[] = [
   { name: "quiet", long: "quiet", short: "q", type: "bool" },
   { name: "verbose", long: "verbose", type: "bool" },
   { name: "color", long: "color", type: "bool" },
+  { name: "docs", long: "docs", type: "bool" },
+  { name: "yes", long: "yes", short: "y", type: "bool" },
 ];
 
 const defaultIo: Io = {
@@ -52,10 +56,15 @@ async function dispatch(argv: string[], env: Record<string, string | undefined>,
   const specs = [...GLOBAL_SPECS, ...configFlagSpecs(), ...commandSpecs.filter((s, i) => commandSpecs.findIndex((x) => x.name === s.name) === i)];
   const { values, positionals } = parseArgs(argv, specs);
   const json = values.json === true;
-  const color = io.isTTY && values.color !== false && !env.NO_COLOR && env.TERM !== "dumb";
+  const color = colorEnabled(io.isTTY, env, values.color as boolean | undefined);
 
   if (values.version === true) {
     printVersion(json, io);
+    return 0;
+  }
+
+  if (values.docs === true) {
+    await runDocs({ io, config: new ConfigRuntime({ flags: values, env, ctx }).config }, values.open === true);
     return 0;
   }
 

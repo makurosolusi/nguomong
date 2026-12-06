@@ -1,9 +1,15 @@
 import { mkdirSync } from "node:fs";
 import { createApp } from "./app";
+import { authPlugin } from "./auth/auth.holder";
+import type { ClaimPort } from "./auth/claim-port";
+import { cliSettingsStore } from "./boot/cli-settings";
+import { startupBanner } from "./boot/banner";
+import { composeServices, type Services } from "./boot/services";
 import { runCli, registerServe } from "./cli";
 import { APP_VERSION } from "./cli/help";
 import "./cli/commands";
-import type { AppConfig } from "./config";
+import { setSettingsStoreProvider } from "./cli/commands/builtin";
+import { activeRuntime, type AppConfig, type ConfigRuntime } from "./config";
 import { authWarnings } from "./http/auth";
 import { RateLimiter } from "./http/rate-limit";
 import { MAX_REQUEST_BODY_BYTES } from "./routes/speech.parse";
@@ -16,11 +22,14 @@ import { ServiceState } from "./tts/service/state";
 
 /** How long in-flight streams may keep running after SIGINT/SIGTERM before connections are cut. */
 export const SHUTDOWN_GRACE_MS = 30_000;
+/** How long the banner waits for the first asset check so it shows a real asset state, not the initial "missing". */
+const BANNER_ASSETS_WAIT_MS = 2_000;
 
 export interface RunningServer {
   url: string;
   state: ServiceState;
   startup: Startup;
+  services: Services;
   /** Stops accepting, lets in-flight streams finish (up to the grace period), then closes the engine. */
   stop(): Promise<void>;
 }
@@ -30,17 +39,25 @@ export interface ServerDeps {
   assets?: AssetSource;
   makeEngine?: () => Promise<ClosableEngine>;
   limiter?: RateLimiter;
+  /** Config runtime of this process; when given, DB settings are applied and auth follows config changes. */
+  runtime?: ConfigRuntime;
+  claim?: ClaimPort;
 }
 
 const displayHost = (h: string) => (h === "0.0.0.0" || h === "::" ? "localhost" : h);
 
 /** Starts HTTP immediately; assets download and engine load continue in the background. */
-export async function startServer(config: AppConfig, deps: ServerDeps = {}): Promise<RunningServer> {
+export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Promise<RunningServer> {
+  const logger = deps.logger ?? createLogger({ level: initial.logLevel, format: initial.logFormat });
+  const services = await composeServices(initial, { runtime: deps.runtime, logger, claim: deps.claim });
+  const config = services.config;
   mkdirSync(config.assetsDir, { recursive: true });
-  const logger = deps.logger ?? createLogger({ level: config.logLevel, format: config.logFormat });
   const assets = deps.assets ?? createAssetManager(config);
   const state = new ServiceState();
-  const app = createApp({ config, state, logger, limiter: deps.limiter });
+  const app = createApp({
+    config, state, logger, limiter: deps.limiter,
+    auth: services.auth, usage: services.usage, plugins: [authPlugin(services.holder)],
+  });
   app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec, maxRequestBodySize: MAX_REQUEST_BODY_BYTES });
   const bun = app.server ?? undefined;
   const url = `http://${displayHost(config.host)}:${bun?.port ?? config.port}`;
@@ -63,19 +80,28 @@ export async function startServer(config: AppConfig, deps: ServerDeps = {}): Pro
       const outcome = await Promise.race([bun?.stop(false).then(() => "drained" as const), cutoff]);
       clearTimeout(timer);
       if (outcome === "timeout") await bun?.stop(true);
-      await startup.stop();
+      try {
+        await startup.stop();
+      } finally {
+        services.close(); // flushes buffered usage, then closes the DB
+      }
       logger.info("stopped");
     })());
-  return { url, state, startup, stop };
+  return { url, state, startup, services, stop };
 }
 
 // `bun --hot` re-evaluates this module: stop the previous instance before starting a new one.
 const hot = globalThis as { __nguomong?: { stop(): Promise<void>; off(): void } };
 
-registerServe(async ({ config }) => {
+setSettingsStoreProvider(cliSettingsStore);
+
+registerServe(async ({ config, io, color }) => {
   await hot.__nguomong?.stop();
   hot.__nguomong?.off();
-  const running = await startServer(config);
+  const runtime = activeRuntime();
+  const running = await startServer(config, { runtime });
+  await Promise.race([running.startup.done, new Promise((r) => setTimeout(r, BANNER_ASSETS_WAIT_MS).unref())]);
+  io.err(startupBanner(running, { warnings: runtime?.warnings, color }));
   return new Promise<number>((resolve) => {
     const onSignal = () => {
       off();
