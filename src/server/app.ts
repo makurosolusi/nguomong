@@ -1,4 +1,5 @@
 import { Elysia, type AnyElysia } from "elysia";
+import type { AuthLookup } from "./auth/principal";
 import type { AppConfig } from "./config";
 import { ApiError, errorResponse, internalError } from "./http/errors";
 import { RateLimiter } from "./http/rate-limit";
@@ -8,6 +9,7 @@ import { registerV1 } from "./routes/v1.route";
 import { WEB_ROUTES } from "./web";
 import type { ApiConfig, ApiContext, RequestMeta } from "./routes/context";
 import type { ServiceState } from "./tts/service/state";
+import type { UsageBuffer } from "./usage";
 
 /** Mounts routes and hooks on the app. Plugins run in array order, before the built-in routes, so their hooks cover every route registered after them. */
 export type AppPlugin = (app: AnyElysia, ctx: ApiContext) => AnyElysia | void;
@@ -23,6 +25,10 @@ export interface AppDeps {
   gate?: RequestGate;
   state: ServiceState;
   logger: Logger;
+  /** User-key and session lookup for `/v1`; without it only config keys and development loopback authenticate. */
+  auth?: AuthLookup;
+  /** Usage counters; without it usage is not recorded. */
+  usage?: UsageBuffer;
   limiter?: RateLimiter;
   /** Socket peer address; defaults to Bun's `server.requestIP`. Tests inject it (no socket under `app.handle`). */
   socketIp?: (req: Request) => string | undefined;
@@ -56,7 +62,7 @@ export function createApp(deps: AppDeps): AnyElysia {
     return m;
   };
   const ctx: ApiContext = {
-    config: deps.config, state: deps.state, logger: deps.logger, limiter, meta,
+    config: deps.config, state: deps.state, logger: deps.logger, limiter, meta, auth: deps.auth, usage: deps.usage,
     socketIp: deps.socketIp ?? ((req) => app.server?.requestIP(req)?.address),
   };
 

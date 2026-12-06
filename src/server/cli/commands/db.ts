@@ -1,25 +1,18 @@
 import { join, resolve } from "node:path";
-import type { FlagSpec } from "../args";
 import type { AppConfig } from "../../config";
 import { backupDb, integrityCheck, isDbInUse, restoreDb } from "../../db/backup";
 import { defaultDbPath, openDb } from "../../db/connection";
 import { migrate, migrationStatus } from "../../db/migrator";
-import { addCommand, CliError, type CommandContext } from "../registry";
+import { confirm } from "../prompt";
+import { addCommand, CliError } from "../registry";
 
 const EXIT_USAGE = 2;
 const EXIT_UNAVAILABLE = 69;
-const yesFlag: FlagSpec = { name: "yes", long: "yes", short: "y", type: "bool" };
 
 /** `dbPath` once the config layer provides it (Phase 2 T2); until then `$DATA_DIR/app.db`. */
 const dbPathOf = (config: AppConfig): string => resolve((config as { dbPath?: string }).dbPath ?? defaultDbPath(config.dataDir));
 
 const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-
-async function confirm(ctx: CommandContext, question: string): Promise<boolean> {
-  if (ctx.flags.yes === true) return true;
-  if (!ctx.io.isTTY) throw new CliError(`${question} Re-run with --yes to confirm (no terminal to ask).`, EXIT_USAGE);
-  return /^y(es)?$/i.test((prompt(`${question} [y/N]`) ?? "").trim());
-}
 
 addCommand(
   { path: ["migrate"], summary: "Show migration status (default) or apply pending migrations", usage: "[status|up]", maxArgs: 1, examples: ["nguomong migrate status --json", "nguomong migrate up"] },
@@ -64,7 +57,7 @@ addCommand(
 addCommand(
   {
     path: ["db", "restore"], summary: "Replace the database with a backup file (the server must be stopped)", usage: "<file>", minArgs: 1, maxArgs: 1,
-    flags: [yesFlag], flagHelp: ["-y, --yes  Skip the confirmation prompt"], examples: ["nguomong db restore ./app-backup.db --yes"],
+    examples: ["nguomong db restore ./app-backup.db --yes"],
   },
   async (ctx) => {
     const path = dbPathOf(ctx.config);
@@ -77,7 +70,7 @@ addCommand(
     }
     if (verdict !== "ok") throw new CliError(`${file} failed integrity_check: ${verdict}`, EXIT_USAGE);
     if (isDbInUse(path)) throw new CliError(`${path} is in use (is the server running?). Stop it before restoring.`, EXIT_UNAVAILABLE);
-    if (!(await confirm(ctx, `Replace ${path} with ${file}? The current database is kept as ${path}.pre-restore.`))) throw new CliError("aborted", 1);
+    if (!confirm(`Replace ${path} with ${file}? The current database is kept as ${path}.pre-restore.`, { yes: ctx.flags.yes === true, isTTY: ctx.io.isTTY })) throw new CliError("aborted", 1);
     const { previous } = restoreDb(path, file);
     ctx.io.out(ctx.json ? JSON.stringify({ path, restoredFrom: file, previous: previous ?? null }) : `restored ${path} from ${file}${previous ? ` (previous kept as ${previous})` : ""}`);
   },

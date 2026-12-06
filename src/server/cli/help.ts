@@ -15,6 +15,8 @@ export const GLOBAL_FLAG_HELP = [
   "-e, --env <path>  Load an env file (repeatable; a later file wins)",
   "--no-env-file     Do not auto-load .env, .env.local, .env.{mode}, .env.{mode}.local",
   "--no-color        Disable colors (also NO_COLOR; colors only on a TTY)",
+  "--docs            Print the full documentation (Markdown) and exit",
+  "-y, --yes         Answer confirmation prompts with yes",
 ];
 
 const bold = (on: boolean, s: string) => (on ? `\x1b[1m${s}\x1b[22m` : s);
