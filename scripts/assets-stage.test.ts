@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { stage } from "./assets-stage";
+import { stage, stageRuntime } from "./assets-stage";
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "stage-test-"));
@@ -36,4 +36,24 @@ test("stages files with flat names, sha256 and size", () => {
 test("missing source file errors naming the file", () => {
   const { root, src, docs } = fixture();
   expect(() => stage(src, join(root, "out"), ["onnx/a.onnx", "onnx/nope.json"], docs)).toThrow("nope.json");
+});
+
+test("stageRuntime tags each lib with its platform and a flat release name", () => {
+  const { root } = fixture();
+  const bin = join(root, "bin");
+  mkdirSync(join(bin, "linux", "x64"), { recursive: true });
+  mkdirSync(join(bin, "win32", "x64"), { recursive: true });
+  writeFileSync(join(bin, "linux", "x64", "libonnxruntime.so.1"), "elf");
+  writeFileSync(join(bin, "win32", "x64", "onnxruntime.dll"), "dll");
+  const out = join(root, "out");
+  const entries = stageRuntime(bin, out, { "linux-x64": "libonnxruntime.so.1", "win32-x64": "onnxruntime.dll" });
+  expect(entries[0]).toEqual({
+    path: "runtime/libonnxruntime.so.1",
+    releaseName: "runtime__linux-x64__libonnxruntime.so.1",
+    sha256: createHash("sha256").update("elf").digest("hex"),
+    size: 3,
+    platform: "linux-x64",
+  });
+  expect(readFileSync(join(out, "runtime__win32-x64__onnxruntime.dll"), "utf8")).toBe("dll");
+  expect(() => stageRuntime(bin, out, { "darwin-arm64": "x.dylib" })).toThrow("x.dylib");
 });

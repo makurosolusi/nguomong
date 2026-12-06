@@ -25,7 +25,9 @@ export interface AssetSource {
 type StartupConfig = Pick<AppConfig, "assetsAutoDownload">;
 
 export function createAssetManager(config: Pick<AppConfig, "assetsDir" | "modelBaseUrls">): AssetManager {
-  return new AssetManager({ dir: config.assetsDir, manifest: ASSET_MANIFEST, baseUrls: config.modelBaseUrls });
+  // Runtime libs are only fetched for compiled builds: from source, onnxruntime-node already carries its own.
+  const platform = detectContext().compiled ? `${process.platform}-${process.arch}` : undefined;
+  return new AssetManager({ dir: config.assetsDir, manifest: ASSET_MANIFEST, baseUrls: config.modelBaseUrls, platform });
 }
 
 /** Loads the ONNX runtime (from `ASSETS_DIR/runtime` only when compiled) and starts the worker pool. */

@@ -13,6 +13,7 @@ import { DbSettingsStore } from "../settings";
 import { setupRoutes } from "../setup/setup.route";
 import { createTokenLimiter } from "../setup/setup-token";
 import type { Services } from "./services";
+import { BUILD_INFO } from "./build-info";
 import { csrfGuard } from "./csrf";
 import { instanceGate } from "./gate";
 
@@ -32,7 +33,7 @@ export function wireServer(s: Services & { claim: NonNullable<Services["claim"]>
   const claimGate = instanceGate(db, o.onClaimed);
   const dev: AppPlugin = (app, ctx) =>
     devRoutes({
-      db, runtime, store: new DbSettingsStore(db), auth: devAuthFromHolder(holder), logs: o.logs,
+      db, runtime, store: new DbSettingsStore(db), auth: devAuthFromHolder(holder), logs: o.logs, build: BUILD_INFO,
       requireSuperAdmin: (req) => requireRole("super_admin", req, ctx, sessions),
     })(app, ctx);
   return {

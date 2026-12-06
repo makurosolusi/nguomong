@@ -97,6 +97,34 @@
       "releaseName": "voice_styles__M5.json",
       "sha256": "dd22b92740314321f8ae11c5e87f8dd60d060f15dd3a632b5adf77f471f77af2",
       "size": 291469
+    },
+    {
+      "path": "runtime/libonnxruntime.so.1",
+      "releaseName": "runtime__linux-x64__libonnxruntime.so.1",
+      "sha256": "f19a4da48c4c65e0cdccff82354482f657fa91a3455b66174195b94ca55b0e6f",
+      "size": 47552704,
+      "platform": "linux-x64"
+    },
+    {
+      "path": "runtime/libonnxruntime.so.1",
+      "releaseName": "runtime__linux-arm64__libonnxruntime.so.1",
+      "sha256": "152fb7d2f4f06acc5a38627fbca3e56ba2a9b984cb060d2ac500ac272afbb9ba",
+      "size": 25266408,
+      "platform": "linux-arm64"
+    },
+    {
+      "path": "runtime/libonnxruntime.1.dylib",
+      "releaseName": "runtime__darwin-arm64__libonnxruntime.1.dylib",
+      "sha256": "9a362365243b56da98a2ad65128a32d6f8066d1f39ce697e0fce997adf0586dc",
+      "size": 45331560,
+      "platform": "darwin-arm64"
+    },
+    {
+      "path": "runtime/onnxruntime.dll",
+      "releaseName": "runtime__win32-x64__onnxruntime.dll",
+      "sha256": "beb6e1edba0e74c132453fe4df113da2ea2b99ef8ea7dfc25696a872efd11c45",
+      "size": 31736672,
+      "platform": "win32-x64"
     }
   ]
 }

@@ -13,8 +13,16 @@ export const MODEL_FILES = [
 ];
 const DOC_FILES = ["LICENSE", "USE_RESTRICTIONS.md"];
 const ASSETS_DIR = join(import.meta.dir, "..", "assets");
+/** The lib each build target preloads (src/server/tts/runtime), taken from the onnxruntime-node package that pins the version. darwin-x64 has none: that package ships no macOS x64 build. */
+export const RUNTIME_LIBS: Record<string, string> = {
+  "linux-x64": "libonnxruntime.so.1",
+  "linux-arm64": "libonnxruntime.so.1",
+  "darwin-arm64": "libonnxruntime.1.dylib",
+  "win32-x64": "onnxruntime.dll",
+};
+const ORT_BIN_DIR = join(import.meta.dir, "..", "node_modules", "onnxruntime-node", "bin", "napi-v6");
 
-export interface ManifestFile { path: string; releaseName: string; sha256: string; size: number }
+export interface ManifestFile { path: string; releaseName: string; sha256: string; size: number; platform?: string }
 
 /** Hashes and copies each file to `outDir` under a flat release name; returns the manifest. */
 export function stage(sourceDir: string, outDir: string, files: string[] = MODEL_FILES, docDir = ASSETS_DIR) {
@@ -31,6 +39,20 @@ export function stage(sourceDir: string, outDir: string, files: string[] = MODEL
   return { id: ASSET_SET_ID, releaseTag: RELEASE_TAG, files: entries };
 }
 
+/** Hashes and copies each platform's runtime lib to `outDir` as `runtime__<platform>__<lib>`; returns its manifest entries. */
+export function stageRuntime(binDir: string, outDir: string, libs = RUNTIME_LIBS): ManifestFile[] {
+  const src = (platform: string) => join(binDir, ...platform.split("-"), libs[platform] as string);
+  const missing = Object.keys(libs).map(src).filter((p) => !existsSync(p));
+  if (missing.length) throw new Error(`missing runtime lib(s): ${missing.join(", ")}`);
+  mkdirSync(outDir, { recursive: true });
+  return Object.keys(libs).map((platform) => {
+    const releaseName = `runtime__${platform}__${libs[platform]}`;
+    copyFileSync(src(platform), join(outDir, releaseName));
+    const bytes = readFileSync(src(platform));
+    return { path: `runtime/${libs[platform]}`, releaseName, sha256: createHash("sha256").update(bytes).digest("hex"), size: bytes.length, platform };
+  });
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const o = args.indexOf("--out");
@@ -39,6 +61,7 @@ if (import.meta.main) {
   const outDir = out ?? mkdtempSync(join(tmpdir(), "assets-stage-"));
   try {
     const manifest = stage(source, outDir);
+    manifest.files.push(...stageRuntime(ORT_BIN_DIR, outDir));
     const mp = join(ASSETS_DIR, `manifest.${ASSET_SET_ID}.json`);
     mkdirSync(dirname(mp), { recursive: true });
     writeFileSync(mp, JSON.stringify(manifest, null, 2) + "\n");
