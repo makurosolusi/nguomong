@@ -73,11 +73,13 @@ export class TtsEngine {
       const job: Job = { id: this.nextId++, req, resolve, reject, signal, onStart, settled: false };
       job.timer = setTimeout(() => {
         this.queue = this.queue.filter((j) => j !== job);
+        this.cancelRunning(job);
         this.settle(job, () => reject(new EngineTimeoutError(`synth timed out after ${this.opts.timeoutMs} ms (voice=${req.voice}, lang=${req.lang})`)));
       }, this.opts.timeoutMs);
       if (signal) {
         job.onAbort = () => {
           this.queue = this.queue.filter((j) => j !== job);
+          this.cancelRunning(job);
           this.settle(job, () => reject(abortError()));
         };
         signal.addEventListener("abort", job.onAbort, { once: true });
@@ -97,6 +99,12 @@ export class TtsEngine {
 
   private idleSlot(): Slot | undefined {
     return this.slots.find((s) => s.state === "idle");
+  }
+
+  /** If `job` is on a worker, tells it to stop at the next step so the slot frees early. */
+  private cancelRunning(job: Job): void {
+    const slot = this.slots.find((s) => s.job === job);
+    slot?.worker?.postMessage({ type: "cancel", id: job.id } satisfies WorkerIn);
   }
 
   private settle(job: Job, fn: () => void): void {
@@ -159,6 +167,7 @@ export class TtsEngine {
           slot.state = "idle";
           if (job) {
             if (msg.type === "done") this.settle(job, () => job.resolve(msg.pcm));
+            else if (msg.type === "cancelled") this.settle(job, () => job.reject(abortError())); // already settled when the caller gave up
             else this.settle(job, () => job.reject(new Error(`synth failed (voice=${job.req.voice}, lang=${job.req.lang}): ${msg.message}`)));
           }
           this.dispatch();

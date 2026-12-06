@@ -72,6 +72,28 @@ suite("TtsEngine", () => {
     expect((await engine.synth({ ...base, text: "Halo.", steps: 2 })).length).toBeGreaterThan(0);
   }, 60_000);
 
+  test("abort mid-flight frees the slot within one step plus 300 ms", async () => {
+    const long = { ...base, text: TEXT.repeat(2), steps: 16 };
+    const timeIt = async (steps: number) => {
+      const t = performance.now();
+      await engine.synth({ ...long, steps });
+      return performance.now() - t;
+    };
+    await timeIt(2); // settle caches
+    const stepMs = ((await timeIt(10)) - (await timeIt(2))) / 8;
+    const ac = new AbortController();
+    const p = engine.synth(long, ac.signal);
+    p.catch(() => undefined);
+    await Bun.sleep(200);
+    const abortedAt = performance.now();
+    ac.abort();
+    let startedAt = 0;
+    await engine.synth({ ...base, text: "Halo.", steps: 1 }, undefined, () => (startedAt = performance.now()));
+    const waitMs = startedAt - abortedAt;
+    console.log(`stepMs=${stepMs.toFixed(0)} next-start wait=${waitMs.toFixed(0)}ms`);
+    expect(waitMs).toBeLessThan(stepMs + 300);
+  }, 120_000);
+
   test("event loop stays responsive during synth", async () => {
     let last = performance.now();
     let maxGap = 0;
