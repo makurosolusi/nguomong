@@ -13,6 +13,8 @@ const HOVER_DELAY_MS = 350; // avoids a request storm when the pointer sweeps ac
 type Preview = ReturnType<typeof usePreview>;
 
 interface Props {
+  /** Voices the server offers (GET /api/meta); names and orbs are the playground's own. */
+  voices: { id: string; gender: "female" | "male" }[];
   value: VoiceId;
   onChange: (v: VoiceId) => void;
   lang: string;
@@ -21,11 +23,15 @@ interface Props {
   mutePreviews: boolean;
 }
 
-export function VoiceGrid({ value, onChange, lang, preview, mutePreviews }: Props) {
+export function VoiceGrid({ voices, value, onChange, lang, preview, mutePreviews }: Props) {
   const { t } = useTranslation();
   const hover = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewLang = lang === "id" ? "id" : "en";
   const startPreview = (v: VoiceInfo) => preview.play(v.id, lang, t("voices.previewText", { name: v.name, lng: previewLang }));
+  const offered = voices.flatMap((o) => {
+    const info = VOICES.find((v) => v.id === o.id);
+    return info ? [{ ...info, gender: o.gender }] : [];
+  });
   const level = preview.player ? () => preview.player?.level() ?? 0 : undefined;
 
   return (
@@ -37,7 +43,7 @@ export function VoiceGrid({ value, onChange, lang, preview, mutePreviews }: Prop
         <span className="text-xs text-muted">{t("voices.hint")}</span>
       </div>
       <div role="radiogroup" aria-labelledby="voice-title" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
-        {VOICES.map((v, i) => {
+        {offered.map((v, i) => {
           const selected = v.id === value;
           const playing = preview.voice === v.id && !preview.loading;
           const loading = preview.voice === v.id && preview.loading;

@@ -1,4 +1,10 @@
-import { FALLBACK_LANGS, MAX_INPUT_CHARS, MODEL_ID, type Settings } from "./settings";
+import {
+  ApiErrorBodySchema, AssetsViewSchema, MetaSchema, ReadySchema,
+  type AssetsView, type EngineView, type Meta, type ReadyView,
+} from "../../../../shared/ops.schema";
+import { MODEL_ID, type Settings } from "./settings";
+
+export type { AssetsView, EngineView, Meta, ReadyView };
 
 export class ApiError extends Error {
   constructor(
@@ -12,68 +18,29 @@ export class ApiError extends Error {
   }
 }
 
-export interface Meta {
-  authRequired: boolean;
-  langs: string[];
-  maxInputChars: number;
-  version: string | null;
+/** GET /api/meta, or null when the body does not match the contract (callers fall back to defaults). */
+export function parseMeta(json: unknown): Meta | null {
+  const r = MetaSchema.safeParse(json);
+  return r.success ? r.data : null;
 }
 
-export interface AssetFileStatus {
-  path: string;
-  state: string;
-  bytesDone: number;
-  size: number;
+/** GET /api/ready (200 or 503 share one body) and, for `assets`, every /api/assets/events message. */
+export function parseReady(json: unknown): ReadyView | null {
+  const r = ReadySchema.safeParse(json);
+  return r.success ? r.data : null;
 }
 
-export interface ReadyState {
-  ready: boolean;
-  files: AssetFileStatus[];
-}
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
-const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
-const num = (v: unknown, fallback = 0): number => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
-
-/** Defensive parse of GET /api/meta; unknown or missing fields fall back to safe defaults. */
-export function parseMeta(json: unknown): Meta {
-  const r = isRecord(json) ? json : {};
-  const auth = isRecord(r.auth) ? r.auth : {};
-  const langs = Array.isArray(r.langs) ? r.langs.filter((l): l is string => typeof l === "string") : [];
-  return {
-    authRequired: auth.required === true,
-    langs: langs.length > 0 ? langs : [...FALLBACK_LANGS],
-    maxInputChars: num(isRecord(r.limits) ? r.limits.maxInputChars : undefined, MAX_INPUT_CHARS),
-    version: str(r.version),
-  };
-}
-
-/** Defensive parse of GET /api/ready (`files` at the top level or under `assets`). */
-export function parseReady(json: unknown): ReadyState {
-  const r = isRecord(json) ? json : {};
-  const assets = isRecord(r.assets) ? r.assets : r;
-  const files = Array.isArray(assets.files) ? assets.files.filter(isRecord) : [];
-  return {
-    ready: r.ready === true,
-    files: files.map((f) => ({
-      path: str(f.path) ?? "",
-      state: str(f.state) ?? "missing",
-      bytesDone: num(f.bytesDone),
-      size: num(f.size),
-    })),
-  };
+export function parseAssets(json: unknown): AssetsView | null {
+  const r = AssetsViewSchema.safeParse(json);
+  return r.success ? r.data : null;
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
   let message = res.statusText || `HTTP ${res.status}`;
   let code: string | null = null;
   try {
-    const body: unknown = await res.json();
-    const err = isRecord(body) && isRecord(body.error) ? body.error : null;
-    if (err) {
-      message = str(err.message) ?? message;
-      code = str(err.code);
-    }
+    const body = ApiErrorBodySchema.safeParse(await res.json());
+    if (body.success) ({ message, code } = body.data.error);
   } catch {
     // Non-JSON error body (proxy page, empty 502): the status line is the best message we have.
   }

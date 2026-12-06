@@ -3,7 +3,8 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { FieldLabel, Panel, Segmented, Switch } from "../../../components/form-controls";
 import { useFormat } from "../../../lib/use-format";
-import { DEFAULT_SETTINGS, SPEED_RANGE, STEPS_RANGE, type Settings } from "../lib/settings";
+import type { Meta } from "../lib/api";
+import { SPEED_RANGE, STEPS_RANGE, type Settings } from "../lib/settings";
 
 const MAX_SEED = 2_147_483_647;
 
@@ -11,16 +12,20 @@ interface Props {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
   langs: string[];
+  limits: Meta["limits"];
+  /** What "Reset" returns to: the server's advertised defaults. */
+  defaults: Settings;
 }
 
 const pct = (v: number, min: number, max: number) => `${((v - min) / (max - min)) * 100}%`;
 
-export function FineTune({ settings: s, onChange, langs }: Props) {
+export function FineTune({ settings: s, onChange, langs, limits, defaults: d }: Props) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const uid = useId();
   const id = (n: string) => `${uid}-${n}`;
-  const d = DEFAULT_SETTINGS;
+  const speedRange = { ...SPEED_RANGE, min: limits.speed[0], max: limits.speed[1] };
+  const stepsRange = { ...STEPS_RANGE, min: limits.steps[0], max: limits.steps[1] };
   const changed = s.speed !== d.speed || s.steps !== d.steps || s.seed !== d.seed || s.normalize !== d.normalize || s.format !== d.format || s.stream !== d.stream;
 
   return (
@@ -71,9 +76,9 @@ export function FineTune({ settings: s, onChange, langs }: Props) {
               id={id("speed")}
               type="range"
               className="range w-full"
-              {...SPEED_RANGE}
+              {...speedRange}
               value={s.speed}
-              style={{ "--pct": pct(s.speed, SPEED_RANGE.min, SPEED_RANGE.max) } as React.CSSProperties}
+              style={{ "--pct": pct(s.speed, speedRange.min, speedRange.max) } as React.CSSProperties}
               onChange={(e) => onChange({ speed: Number(e.target.value) })}
             />
           </div>
@@ -87,9 +92,9 @@ export function FineTune({ settings: s, onChange, langs }: Props) {
               id={id("steps")}
               type="range"
               className="range w-full"
-              {...STEPS_RANGE}
+              {...stepsRange}
               value={s.steps}
-              style={{ "--pct": pct(s.steps, STEPS_RANGE.min, STEPS_RANGE.max) } as React.CSSProperties}
+              style={{ "--pct": pct(s.steps, stepsRange.min, stepsRange.max) } as React.CSSProperties}
               onChange={(e) => onChange({ steps: Number(e.target.value) })}
             />
           </div>
@@ -140,7 +145,7 @@ export function FineTune({ settings: s, onChange, langs }: Props) {
 
           {changed && (
             <div className="sm:col-span-2">
-              <button type="button" className="btn" onClick={() => onChange({ ...DEFAULT_SETTINGS, voice: s.voice, lang: s.lang })}>
+              <button type="button" className="btn" onClick={() => onChange({ ...d, voice: s.voice, lang: s.lang })}>
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("fine.reset")}
               </button>

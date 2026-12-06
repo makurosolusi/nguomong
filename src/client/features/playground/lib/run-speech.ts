@@ -1,10 +1,11 @@
-import { ApiError, postSpeech, speechPayload } from "./api";
+import { postSpeech, speechPayload } from "./api";
 import type { ChunkInfo } from "./highlight";
 import type { HistoryMetrics } from "./history-store";
 import { PcmPlayer } from "./player";
 import { base64ToBytes, concatBytes, PCM_RATE, parseWav, S16Decoder } from "./pcm";
 import type { Settings } from "./settings";
 import { readSse } from "./sse";
+import { SpeechEventSchema } from "../../../../shared/ops.schema";
 
 export interface RunInput {
   text: string;
@@ -25,13 +26,10 @@ export interface RunResult {
   metrics: HistoryMetrics;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
-const optNum = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-
-function queueWaitFrom(header: string | null): number | null {
+const headerNumber = (header: string | null): number | null => {
   const n = header === null ? NaN : Number(header);
   return Number.isFinite(n) ? n : null;
-}
+};
 
 /** Runs one synthesis (SSE streaming or whole file) and feeds the player as audio arrives. */
 export async function runSpeech(input: RunInput): Promise<RunResult> {
@@ -41,19 +39,20 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
   const t0 = performance.now();
   try {
     const res = await postSpeech(speechPayload(text, settings, settings.stream ? "sse" : "file"), apiKey, signal);
-    let queueWaitMs = queueWaitFrom(res.headers.get("x-queue-wait-ms"));
+    const queueWaitMs = headerNumber(res.headers.get("x-queue-ms"));
     const parts: Uint8Array[] = [];
     const chunks: ChunkInfo[] = [];
     let ttfaMs = 0;
-    let sampleRate = PCM_RATE;
+    let sampleRate = headerNumber(res.headers.get("x-audio-sample-rate")) ?? PCM_RATE;
+    player.sampleRate = sampleRate;
 
     if (settings.stream && res.body) {
       const decoder = new S16Decoder();
       for await (const ev of readSse(res.body)) {
-        const data: unknown = JSON.parse(ev.data);
-        const name = ev.event !== "message" ? ev.event : isRecord(data) && typeof data.type === "string" ? data.type : "";
-        if (!isRecord(data)) continue;
-        if (name === "speech.audio.delta" && typeof data.audio === "string") {
+        const parsed = SpeechEventSchema.safeParse(JSON.parse(ev.data));
+        if (!parsed.success) continue; // unknown extension events are ignored, as OpenAI clients do
+        const data = parsed.data;
+        if (data.type === "speech.audio.delta") {
           if (ttfaMs === 0) {
             ttfaMs = performance.now() - t0;
             input.onFirstAudio();
@@ -61,20 +60,16 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
           const bytes = base64ToBytes(data.audio);
           parts.push(bytes);
           player.push(decoder.push(bytes));
-        } else if (name === "nguomong.chunk") {
-          queueWaitMs ??= optNum(data.queue_wait_ms) ?? null;
-          chunks.push({ text: typeof data.text === "string" ? data.text : "", startSec: player.duration, start: optNum(data.start), end: optNum(data.end) });
+        } else if (data.type === "nguomong.chunk") {
+          chunks.push({ text: data.text, startSec: data.start_ms / 1000 });
           input.onChunk([...chunks]);
-        } else if (name === "error" && isRecord(data.error)) {
-          const e = data.error;
-          throw new ApiError(typeof e.message === "string" ? e.message : "Stream failed", 500, typeof e.code === "string" ? e.code : null, null);
-        } else if (name === "speech.audio.done") break;
+        } else break; // speech.audio.done
       }
     } else {
       const bytes = new Uint8Array(await res.arrayBuffer());
       ttfaMs = performance.now() - t0;
       input.onFirstAudio();
-      const wav = settings.format === "wav" ? parseWav(bytes) : { sampleRate: PCM_RATE, pcm: bytes };
+      const wav = settings.format === "wav" ? parseWav(bytes) : { sampleRate, pcm: bytes };
       sampleRate = wav.sampleRate;
       player.sampleRate = sampleRate;
       parts.push(wav.pcm);

@@ -20,6 +20,7 @@ import { useApiKey, useMeta, useReady } from "./hooks/use-server-state";
 import { useShortcuts } from "./hooks/use-shortcuts";
 import { useSynthesis } from "./hooks/use-synthesis";
 import type { HistoryEntry } from "./lib/history-store";
+import { DEFAULT_SETTINGS, settingsFromMeta } from "./lib/settings";
 
 const LEFT = "min-w-0 lg:col-start-1";
 
@@ -29,7 +30,8 @@ export function PlaygroundPage() {
   const meta = useMeta();
   const ready = useReady();
   const [apiKey, setApiKey] = useApiKey();
-  const { settings, setSettings, text, setText } = useComposerState();
+  const defaults = useMemo(() => (meta.loaded ? settingsFromMeta(meta.defaults) : null), [meta.loaded, meta.defaults]);
+  const { settings, setSettings, text, setText } = useComposerState(defaults);
   const history = useHistory();
   const [editing, setEditing] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -49,11 +51,11 @@ export function PlaygroundPage() {
   const generate = useCallback(() => {
     if (synth.generating) return;
     if (!text.trim()) return void toast.error(t("errors.empty"));
-    if (meta.authRequired && !apiKey) return void setKeyFocus((n) => n + 1);
+    if (meta.auth.required && !apiKey) return void setKeyFocus((n) => n + 1);
     preview.stop();
     setEditing(false);
     void synth.generate(text, settings);
-  }, [synth, text, settings, meta.authRequired, apiKey, preview, t]);
+  }, [synth, text, settings, meta.auth.required, apiKey, preview, t]);
 
   const togglePlay = useCallback(() => {
     const player = take?.player;
@@ -108,7 +110,7 @@ export function PlaygroundPage() {
       </a>
       <AppHeader themePref={theme.pref} onTheme={theme.setPref} ready={ready.state?.ready ?? null} />
       <main className="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 pb-32 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-10">
-        {meta.authRequired && (
+        {meta.auth.required && (
           <div className={LEFT}>
             <ApiKeyBar apiKey={apiKey} onChange={setApiKey} focusSignal={keyFocus} />
           </div>
@@ -122,7 +124,7 @@ export function PlaygroundPage() {
               setEditing(true);
               patchSettings({ lang });
             }}
-            maxChars={meta.maxInputChars}
+            maxChars={meta.limits.maxInput}
             generating={synth.generating}
             onGenerate={generate}
             onStop={stop}
@@ -142,16 +144,16 @@ export function PlaygroundPage() {
             themeKey={theme.resolved}
             text={text}
             settings={settings}
-            authRequired={meta.authRequired}
+            authRequired={meta.auth.required}
             onToggle={togglePlay}
             onCancelRetry={synth.stop}
           />
         </div>
         <div className={LEFT}>
-          <VoiceGrid value={settings.voice} onChange={(voice) => patchSettings({ voice })} lang={settings.lang} preview={preview} mutePreviews={clock.playing || synth.generating} />
+          <VoiceGrid voices={meta.voices} value={settings.voice} onChange={(voice) => patchSettings({ voice })} lang={settings.lang} preview={preview} mutePreviews={clock.playing || synth.generating} />
         </div>
         <div className={LEFT}>
-          <FineTune settings={settings} onChange={patchSettings} langs={meta.langs} />
+          <FineTune settings={settings} onChange={patchSettings} langs={meta.langs} limits={meta.limits} defaults={defaults ?? DEFAULT_SETTINGS} />
         </div>
         <div className="min-w-0 space-y-5 lg:col-span-2">
           {pair && <ComparePanel entries={pair} themeKey={theme.resolved} onClose={() => setCompareIds([])} onPlayStart={() => void take?.player.pause()} />}
@@ -169,7 +171,7 @@ export function PlaygroundPage() {
         </div>
       </main>
       <MobileBar>
-        <GenerateButton generating={synth.generating} disabled={text.length > meta.maxInputChars} onGenerate={generate} onStop={stop} className="flex-1 !py-3.5" />
+        <GenerateButton generating={synth.generating} disabled={text.length > meta.limits.maxInput} onGenerate={generate} onStop={stop} className="flex-1 !py-3.5" />
         <MobileBar.Play enabled={!!take && clock.duration > 0} playing={clock.playing} ended={clock.ended} onToggle={togglePlay} />
       </MobileBar>
       <Toaster theme={theme.resolved} position="top-center" />

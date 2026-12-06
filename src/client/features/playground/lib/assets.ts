@@ -1,51 +1,16 @@
-import type { AssetFileStatus } from "./api";
+import type { AssetsView, EngineView } from "./api";
 
-export type AssetGroupId = "model" | "voices" | "other";
+export type WarmingPhase = "waiting" | "downloading" | "loading" | "failed";
 
-export interface AssetGroup {
-  id: AssetGroupId;
-  bytesDone: number;
-  size: number;
-  /** 0..1 */
-  fraction: number;
+/** 0..1 share of the model files on disk (0 until the server knows the total). */
+export function assetFraction(a: Pick<AssetsView, "bytesDone" | "bytesTotal" | "ready">): number {
+  if (a.ready) return 1;
+  return a.bytesTotal > 0 ? Math.min(1, a.bytesDone / a.bytesTotal) : 0;
 }
 
-export interface AssetSummary {
-  groups: AssetGroup[];
-  fraction: number;
-  bytesPerSec: number;
-  etaSec: number | null;
-}
-
-export function groupOf(path: string): AssetGroupId {
-  if (path.includes("voice_styles")) return "voices";
-  if (path.endsWith(".onnx") || path.startsWith("onnx/") || path.includes("/onnx/")) return "model";
-  return "other";
-}
-
-/** Rolls per-file status up into progress groups with an overall speed and ETA. */
-export function summarizeAssets(files: AssetFileStatus[], speeds: Record<string, number>): AssetSummary {
-  const order: AssetGroupId[] = ["model", "voices", "other"];
-  const sums = new Map<AssetGroupId, { done: number; size: number }>();
-  let bytesPerSec = 0;
-  for (const f of files) {
-    const g = groupOf(f.path);
-    const s = sums.get(g) ?? { done: 0, size: 0 };
-    s.done += f.state === "ready" ? f.size : Math.min(f.bytesDone, f.size);
-    s.size += f.size;
-    sums.set(g, s);
-    if (f.state === "downloading") bytesPerSec += speeds[f.path] ?? 0;
-  }
-  const groups = order.flatMap((id): AssetGroup[] => {
-    const s = sums.get(id);
-    return s ? [{ id, bytesDone: s.done, size: s.size, fraction: s.size > 0 ? s.done / s.size : 1 }] : [];
-  });
-  const done = groups.reduce((n, g) => n + g.bytesDone, 0);
-  const size = groups.reduce((n, g) => n + g.size, 0);
-  return {
-    groups,
-    fraction: size > 0 ? done / size : 0,
-    bytesPerSec,
-    etaSec: bytesPerSec > 0 ? (size - done) / bytesPerSec : null,
-  };
+/** What the warming screen should say: nothing started, downloading, loading the engine, or a failure. */
+export function warmingPhase(assets: AssetsView, engine: EngineView): WarmingPhase {
+  if (assets.state === "error" || engine.state === "error") return "failed";
+  if (assets.ready) return "loading";
+  return assets.state === "downloading" ? "downloading" : "waiting";
 }

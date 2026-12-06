@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Orb } from "../../../components/orb";
 import { useFormat } from "../../../lib/use-format";
-import { pullAssets } from "../lib/api";
-import { summarizeAssets } from "../lib/assets";
+import { pullAssets, type ReadyView } from "../lib/api";
+import { assetFraction, warmingPhase } from "../lib/assets";
 import type { ReadyInfo } from "../hooks/use-server-state";
 
 interface Props {
@@ -13,14 +13,21 @@ interface Props {
   apiKey: string | null;
 }
 
+const EMPTY: ReadyView = {
+  ready: false,
+  assets: { ready: false, bytesDone: 0, bytesTotal: 0, bytesPerSec: 0, etaSec: null, state: "missing" },
+  engine: { state: "idle", workers: 0, warm: 0, queued: 0, active: 0 },
+};
+
 /** Shown while the model downloads: reads as "engine warming up", not as an error. */
 export function WarmingScreen({ info, apiKey }: Props) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const [starting, setStarting] = useState(false);
-  const files = info.state?.files ?? [];
-  const summary = summarizeAssets(files, info.speeds);
-  const stalled = files.length > 0 && !files.some((f) => f.state === "downloading") && summary.fraction < 1;
+  const { assets, engine } = info.state ?? EMPTY;
+  const phase = warmingPhase(assets, engine);
+  const fraction = assetFraction(assets);
+  const canRetry = phase === "waiting" || assets.state === "error";
 
   const retry = async () => {
     setStarting(true);
@@ -45,45 +52,77 @@ export function WarmingScreen({ info, apiKey }: Props) {
         <p className="text-muted">{t("warming.body")}</p>
       </div>
 
-      <div className="card w-full space-y-4 p-5 text-left" role="status" aria-live="polite">
-        {summary.groups.length === 0 && <p className="text-sm text-muted">{t("warming.waiting")}</p>}
-        {summary.groups.map((g) => (
-          <div key={g.id} className="space-y-1.5">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">{t(`warming.${g.id}`)}</span>
-              <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted">
-                {g.fraction >= 1 ? (
-                  <>
-                    <CheckCircle2 className="size-3.5 text-ok" aria-hidden="true" />
-                    {t("warming.done")}
-                  </>
-                ) : (
-                  `${fmt.bytes(g.bytesDone)} / ${fmt.bytes(g.size)}`
-                )}
-              </span>
-            </div>
-            <div
-              className="relative h-2.5 overflow-hidden rounded-full bg-surface-2"
-              role="progressbar"
-              aria-label={t(`warming.${g.id}`)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(g.fraction * 100)}
-            >
-              <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${g.fraction * 100}%`, background: "var(--grad)" }} />
-              {g.fraction < 1 && !stalled && <div className="sheen absolute inset-0" aria-hidden="true" />}
-            </div>
+      <div className="card w-full space-y-5 p-5 text-left" role="status" aria-live="polite">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">{t("warming.files")}</span>
+            <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted">
+              {assets.ready ? (
+                <>
+                  <CheckCircle2 className="size-3.5 text-ok" aria-hidden="true" />
+                  {t("warming.done")}
+                </>
+              ) : assets.bytesTotal > 0 ? (
+                `${fmt.bytes(assets.bytesDone)} / ${fmt.bytes(assets.bytesTotal)}`
+              ) : (
+                t("warming.waiting")
+              )}
+            </span>
           </div>
-        ))}
-        {summary.bytesPerSec > 0 && (
-          <p className="flex justify-between font-mono text-xs tabular-nums text-muted">
-            <span>{t("warming.speed", { speed: fmt.bytes(summary.bytesPerSec) })}</span>
-            {summary.etaSec !== null && <span>{t("warming.eta", { time: fmt.eta(summary.etaSec) })}</span>}
+          <div
+            className="relative h-2.5 overflow-hidden rounded-full bg-surface-2"
+            role="progressbar"
+            aria-label={t("warming.files")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(fraction * 100)}
+          >
+            <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fraction * 100}%`, background: "var(--grad)" }} />
+            {phase === "downloading" && <div className="sheen absolute inset-0" aria-hidden="true" />}
+          </div>
+          {phase === "downloading" && assets.bytesPerSec > 0 && (
+            <p className="flex justify-between font-mono text-xs tabular-nums text-muted">
+              <span>{t("warming.speed", { speed: fmt.bytes(assets.bytesPerSec) })}</span>
+              {assets.etaSec !== null && <span>{t("warming.eta", { time: fmt.eta(assets.etaSec) })}</span>}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">{t("warming.engine")}</span>
+            <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted">
+              {engine.state === "ready" ? (
+                <>
+                  <CheckCircle2 className="size-3.5 text-ok" aria-hidden="true" />
+                  {t("warming.done")}
+                </>
+              ) : engine.state === "loading" ? (
+                t("warming.engineLoading")
+              ) : (
+                t("warming.engineIdle")
+              )}
+            </span>
+          </div>
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t("warming.engine")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={engine.state === "ready" ? 100 : undefined}>
+            <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: engine.state === "ready" ? "100%" : engine.state === "loading" ? "35%" : "0%", background: "var(--grad)" }} />
+            {phase === "loading" && <div className="sheen absolute inset-0" aria-hidden="true" />}
+          </div>
+          {engine.workers > 0 && engine.state !== "ready" && (
+            <p className="font-mono text-xs tabular-nums text-muted">{t("warming.engineWorkers", { warm: engine.warm, workers: engine.workers })}</p>
+          )}
+        </div>
+
+        {phase === "failed" && (
+          <p role="alert" className="text-sm text-danger">
+            {assets.state === "error"
+              ? t("warming.assetsFailed", { message: assets.error ?? "" })
+              : t("warming.engineFailed", { message: engine.error ?? "" })}
           </p>
         )}
       </div>
 
-      {(stalled || files.length === 0) && (
+      {canRetry && (
         <button type="button" className="btn-primary" onClick={retry} disabled={starting}>
           <RefreshCw className={starting ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
           {starting ? t("warming.retrying") : t("warming.retry")}

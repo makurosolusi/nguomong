@@ -1,32 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { groupOf, summarizeAssets } from "./assets";
+import type { AssetsView, EngineView } from "./api";
+import { assetFraction, warmingPhase } from "./assets";
+
+const assets = (p: Partial<AssetsView> = {}): AssetsView => ({ ready: false, bytesDone: 0, bytesTotal: 0, bytesPerSec: 0, etaSec: null, state: "missing", ...p });
+const engine = (p: Partial<EngineView> = {}): EngineView => ({ state: "idle", workers: 0, warm: 0, queued: 0, active: 0, ...p });
 
 describe("assets", () => {
-  test("groups files by role", () => {
-    expect(groupOf("onnx/vector_estimator.onnx")).toBe("model");
-    expect(groupOf("voice_styles/F1.json")).toBe("voices");
-    expect(groupOf("tts.json")).toBe("other");
+  test("fraction follows aggregate bytes and clamps", () => {
+    expect(assetFraction(assets({ bytesDone: 100, bytesTotal: 400 }))).toBe(0.25);
+    expect(assetFraction(assets({ bytesDone: 500, bytesTotal: 400 }))).toBe(1);
+    expect(assetFraction(assets())).toBe(0);
+    expect(assetFraction(assets({ ready: true }))).toBe(1);
   });
 
-  test("summarizes progress, speed and ETA per group", () => {
-    const s = summarizeAssets(
-      [
-        { path: "onnx/a.onnx", state: "downloading", bytesDone: 100, size: 400 },
-        { path: "onnx/b.onnx", state: "ready", bytesDone: 0, size: 100 },
-        { path: "voice_styles/F1.json", state: "missing", bytesDone: 0, size: 100 },
-      ],
-      { "onnx/a.onnx": 50 },
-    );
-    expect(s.groups.map((g) => [g.id, g.fraction])).toEqual([
-      ["model", 0.4],
-      ["voices", 0],
-    ]);
-    expect(s.bytesPerSec).toBe(50);
-    expect(s.fraction).toBeCloseTo(200 / 600);
-    expect(s.etaSec).toBe(8);
-  });
-
-  test("no ETA without a running download", () => {
-    expect(summarizeAssets([{ path: "x.bin", state: "missing", bytesDone: 0, size: 10 }], {}).etaSec).toBeNull();
+  test("phase distinguishes idle, download, engine load and failure", () => {
+    expect(warmingPhase(assets(), engine())).toBe("waiting");
+    expect(warmingPhase(assets({ state: "downloading" }), engine())).toBe("downloading");
+    expect(warmingPhase(assets({ ready: true, state: "ready" }), engine({ state: "loading" }))).toBe("loading");
+    expect(warmingPhase(assets({ state: "error", error: "offline" }), engine())).toBe("failed");
+    expect(warmingPhase(assets({ ready: true, state: "ready" }), engine({ state: "error" }))).toBe("failed");
   });
 });
