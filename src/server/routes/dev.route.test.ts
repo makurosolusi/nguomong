@@ -45,6 +45,8 @@ async function boot(env: Record<string, string> = {}) {
   const app = createApp({
     config: { ttsApiKeys: [], nodeEnv: "production", trustProxy: false, defaultTtsLang: "id", ttsDefaultSteps: 8, ttsVoiceAliases: {} },
     state, logger, socketIp: () => "127.0.0.1",
+    // Same derivation as startServer in main.ts: read the live runtime config on every request.
+    authFlags: () => ({ google: !!(runtime.config.googleClientId && runtime.config.googleClientSecret), signupDisabled: runtime.config.disableSignup }),
     plugins: [attach, devRoutes({ db, runtime, store, auth: fakeAuth, logs: ring, requireSuperAdmin: guard }), docsRoute],
   });
   const call = (path: string, init: RequestInit = {}) => app.handle(new Request(`http://localhost${path}`, { ...init, headers: { "x-role": "super_admin", "content-type": "application/json", ...init.headers as Record<string, string> } }));
@@ -158,7 +160,45 @@ describe("users", () => {
   });
 });
 
+describe("/api/meta auth flags", () => {
+  test("follow settings changes without a restart", async () => {
+    const { call } = await boot();
+    const flags = async () => ((await (await call("/api/meta")).json()) as { auth: { google: boolean; signupDisabled: boolean } }).auth;
+    expect(await flags()).toMatchObject({ google: false, signupDisabled: false });
+    const put = (key: string, value: string) => call(`/api/dev/settings/${key}`, send("PUT", { value }));
+    expect((await put("DISABLE_SIGNUP", "true")).status).toBe(200);
+    expect(await flags()).toMatchObject({ google: false, signupDisabled: true });
+    // Google needs both halves of the credential pair.
+    expect((await put("GOOGLE_CLIENT_ID", "id.apps.example")).status).toBe(200);
+    expect((await flags()).google).toBe(false);
+    expect((await put("GOOGLE_CLIENT_SECRET", "shh-secret-value")).status).toBe(200);
+    expect(await flags()).toMatchObject({ google: true, signupDisabled: true });
+    expect((await call("/api/dev/settings/DISABLE_SIGNUP", send("DELETE"))).status).toBe(200);
+    expect(await flags()).toMatchObject({ google: true, signupDisabled: false });
+  });
+});
+
 describe("audit-log and logs", () => {
+  test("joins actor and target user names; a deleted user comes back null", async () => {
+    const { call } = await boot();
+    db.insert(schema.user).values({ id: "gone", name: "Gone", email: "gone@x.test", role: "user" }).run();
+    audit(db, { action: "user.ban", actorUserId: "dev1", targetType: "user", targetId: "u1" });
+    audit(db, { action: "user.role_change", actorUserId: "gone", targetType: "user", targetId: "gone" });
+    audit(db, { action: "settings.update", actorUserId: "dev1", targetType: "setting", targetId: "u1" });
+    db.delete(schema.user).where(eq(schema.user.id, "gone")).run();
+    const { items } = await (await call("/api/dev/audit-log")).json();
+    expect(items[2]).toMatchObject({ actorName: "dev1", actorEmail: "dev1@x.test", targetName: "u1", targetEmail: "u1@x.test" });
+    // actor_user_id is ON DELETE SET NULL (reads as "System"); a deleted *target* keeps its id with no name.
+    expect(items[1]).toMatchObject({ actorUserId: null, actorName: null, targetId: "gone", targetName: null, targetEmail: null });
+    expect(items[0]).toMatchObject({ targetType: "setting", targetName: null }); // only user targets are joined
+  });
+
+  test("info resolves the instance owner", async () => {
+    const { call } = await boot();
+    db.update(schema.instanceState).set({ ownerUserId: "u1" }).run();
+    expect((await (await call("/api/dev/info")).json()).instance).toMatchObject({ ownerUserId: "u1", ownerName: "u1", ownerEmail: "u1@x.test" });
+  });
+
   test("audit log pages newest first and filters by action", async () => {
     const { call } = await boot();
     audit(db, { action: "secret.rotate" });

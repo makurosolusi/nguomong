@@ -92,7 +92,8 @@ export const devRoutes = (deps: DevRouteDeps): AppPlugin => (app: AnyElysia, ctx
     .get("/api/dev/info", async ({ request }) => {
       await deps.requireSuperAdmin(request);
       const { config, sources } = runtime;
-      const inst = db.select().from(schema.instanceState).get();
+      const inst = db.select({ i: schema.instanceState, ownerName: schema.user.name, ownerEmail: schema.user.email })
+        .from(schema.instanceState).leftJoin(schema.user, eq(schema.instanceState.ownerUserId, schema.user.id)).get();
       const dbPath = config.dbPath;
       const kinds: Record<string, number> = {};
       for (const s of Object.values(sources)) kinds[s.kind] = (kinds[s.kind] ?? 0) + 1;
@@ -102,7 +103,10 @@ export const devRoutes = (deps: DevRouteDeps): AppPlugin => (app: AnyElysia, ctx
         mode: config.nodeEnv, dataDir: config.dataDir, db: { path: dbPath, sizeBytes: fileSize(dbPath) },
         assets: ctx.state.assetsView(), engine: ctx.state.engineView(), configSources: kinds,
         smtp: { configured: auth.smtpConfigured, noticeKey: auth.smtpConfigured ? null : SMTP_NOTICE_KEY },
-        instance: inst ? { state: inst.state, ownerUserId: inst.ownerUserId, claimMethod: inst.claimMethod, claimedAt: inst.claimedAt } : null,
+        instance: inst ? {
+          state: inst.i.state, ownerUserId: inst.i.ownerUserId, ownerName: inst.ownerName, ownerEmail: inst.ownerEmail,
+          claimMethod: inst.i.claimMethod, claimedAt: inst.i.claimedAt,
+        } : null,
       });
     })
     .get("/api/dev/users", async ({ request }) => {
