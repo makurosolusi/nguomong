@@ -13,7 +13,7 @@ const SKELETON_CARDS = 6;
 
 /** /dev: build, runtime, storage, engine and config-source overview of this server. */
 export function DevInfoPage() {
-  const t = useDevT();
+  const tr = useDevT();
   const { i18n } = useTranslation();
   const info = useDevInfo();
   const ready = useReady();
@@ -24,17 +24,17 @@ export function DevInfoPage() {
       <Button asChild variant="outline" size="sm">
         <a href={API_DOCS_HREF} target="_blank" rel="noreferrer">
           <BookOpen className="size-4" aria-hidden="true" />
-          {t("info.apiDocs")}
+          {tr("info.apiDocs")}
           <ExternalLink className="size-3" aria-hidden="true" />
         </a>
       </Button>
       <Button asChild variant="outline" size="sm">
         <Link to="/dev/ui">
           <Palette className="size-4" aria-hidden="true" />
-          {t("info.uiGallery")}
+          {tr("info.uiGallery")}
         </Link>
       </Button>
-      <Button variant="ghost" size="icon" className="size-8" aria-label={t("common.refresh")} onClick={() => void Promise.all([info.refetch(), ready.refetch()])}>
+      <Button variant="ghost" size="icon" className="size-8" aria-label={tr("common.refresh")} onClick={() => void Promise.all([info.refetch(), ready.refetch()])}>
         <RefreshCw className={info.isFetching ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
       </Button>
     </>
@@ -42,7 +42,7 @@ export function DevInfoPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <PageHeader icon={Activity} title={t("info.title")} subtitle={t("info.subtitle")} actions={actions} />
+      <PageHeader icon={Activity} title={tr("info.title")} subtitle={tr("info.subtitle")} actions={actions} />
       {info.isError && !info.data ? (
         <ErrorState message={info.error.message} onRetry={() => void info.refetch()} />
       ) : !info.data ? (
@@ -55,14 +55,14 @@ export function DevInfoPage() {
         <div className="grid gap-4">
           <WelcomeChecklist claimed={info.data.instance?.state === "claimed"} engineReady={ready.data?.ready ?? false} smtpConfigured={info.data.smtp.configured} />
           {info.data.smtp.configured ? (
-            <p className="inline-flex items-center gap-2 text-sm text-muted"><MailCheck className="size-4 text-ok" aria-hidden="true" />{t("info.smtpOk")}</p>
+            <p className="inline-flex items-center gap-2 text-sm text-muted"><MailCheck className="size-4 text-ok" aria-hidden="true" />{tr("info.smtpOk")}</p>
           ) : (
             <Notice
               icon={Mail}
-              title={t("info.smtp.title")}
-              action={<Button asChild size="sm" variant="outline"><Link to="/dev/settings?q=smtp">{t("info.smtp.action")}</Link></Button>}
+              title={tr("info.smtp.title")}
+              action={<Button asChild size="sm" variant="outline"><Link to="/dev/settings?q=smtp">{tr("info.smtp.action")}</Link></Button>}
             >
-              {t("info.smtp.body")}
+              {tr("info.smtp.body")}
             </Notice>
           )}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -73,7 +73,7 @@ export function DevInfoPage() {
             <SourcesCard info={info.data} />
             <InstanceCard info={info.data} />
           </div>
-          <p className="text-right text-xs text-muted">{t("info.updated", { time: relativeTime(info.dataUpdatedAt, now, i18n.language) })}</p>
+          <p className="text-right text-xs text-muted">{tr("info.updated", { time: relativeTime(info.dataUpdatedAt, now, i18n.language) })}</p>
         </div>
       )}
     </div>

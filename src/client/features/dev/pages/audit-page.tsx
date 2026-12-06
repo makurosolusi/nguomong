@@ -14,7 +14,7 @@ const TONE_VARIANT = { neutral: "neutral", accent: "accent", success: "success",
 
 /** /dev/audit-log: newest-first infinite list with action and actor filters and expandable JSON. */
 export function DevAuditPage() {
-  const t = useDevT();
+  const tr = useDevT();
   const [action, setAction] = useState("");
   const [actorInput, setActorInput] = useState("");
   const [actor, setActor] = useState("");
@@ -36,14 +36,14 @@ export function DevAuditPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, rows.length]);
 
   const filtered = action !== "" || actor !== "";
-  const options = [{ value: ALL, label: t("audit.allActions") }, ...AUDIT_ACTIONS.map((a) => ({ value: a, label: t(`audit.actions.${auditActionKey(a)}`) }))];
+  const options = [{ value: ALL, label: tr("audit.allActions") }, ...AUDIT_ACTIONS.map((a) => ({ value: a, label: tr(`audit.actions.${auditActionKey(a)}`) }))];
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <PageHeader icon={ScrollText} title={t("audit.title")} subtitle={t("audit.subtitle")} />
+      <PageHeader icon={ScrollText} title={tr("audit.title")} subtitle={tr("audit.subtitle")} />
       <div className="mb-4 flex flex-wrap gap-3">
-        <Select value={action || ALL} onValueChange={(v) => setAction(v === ALL ? "" : v)} options={options} aria-label={t("audit.actionFilter")} className="h-10 w-full sm:w-64" />
-        <Input value={actorInput} onChange={(e) => setActorInput(e.target.value)} placeholder={t("audit.actorFilter")} aria-label={t("audit.actorFilter")} spellCheck={false} className="w-full font-mono sm:w-72" />
+        <Select value={action || ALL} onValueChange={(v) => setAction(v === ALL ? "" : v)} options={options} aria-label={tr("audit.actionFilter")} className="h-10 w-full sm:w-64" />
+        <Input value={actorInput} onChange={(e) => setActorInput(e.target.value)} placeholder={tr("audit.actorFilter")} aria-label={tr("audit.actorFilter")} spellCheck={false} className="w-full font-mono sm:w-72" />
       </div>
 
       {isError ? (
@@ -51,7 +51,7 @@ export function DevAuditPage() {
       ) : isPending ? (
         <ListSkeleton rows={6} />
       ) : rows.length === 0 ? (
-        filtered ? <EmptyState icon={SearchX} title={t("audit.noMatch")} /> : <EmptyState icon={ScrollText} title={t("audit.empty")} hint={t("audit.emptyHint")} />
+        filtered ? <EmptyState icon={SearchX} title={tr("audit.noMatch")} /> : <EmptyState icon={ScrollText} title={tr("audit.empty")} hint={tr("audit.emptyHint")} />
       ) : (
         <>
           <ol className={cn("relative grid gap-2 transition-opacity", isFetching && !isFetchingNextPage && "opacity-60")}>
@@ -61,9 +61,9 @@ export function DevAuditPage() {
           </ol>
           <div ref={sentinel} className="mt-4 grid place-items-center">
             {hasNextPage ? (
-              <Button variant="outline" size="sm" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>{t("common.loadMore")}</Button>
+              <Button variant="outline" size="sm" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>{tr("common.loadMore")}</Button>
             ) : (
-              <p className="text-xs text-muted">{t("common.endOfList")}</p>
+              <p className="text-xs text-muted">{tr("common.endOfList")}</p>
             )}
           </div>
         </>
@@ -73,10 +73,10 @@ export function DevAuditPage() {
 }
 
 function AuditRow({ row }: { row: AuditItem }) {
-  const t = useDevT();
+  const tr = useDevT();
   const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
-  const label = t(`audit.actions.${auditActionKey(row.action)}`, { defaultValue: row.action });
+  const label = tr(`audit.actions.${auditActionKey(row.action)}`, { defaultValue: row.action });
   const hasData = row.data !== null && row.data !== undefined;
   const absolute = new Date(row.createdAt).toLocaleString(i18n.language);
   return (
@@ -94,7 +94,7 @@ function AuditRow({ row }: { row: AuditItem }) {
             {row.targetType && <span className="truncate font-mono text-xs text-muted">{row.targetType}{row.targetId ? `:${row.targetId}` : ""}</span>}
           </div>
           <p className="mt-1 truncate text-xs text-muted">
-            {t("audit.actor")}: <span className="font-mono">{row.actorUserId ?? t("audit.system")}</span>
+            {tr("audit.actor")}: <span className="font-mono">{row.actorUserId ?? tr("audit.system")}</span>
             {row.ip && <> · <span className="font-mono">{row.ip}</span></>}
           </p>
         </div>
@@ -107,7 +107,7 @@ function AuditRow({ row }: { row: AuditItem }) {
           {hasData ? (
             <pre className="max-h-72 overflow-auto rounded-lg bg-[color:var(--bg)]/60 p-3 font-mono text-xs leading-relaxed">{JSON.stringify(row.data, null, 2)}</pre>
           ) : (
-            <p className="text-xs text-muted">{t("audit.noData")}</p>
+            <p className="text-xs text-muted">{tr("audit.noData")}</p>
           )}
           <p className="mt-2 text-[0.7rem] text-muted">{absolute}{row.userAgent ? ` · ${row.userAgent}` : ""}</p>
         </div>

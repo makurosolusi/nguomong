@@ -23,18 +23,18 @@ export function PageHeader({ icon: Icon, title, subtitle, actions }: { icon: Luc
 
 /** Error panel with a retry button; `message` is shown verbatim. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  const t = useDevT();
+  const tr = useDevT();
   return (
     <div role="alert" className="card grid place-items-center gap-3 p-10 text-center">
       <AlertTriangle className="size-8 text-danger" aria-hidden="true" />
       <div>
-        <p className="font-display font-semibold">{t("common.errorTitle")}</p>
+        <p className="font-display font-semibold">{tr("common.errorTitle")}</p>
         <p className="mt-1 max-w-prose text-sm text-muted">{message}</p>
       </div>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry}>
           <RefreshCw className="size-3.5" aria-hidden="true" />
-          {t("common.retry")}
+          {tr("common.retry")}
         </Button>
       )}
     </div>

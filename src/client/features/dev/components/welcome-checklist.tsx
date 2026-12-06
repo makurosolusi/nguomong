@@ -33,7 +33,7 @@ const write = (key: string, value: string) => {
 
 /** First-run checklist on /dev: items tick themselves from live status, or by hand for the ones the server cannot know. */
 export function WelcomeChecklist({ claimed, engineReady, smtpConfigured }: { claimed: boolean; engineReady: boolean; smtpConfigured: boolean }) {
-  const t = useDevT();
+  const tr = useDevT();
   const [dismissed, setDismissed] = useState(() => read(DISMISS_KEY) === "1");
   const [manual, setManual] = useState<string[]>(() => (read(MANUAL_KEY) ?? "").split(",").filter(Boolean));
   if (dismissed) return null;
@@ -63,11 +63,11 @@ export function WelcomeChecklist({ claimed, engineReady, smtpConfigured }: { cla
         <div className="flex items-center gap-3">
           <PartyPopper className="size-6 text-accent-text" aria-hidden="true" />
           <div>
-            <h2 id="welcome-title" className="font-display text-lg font-semibold">{t("welcome.title")}</h2>
-            <p className="text-sm text-muted">{t("welcome.subtitle")}</p>
+            <h2 id="welcome-title" className="font-display text-lg font-semibold">{tr("welcome.title")}</h2>
+            <p className="text-sm text-muted">{tr("welcome.subtitle")}</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="-mt-1 -mr-2 size-8" onClick={dismiss} aria-label={t("welcome.dismiss")}>
+        <Button variant="ghost" size="icon" className="-mt-1 -mr-2 size-8" onClick={dismiss} aria-label={tr("welcome.dismiss")}>
           <X className="size-4" aria-hidden="true" />
         </Button>
       </div>
@@ -76,7 +76,7 @@ export function WelcomeChecklist({ claimed, engineReady, smtpConfigured }: { cla
           <div role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
             <div className="h-full rounded-full bg-[image:var(--grad)] transition-[width] duration-500" style={{ width: `${(done / items.length) * 100}%` }} />
           </div>
-          <span className="text-xs text-muted tabular-nums">{t("welcome.progress", { done, total: items.length })}</span>
+          <span className="text-xs text-muted tabular-nums">{tr("welcome.progress", { done, total: items.length })}</span>
         </div>
         <ul className="grid gap-2 md:grid-cols-2">
           {items.map((item) => (
@@ -85,7 +85,7 @@ export function WelcomeChecklist({ claimed, engineReady, smtpConfigured }: { cla
                 type="button"
                 role="checkbox"
                 aria-checked={item.done}
-                aria-label={t(`welcome.items.${item.id}.title`)}
+                aria-label={tr(`welcome.items.${item.id}.title`)}
                 disabled={!item.manual}
                 onClick={() => mark(item.id)}
                 className={cn(
@@ -96,10 +96,10 @@ export function WelcomeChecklist({ claimed, engineReady, smtpConfigured }: { cla
                 {item.done && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
               </button>
               <div className="min-w-0 flex-1">
-                <p className={cn("text-sm font-medium", item.done && "text-muted line-through decoration-muted/50")}>{t(`welcome.items.${item.id}.title`)}</p>
-                <p className="text-xs text-muted">{t(`welcome.items.${item.id}.body`)}</p>
+                <p className={cn("text-sm font-medium", item.done && "text-muted line-through decoration-muted/50")}>{tr(`welcome.items.${item.id}.title`)}</p>
+                <p className="text-xs text-muted">{tr(`welcome.items.${item.id}.body`)}</p>
                 {!item.done && item.action && (
-                  <WelcomeLink item={item} label={t(`welcome.items.${item.id}.action`)} onVisit={item.manual ? () => !item.done && mark(item.id) : undefined} />
+                  <WelcomeLink item={item} label={tr(`welcome.items.${item.id}.action`)} onVisit={item.manual ? () => !item.done && mark(item.id) : undefined} />
                 )}
               </div>
             </li>

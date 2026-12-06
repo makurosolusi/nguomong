@@ -46,25 +46,25 @@ export function useNow(intervalMs = SECOND_MS): number {
 }
 
 export function BuildCard({ info }: { info: DevInfo }) {
-  const t = useDevT();
+  const tr = useDevT();
   const f = useFormat();
   return (
-    <InfoCard icon={GitCommitHorizontal} title={t("info.build.title")}>
-      <Row label={t("info.build.version")}>
+    <InfoCard icon={GitCommitHorizontal} title={tr("info.build.title")}>
+      <Row label={tr("info.build.version")}>
         <span className="bg-[image:var(--grad)] bg-clip-text font-display text-lg font-semibold text-transparent">v{info.version}</span>
       </Row>
-      <Row label={t("info.build.commit")} mono>{info.commit ? info.commit.slice(0, 10) : t("info.build.dev")}</Row>
-      {info.buildDate && <Row label={t("info.build.date")}>{f.date(new Date(info.buildDate).getTime())}</Row>}
+      <Row label={tr("info.build.commit")} mono>{info.commit ? info.commit.slice(0, 10) : tr("info.build.dev")}</Row>
+      {info.buildDate && <Row label={tr("info.build.date")}>{f.date(new Date(info.buildDate).getTime())}</Row>}
     </InfoCard>
   );
 }
 
 export function RuntimeCard({ info, fetchedAt }: { info: DevInfo; fetchedAt: number }) {
-  const t = useDevT();
+  const tr = useDevT();
   const now = useNow();
   return (
-    <InfoCard icon={Cpu} title={t("info.runtime.title")}>
-      <Row label={t("info.runtime.uptime")}>
+    <InfoCard icon={Cpu} title={tr("info.runtime.title")}>
+      <Row label={tr("info.runtime.uptime")}>
         <span className="inline-flex items-center gap-2 font-mono text-base tabular-nums" aria-label={formatUptime(liveUptime(info.uptimeSec, fetchedAt, now))}>
           <span className="relative flex size-2" aria-hidden="true">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60 motion-reduce:hidden" />
@@ -73,23 +73,23 @@ export function RuntimeCard({ info, fetchedAt }: { info: DevInfo; fetchedAt: num
           {formatUptime(liveUptime(info.uptimeSec, fetchedAt, now))}
         </span>
       </Row>
-      <Row label={t("info.runtime.mode")}>
+      <Row label={tr("info.runtime.mode")}>
         <Badge variant={info.mode === "production" ? "success" : "accent"}>{info.mode}</Badge>
       </Row>
-      <Row label={t("info.runtime.bun")} mono>{info.bun}</Row>
-      <Row label={t("info.runtime.platform")} mono>{info.platform} / {info.arch}</Row>
+      <Row label={tr("info.runtime.bun")} mono>{info.bun}</Row>
+      <Row label={tr("info.runtime.platform")} mono>{info.platform} / {info.arch}</Row>
     </InfoCard>
   );
 }
 
 export function StorageCard({ info }: { info: DevInfo }) {
-  const t = useDevT();
+  const tr = useDevT();
   const f = useFormat();
   return (
-    <InfoCard icon={Database} title={t("info.storage.title")}>
-      <Row label={t("info.storage.dataDir")} mono>{info.dataDir}</Row>
-      <Row label={t("info.storage.db")} mono>{info.db.path}</Row>
-      <Row label={t("info.storage.dbSize")}>{info.db.sizeBytes === null ? <span className="text-muted">{t("info.storage.missing")}</span> : f.bytes(info.db.sizeBytes)}</Row>
+    <InfoCard icon={Database} title={tr("info.storage.title")}>
+      <Row label={tr("info.storage.dataDir")} mono>{info.dataDir}</Row>
+      <Row label={tr("info.storage.db")} mono>{info.db.path}</Row>
+      <Row label={tr("info.storage.dbSize")}>{info.db.sizeBytes === null ? <span className="text-muted">{tr("info.storage.missing")}</span> : f.bytes(info.db.sizeBytes)}</Row>
     </InfoCard>
   );
 }
@@ -97,15 +97,15 @@ export function StorageCard({ info }: { info: DevInfo }) {
 const STATE_VARIANT = { ready: "success", downloading: "accent", loading: "accent", idle: "neutral", missing: "neutral", error: "danger" } as const;
 
 export function EngineCard({ info, ready, readyFailed }: { info: DevInfo; ready: ReadyView | undefined; readyFailed: boolean }) {
-  const t = useDevT();
+  const tr = useDevT();
   const f = useFormat();
   const assets = ready?.assets ?? info.assets;
   const engine = ready?.engine ?? info.engine;
   const pct = assets.bytesTotal > 0 ? assets.bytesDone / assets.bytesTotal : 0;
   return (
-    <InfoCard icon={Boxes} title={t("info.engine.title")}>
-      <Row label={t("info.engine.assets")}>
-        <Badge variant={STATE_VARIANT[assets.state]}>{t(`info.engine.assetState.${assets.state}`)}</Badge>
+    <InfoCard icon={Boxes} title={tr("info.engine.title")}>
+      <Row label={tr("info.engine.assets")}>
+        <Badge variant={STATE_VARIANT[assets.state]}>{tr(`info.engine.assetState.${assets.state}`)}</Badge>
       </Row>
       {assets.state === "downloading" && (
         <div>
@@ -113,32 +113,32 @@ export function EngineCard({ info, ready, readyFailed }: { info: DevInfo; ready:
             <div className="h-full rounded-full bg-[image:var(--grad)] transition-[width] duration-500" style={{ width: `${pct * 100}%` }} />
           </div>
           <p className="mt-1.5 flex justify-between text-xs text-muted tabular-nums">
-            <span>{t("info.engine.progress", { done: f.bytes(assets.bytesDone), total: f.bytes(assets.bytesTotal) })}</span>
-            {assets.etaSec !== null && <span>{t("info.engine.eta", { eta: f.eta(assets.etaSec) })}</span>}
+            <span>{tr("info.engine.progress", { done: f.bytes(assets.bytesDone), total: f.bytes(assets.bytesTotal) })}</span>
+            {assets.etaSec !== null && <span>{tr("info.engine.eta", { eta: f.eta(assets.etaSec) })}</span>}
           </p>
         </div>
       )}
       {assets.error && <p className="text-xs text-danger">{assets.error}</p>}
-      <Row label={t("info.engine.engine")}>
-        <Badge variant={STATE_VARIANT[engine.state]}>{t(`info.engine.engineState.${engine.state}`)}</Badge>
+      <Row label={tr("info.engine.engine")}>
+        <Badge variant={STATE_VARIANT[engine.state]}>{tr(`info.engine.engineState.${engine.state}`)}</Badge>
       </Row>
-      <Row label={t("info.engine.workers")}>{t("info.engine.warm", { warm: engine.warm, count: engine.workers })}</Row>
-      <Row label={t("info.engine.queue")}>{t("info.engine.queueValue", { queued: engine.queued, active: engine.active })}</Row>
+      <Row label={tr("info.engine.workers")}>{tr("info.engine.warm", { warm: engine.warm, count: engine.workers })}</Row>
+      <Row label={tr("info.engine.queue")}>{tr("info.engine.queueValue", { queued: engine.queued, active: engine.active })}</Row>
       {engine.error && <p className="text-xs text-danger">{engine.error}</p>}
-      {readyFailed && <p className="text-xs text-danger">{t("info.engine.unreachable")}</p>}
+      {readyFailed && <p className="text-xs text-danger">{tr("info.engine.unreachable")}</p>}
     </InfoCard>
   );
 }
 
 /** One stacked bar showing how many settings come from each source, with a legend. */
 export function SourcesCard({ info }: { info: DevInfo }) {
-  const t = useDevT();
+  const tr = useDevT();
   const total = Object.values(info.configSources).reduce((a, b) => a + b, 0);
   const kinds = SOURCE_ORDER.filter((k) => (info.configSources[k] ?? 0) > 0);
   return (
-    <InfoCard icon={Layers} title={t("info.sources.title")}>
-      <p className="-mt-1 text-sm text-muted">{t("info.sources.hint", { count: total })}</p>
-      <div className="flex h-3 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={kinds.map((k) => `${t(`info.sources.kind.${k}`)} ${info.configSources[k]}`).join(", ")}>
+    <InfoCard icon={Layers} title={tr("info.sources.title")}>
+      <p className="-mt-1 text-sm text-muted">{tr("info.sources.hint", { count: total })}</p>
+      <div className="flex h-3 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={kinds.map((k) => `${tr(`info.sources.kind.${k}`)} ${info.configSources[k]}`).join(", ")}>
         {kinds.map((k) => (
           <div key={k} className={cn("h-full transition-[flex-grow] duration-500", SOURCE_COLORS[k])} style={{ flexGrow: info.configSources[k] }} />
         ))}
@@ -147,32 +147,32 @@ export function SourcesCard({ info }: { info: DevInfo }) {
         {kinds.map((k) => (
           <li key={k} className="inline-flex items-center gap-1.5">
             <span className={cn("size-2.5 rounded-full", SOURCE_COLORS[k])} aria-hidden="true" />
-            {t(`info.sources.kind.${k}`)}
+            {tr(`info.sources.kind.${k}`)}
             <span className="font-mono text-muted tabular-nums">{info.configSources[k]}</span>
           </li>
         ))}
       </ul>
-      <Link to="/dev/settings" className="text-sm font-medium text-accent-text underline-offset-4 hover:underline">{t("info.sources.manage")}</Link>
+      <Link to="/dev/settings" className="text-sm font-medium text-accent-text underline-offset-4 hover:underline">{tr("info.sources.manage")}</Link>
     </InfoCard>
   );
 }
 
 export function InstanceCard({ info }: { info: DevInfo }) {
-  const t = useDevT();
+  const tr = useDevT();
   const f = useFormat();
   const inst = info.instance;
   return (
-    <InfoCard icon={KeyRound} title={t("info.instance.title")}>
+    <InfoCard icon={KeyRound} title={tr("info.instance.title")}>
       {!inst ? (
-        <p className="text-sm text-muted">{t("info.instance.notClaimed")}</p>
+        <p className="text-sm text-muted">{tr("info.instance.notClaimed")}</p>
       ) : (
         <>
-          <Row label={t("info.instance.state")}>
-            <Badge variant={inst.state === "claimed" ? "success" : "neutral"}>{t(`info.instance.states.${inst.state}`, { defaultValue: inst.state })}</Badge>
+          <Row label={tr("info.instance.state")}>
+            <Badge variant={inst.state === "claimed" ? "success" : "neutral"}>{tr(`info.instance.states.${inst.state}`, { defaultValue: inst.state })}</Badge>
           </Row>
-          {inst.ownerUserId && <Row label={t("info.instance.owner")} mono>{inst.ownerUserId}</Row>}
-          {inst.claimMethod && <Row label={t("info.instance.method")}>{inst.claimMethod}</Row>}
-          {inst.claimedAt && <Row label={t("info.instance.claimedAt")}>{f.date(new Date(inst.claimedAt).getTime())}</Row>}
+          {inst.ownerUserId && <Row label={tr("info.instance.owner")} mono>{inst.ownerUserId}</Row>}
+          {inst.claimMethod && <Row label={tr("info.instance.method")}>{inst.claimMethod}</Row>}
+          {inst.claimedAt && <Row label={tr("info.instance.claimedAt")}>{f.date(new Date(inst.claimedAt).getTime())}</Row>}
         </>
       )}
     </InfoCard>

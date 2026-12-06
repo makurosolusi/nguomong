@@ -19,7 +19,7 @@ const SOURCE_VARIANT = { flag: "accent", env: "accent", envfile: "accent", autoe
 
 /** One configuration key: description, type-aware control, source/lock badges, dirty tracking and per-row save. */
 export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: Props) {
-  const t = useDevT();
+  const tr = useDevT();
   const id = useId();
   const kind = settingInputKind(item);
   const readOnly = !item.editable;
@@ -59,7 +59,7 @@ export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: P
     setError(null);
   };
 
-  const hint = item.type === "list" ? t("settings.listHint") : item.type === "map" ? t("settings.mapHint") : null;
+  const hint = item.type === "list" ? tr("settings.listHint") : item.type === "map" ? tr("settings.mapHint") : null;
   const common = { id, "aria-describedby": `${id}-desc`, "aria-invalid": error ? (true as const) : undefined };
   const onEnter = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && dirty && !saving) void save();
@@ -77,7 +77,7 @@ export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: P
     control = (
       <label className="flex w-fit items-center gap-3 text-sm">
         <Switch {...common} checked={draft === "true"} onCheckedChange={(v) => setDraft(String(v))} />
-        <span className="font-medium">{draft === "true" ? t("settings.on") : t("settings.off")}</span>
+        <span className="font-medium">{draft === "true" ? tr("settings.on") : tr("settings.off")}</span>
       </label>
     );
   } else if (kind === "enum") {
@@ -86,19 +86,19 @@ export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: P
   } else if (kind === "secret" && !editingSecret) {
     control = (
       <div className="flex items-center gap-3">
-        <span className="font-mono text-sm tracking-widest text-muted" aria-label={t("settings.secret")}>{item.value === "****" ? "••••••••" : ""}</span>
-        <span className="text-sm text-muted">{item.value === "****" ? t("settings.secretSet") : t("settings.secretUnset")}</span>
-        <Button variant="outline" size="sm" onClick={() => setEditingSecret(true)}>{t("settings.secretChange")}</Button>
+        <span className="font-mono text-sm tracking-widest text-muted" aria-label={tr("settings.secret")}>{item.value === "****" ? "••••••••" : ""}</span>
+        <span className="text-sm text-muted">{item.value === "****" ? tr("settings.secretSet") : tr("settings.secretUnset")}</span>
+        <Button variant="outline" size="sm" onClick={() => setEditingSecret(true)}>{tr("settings.secretChange")}</Button>
       </div>
     );
   } else if (kind === "secret") {
     control = (
       <div className="flex items-center gap-2">
-        <Input {...common} autoFocus type={reveal ? "text" : "password"} autoComplete="new-password" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onEnter} placeholder={t("settings.secretPlaceholder")} className="h-9 max-w-md font-mono" />
-        <Button variant="ghost" size="icon" className="size-9" aria-label={reveal ? t("settings.hide") : t("settings.reveal")} aria-pressed={reveal} onClick={() => setReveal((r) => !r)}>
+        <Input {...common} autoFocus type={reveal ? "text" : "password"} autoComplete="new-password" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onEnter} placeholder={tr("settings.secretPlaceholder")} className="h-9 max-w-md font-mono" />
+        <Button variant="ghost" size="icon" className="size-9" aria-label={reveal ? tr("settings.hide") : tr("settings.reveal")} aria-pressed={reveal} onClick={() => setReveal((r) => !r)}>
           {reveal ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </Button>
-        <Button variant="ghost" size="sm" onClick={discard}>{t("settings.secretCancel")}</Button>
+        <Button variant="ghost" size="sm" onClick={discard}>{tr("settings.secretCancel")}</Button>
       </div>
     );
   } else {
@@ -109,7 +109,7 @@ export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: P
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onEnter}
         inputMode={kind === "number" ? "numeric" : undefined}
-        placeholder={t("settings.valuePlaceholder")}
+        placeholder={tr("settings.valuePlaceholder")}
         spellCheck={false}
         className={cn("h-9 max-w-xl", kind === "number" ? "max-w-40 font-mono tabular-nums" : "font-mono text-[0.8rem]")}
       />
@@ -125,20 +125,20 @@ export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: P
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {item.lockedBy ? (
-            <Badge variant="accent"><Lock className="size-3" aria-hidden="true" />{t("settings.locked", { source: sourceLabel(item.lockedBy) })}</Badge>
+            <Badge variant="accent"><Lock className="size-3" aria-hidden="true" />{tr("settings.locked", { source: sourceLabel(item.lockedBy) })}</Badge>
           ) : item.scope === "boot" ? (
-            <Badge variant="neutral">{t("settings.boot")}</Badge>
+            <Badge variant="neutral">{tr("settings.boot")}</Badge>
           ) : (
-            <Badge variant={SOURCE_VARIANT[item.source.kind]}>{t(`settings.source.${item.source.kind}`)}</Badge>
+            <Badge variant={SOURCE_VARIANT[item.source.kind]}>{tr(`settings.source.${item.source.kind}`)}</Badge>
           )}
-          {item.restartRequired && !restartPending && <Badge variant="neutral" className="border-dashed">{t("settings.restart")}</Badge>}
-          {restartPending && <Badge variant="danger"><RotateCcw className="size-3" aria-hidden="true" />{t("settings.restartSaved")}</Badge>}
+          {item.restartRequired && !restartPending && <Badge variant="neutral" className="border-dashed">{tr("settings.restart")}</Badge>}
+          {restartPending && <Badge variant="danger"><RotateCcw className="size-3" aria-hidden="true" />{tr("settings.restartSaved")}</Badge>}
         </div>
       </div>
       <p id={`${id}-desc`} className="text-sm text-muted">
         {item.description}
-        {item.lockedBy && <> {t("settings.lockedHint")}</>}
-        {!item.lockedBy && item.scope === "boot" && <> {t("settings.bootHint")}</>}
+        {item.lockedBy && <> {tr("settings.lockedHint")}</>}
+        {!item.lockedBy && item.scope === "boot" && <> {tr("settings.bootHint")}</>}
         {hint && !readOnly && <span className="block text-xs">{hint}</span>}
       </p>
       {control}
@@ -149,20 +149,20 @@ export function SettingRow({ item, restartPending, onSave, onReset, onDirty }: P
             <>
               <Button variant="gradient" size="sm" loading={saving} onClick={() => void save()}>
                 <Save className="size-3.5" aria-hidden="true" />
-                {t("settings.save")}
+                {tr("settings.save")}
               </Button>
               <Button variant="ghost" size="sm" disabled={saving} onClick={discard}>
                 <Undo2 className="size-3.5" aria-hidden="true" />
-                {t("settings.discard")}
+                {tr("settings.discard")}
               </Button>
             </>
           )}
           {!dirty && item.source.kind === "db" && item.editable && (
             <>
-              <span className="inline-flex items-center gap-1 text-xs text-ok"><Check className="size-3.5" aria-hidden="true" />{t("settings.saved")}</span>
+              <span className="inline-flex items-center gap-1 text-xs text-ok"><Check className="size-3.5" aria-hidden="true" />{tr("settings.saved")}</span>
               <Button variant="ghost" size="sm" onClick={() => onReset(item)}>
                 <RotateCcw className="size-3.5" aria-hidden="true" />
-                {t("settings.reset")}
+                {tr("settings.reset")}
               </Button>
             </>
           )}

@@ -24,7 +24,7 @@ const users: DevUser[] = NAMES.map((name, i) => ({
   createdAt: new Date(Date.now() - (i + 1) * 86_400_000 * 3).toISOString(),
 }));
 
-const src = (kind: DevSetting["source"]["kind"], detail = kind): DevSetting["source"] => ({ kind, detail });
+const src = (kind: DevSetting["source"]["kind"], detail: string = kind): DevSetting["source"] => ({ kind, detail });
 const mk = (key: string, env: string, type: DevSetting["type"], value: string, description: string, over: Partial<DevSetting> = {}): DevSetting => ({
   key, env, type, value, description, secret: false, source: src("default"), lockedBy: null, restartRequired: false, editable: true, scope: "runtime", ...over,
 });
