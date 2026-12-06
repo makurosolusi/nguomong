@@ -167,8 +167,13 @@ body {
     @apply transition-[transform,background] duration-200 ease-out hover:bg-primary/90 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-stop {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-destructive/50 bg-destructive/10 px-5 py-2.5 text-sm font-semibold text-destructive;
-    @apply transition-[transform,background] duration-200 ease-out hover:bg-destructive/20 active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-destructive/50 px-5 py-2.5 text-sm font-semibold text-destructive;
+    @apply transition-[transform,background] duration-200 ease-out active:scale-[0.97];
+    /* Plain color-mix: `bg-destructive/10` next to `border-destructive/50` in one @apply loses its alpha in the bundled CSS (button rendered solid). */
+    background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+  }
+  .btn-stop:hover {
+    background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
   }
   .icon-btn {
     @apply inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground;

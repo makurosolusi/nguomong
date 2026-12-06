@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { Eraser, Pencil, Sparkles, Square } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Orb } from "../../../components/orb";
 import { Panel } from "../../../components/form-controls";
@@ -21,6 +21,8 @@ interface Props {
   onSample: (text: string, lang: string) => void;
   maxChars: number;
   generating: boolean;
+  /** Live status shown beside the Stop button while generating. */
+  status?: ReactNode;
   onGenerate: () => void;
   onStop: () => void;
   /** First run: no history and nothing generated yet. */
@@ -31,7 +33,7 @@ interface Props {
   error: string | null;
 }
 
-export function Composer({ text, onText, onSample, maxChars, generating, onGenerate, onStop, firstRun, transcript, onEdit, error }: Props) {
+export function Composer({ text, onText, onSample, maxChars, generating, status, onGenerate, onStop, firstRun, transcript, onEdit, error }: Props) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -107,6 +109,7 @@ export function Composer({ text, onText, onSample, maxChars, generating, onGener
           </button>
         ))}
         <span className="flex-1" />
+        {generating && status}
         {text && !generating && (
           <button type="button" className="icon-btn" onClick={() => (onText(""), area.current?.focus())} aria-label={t("composer.clear")} title={t("composer.clear")}>
             <Eraser className="size-4" aria-hidden="true" />
@@ -133,9 +136,10 @@ export function GenerateButton({
 }) {
   const { t } = useTranslation();
   return generating ? (
-    <button type="button" className={clsx("btn-stop", className)} onClick={onStop} title="Esc">
+    <button type="button" className={clsx("btn-stop", className)} onClick={onStop} title={t("composer.stopHint")}>
       <Square className="size-4" fill="currentColor" aria-hidden="true" />
       {t("composer.stop")}
+      <kbd className="kbd !border-destructive/40 !bg-transparent !text-destructive max-lg:hidden" aria-hidden="true">Esc</kbd>
     </button>
   ) : (
     <button type="button" className={clsx("btn-primary", className)} onClick={onGenerate} disabled={disabled} title="Ctrl/⌘ + Enter">

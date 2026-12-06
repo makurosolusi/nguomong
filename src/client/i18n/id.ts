@@ -45,6 +45,9 @@ export const id: Dictionary = {
     generate: "Buat suara",
     stop: "Berhenti",
     working: "Sedang membuat…",
+    waking: "Membangunkan mesin suara…",
+    sentence: "kalimat {{count}}",
+    stopHint: "Hentikan pembuatan (Esc)",
   },
   samples: {
     news: "Berita",
