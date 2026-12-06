@@ -3,3 +3,6 @@ import "./assets";
 import "./builtin";
 import "./tts";
 import "./db";
+import "./doctor";
+import "./completion";
+import "./docs";
