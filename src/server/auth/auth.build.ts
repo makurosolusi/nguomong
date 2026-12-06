@@ -4,7 +4,7 @@ import type { AppConfig } from "../config";
 import type { AppDb } from "../db";
 import * as schema from "../db/schema";
 import { authPlugins, USER_ADDITIONAL_FIELDS } from "./auth.plugins";
-import { claimHooks, requireVerifiedGoogleEmail } from "./auth.hooks";
+import { claimHooks, deleteUserOptions, requireVerifiedGoogleEmail } from "./auth.hooks";
 import type { ClaimPort } from "./claim-port";
 import type { Mailer } from "./mailer";
 
@@ -51,7 +51,7 @@ export function buildAuth(cfg: AuthBuildConfig, db: AppDb, deps: AuthBuildDeps) 
     },
     emailVerification: { sendOnSignUp: true, sendVerificationEmail: mail("verify-email", "Verify your email address") },
     socialProviders: google,
-    user: { additionalFields: USER_ADDITIONAL_FIELDS, validateUserInfo: requireVerifiedGoogleEmail },
+    user: { additionalFields: USER_ADDITIONAL_FIELDS, validateUserInfo: requireVerifiedGoogleEmail, deleteUser: deleteUserOptions(db) },
     plugins: authPlugins({ rateLimitWindowMs: keyRl.windowMs, rateLimitMax: keyRl.max }),
     rateLimit: { enabled: cfg.rateLimitEnabled, window: rl.window, max: rl.max, storage: "memory" },
     advanced: {

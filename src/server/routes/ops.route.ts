@@ -78,7 +78,7 @@ export function registerOps(app: AnyElysia, ctx: ApiContext): AnyElysia {
         defaults: { voice: VOICES[0], lang: config.defaultTtsLang, steps: config.ttsDefaultSteps, speed: 1, format: AUDIO_FORMATS[0] },
         limits: { maxInput: MAX_INPUT_CHARS, steps: [...STEPS_LIMITS], speed: [...SPEED_LIMITS] },
         aliases,
-        auth: { required: !loopbackOpen(request, ctx) },
+        auth: { required: !loopbackOpen(request, ctx), ...(ctx.authFlags?.() ?? { google: false, signupDisabled: false }) },
       });
     })
     .get("/api/assets/events", ({ request }) => assetsEvents(ctx, request.signal))

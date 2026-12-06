@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouteLoaderData } from "react-router";
 import type { Session } from "../../../shared/session.schema";
-import { Toaster } from "../../components/toaster";
 import { SHELL_ROUTE_ID } from "../../routes/shell-route";
 import "./app.strings";
 import { ActivityList } from "./components/activity-list";
@@ -39,7 +38,6 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 sm:p-6 lg:p-8">
-      <Toaster />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">

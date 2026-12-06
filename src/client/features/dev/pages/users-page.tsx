@@ -6,7 +6,6 @@ import { useRouteLoaderData } from "react-router";
 import { toast } from "sonner";
 import { ROLES, ROLE_LABELS, type Role } from "../../../../shared/roles";
 import type { Session } from "../../../../shared/session.schema";
-import { Toaster } from "../../../components/toaster";
 import { ConfirmDialog } from "../../../components/confirm-dialog";
 import { Avatar, AvatarFallback, Badge, Button, Input, Select, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, cn } from "../../../components/ui";
 import { SESSION_KEY } from "../../../routes/session";
@@ -99,7 +98,6 @@ export function DevUsersPage() {
         onConfirm={confirm}
       />
     </div>
-      <Toaster />
     </TooltipProvider>
   );
 }

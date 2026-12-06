@@ -5,7 +5,8 @@ import { useNavigate } from "react-router";
 import { Button, Textarea } from "../../../components/ui";
 import { Orb } from "../../../components/orb";
 import { MAX_INPUT_CHARS } from "../../playground/lib/settings";
-import { PLAYGROUND_TEXT_KEY, writeFlag, FLAG_PLAYGROUND } from "../lib/onboarding.logic";
+import { TEXT_KEY } from "../../playground/hooks/use-composer-state";
+import { writeFlag, FLAG_PLAYGROUND } from "../lib/onboarding.logic";
 
 const SAMPLES = ["greeting", "news", "story"] as const;
 
@@ -19,7 +20,7 @@ export function QuickComposer() {
 
   const send = () => {
     if (!trimmed) return;
-    localStorage.setItem(PLAYGROUND_TEXT_KEY, trimmed);
+    localStorage.setItem(TEXT_KEY, trimmed);
     writeFlag(localStorage, FLAG_PLAYGROUND);
     void navigate("/playground");
   };

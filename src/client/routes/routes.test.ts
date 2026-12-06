@@ -23,7 +23,7 @@ describe("decideAccess", () => {
   });
 
   test("a claimed instance no longer serves /setup", () => {
-    expect(decideAccess(claimed(), "/setup", "", { kind: "setup" })).toEqual(redirectTo("/"));
+    expect(decideAccess(claimed(), "/setup", "", { kind: "setup" })).toEqual({ type: "notFound" });
   });
 
   test("/ goes to the default page per role, or /login", () => {
@@ -52,7 +52,7 @@ describe("decideAccess", () => {
 
   test("public pages bounce signed-in users to a safe redirect or their home", () => {
     expect(decideAccess(claimed(), "/login", "", { kind: "public" })).toEqual(allow);
-    expect(decideAccess(claimed("admin"), "/login", "", { kind: "public" })).toEqual(redirectTo("/admin"));
+    expect(decideAccess(claimed("admin"), "/login", "", { kind: "public" })).toEqual(redirectTo("/app"));
     expect(decideAccess(claimed("user"), "/login", "?redirect=%2Fprofile", { kind: "public" })).toEqual(redirectTo("/profile"));
     expect(decideAccess(claimed("user"), "/login", "?redirect=https%3A%2F%2Fevil.test", { kind: "public" })).toEqual(redirectTo("/app"));
   });

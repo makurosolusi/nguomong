@@ -30,16 +30,6 @@ registerStrings("dev", {
       smtp: { title: "Email is not configured", body: "Verification and reset emails are only written to the server log until SMTP is set up.", action: "Configure SMTP" },
       smtpOk: "Email delivery is configured.",
     },
-    welcome: {
-      title: "Welcome, Developer", subtitle: "Your instance is claimed. A few steps make it ready for people.", dismiss: "Dismiss checklist", progress: "{{done}} of {{total}} done",
-      items: {
-        claimed: { title: "Claim the instance", body: "You are the owner of this server." },
-        engine: { title: "Voice engine is ready", body: "Model files are downloaded and the engine answers requests." },
-        smtp: { title: "Set up email", body: "So people can verify addresses and reset passwords.", action: "Open settings" },
-        review: { title: "Review the settings", body: "Skim /dev/settings once and lock down what you need.", action: "Open settings" },
-        docs: { title: "Try the API", body: "Browse the API reference and send a first request.", action: "Open API docs" },
-      },
-    },
     users: {
       title: "Roles and users", subtitle: "Change who can do what, or step into an account to see what it sees.",
       search: "Search by name or email", empty: "No users yet", noMatch: "No user matches “{{q}}”", count: "{{count}} users",
@@ -111,16 +101,6 @@ registerStrings("dev", {
       },
       smtp: { title: "Email belum diatur", body: "Email verifikasi dan reset hanya ditulis ke log server sampai SMTP diatur.", action: "Atur SMTP" },
       smtpOk: "Pengiriman email sudah diatur.",
-    },
-    welcome: {
-      title: "Selamat datang, Developer", subtitle: "Instansmu sudah diklaim. Beberapa langkah lagi agar siap dipakai orang.", dismiss: "Tutup daftar", progress: "{{done}} dari {{total}} selesai",
-      items: {
-        claimed: { title: "Klaim instans", body: "Kamu pemilik server ini." },
-        engine: { title: "Mesin suara siap", body: "Berkas model sudah terunduh dan mesin menjawab permintaan." },
-        smtp: { title: "Atur email", body: "Supaya orang bisa verifikasi alamat dan reset kata sandi.", action: "Buka pengaturan" },
-        review: { title: "Tinjau pengaturan", body: "Lihat /dev/settings sekali dan kunci yang perlu dikunci.", action: "Buka pengaturan" },
-        docs: { title: "Coba API", body: "Buka referensi API dan kirim permintaan pertama.", action: "Buka dokumentasi API" },
-      },
     },
     users: {
       title: "Peran dan pengguna", subtitle: "Atur siapa boleh apa, atau masuk ke akun untuk melihat apa yang dilihatnya.",

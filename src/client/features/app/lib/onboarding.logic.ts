@@ -19,8 +19,6 @@ export function pendingSteps(f: OnboardingFacts): OnboardingStep[] {
 /** localStorage keys: a click is the only signal for "tried the playground" before any usage exists, and for "read the docs". */
 export const FLAG_PLAYGROUND = "nguomong.app.playground-visited";
 export const FLAG_DOCS = "nguomong.app.docs-opened";
-/** The playground restores its text from this key on mount (see playground `use-composer-state`). */
-export const PLAYGROUND_TEXT_KEY = "nguomong.text";
 
 export const readFlag = (storage: Pick<Storage, "getItem">, key: string): boolean => storage.getItem(key) === "1";
 export const writeFlag = (storage: Pick<Storage, "setItem">, key: string): void => storage.setItem(key, "1");

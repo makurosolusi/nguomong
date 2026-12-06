@@ -15,7 +15,7 @@ const FALLBACK_META: Meta = {
   defaults: { voice, lang, steps, speed, format },
   limits: { maxInput: MAX_INPUT_CHARS, steps: [STEPS_RANGE.min, STEPS_RANGE.max], speed: [SPEED_RANGE.min, SPEED_RANGE.max] },
   aliases: {},
-  auth: { required: false },
+  auth: { required: false, google: false, signupDisabled: false },
 };
 
 /** GET /api/meta once; falls back to safe defaults when the endpoint is unreachable. */

@@ -7,6 +7,8 @@ import { LOGIN_PATH } from "./access";
 import { postAndRefresh } from "./session";
 
 export const SHELL_ROUTE_ID = "shell";
+/** The impersonator is always a developer who started from the user list. */
+const AFTER_STOP_IMPERSONATING_PATH = "/dev/users";
 
 /** Mounts AppShell with a SessionProvider built from the shell route's guarded loader data. */
 export function ShellRoute() {
@@ -23,7 +25,7 @@ export function ShellRoute() {
       },
       stopImpersonating: async () => {
         await postAndRefresh("/api/session/stop-impersonating");
-        await navigate("/", { replace: true });
+        await navigate(AFTER_STOP_IMPERSONATING_PATH, { replace: true });
       },
     };
   }, [session, navigate]);

@@ -3,7 +3,6 @@ import { RotateCcw, Search, SearchX, Settings, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { Toaster } from "../../../components/toaster";
 import { ConfirmDialog } from "../../../components/confirm-dialog";
 import { Button, Input, cn } from "../../../components/ui";
 import { EmptyState, ErrorState, ListSkeleton, Notice, PageHeader } from "../components/page-chrome";
@@ -120,7 +119,6 @@ export function DevSettingsPage() {
         confirmLabel={tr("settings.resetConfirm")}
         onConfirm={reset}
       />
-      <Toaster />
     </div>
   );
 }

@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Orb } from "../../components/orb";
-import { Toaster } from "../../components/toaster";
 import { Button, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui";
 import "./app.strings";
 import { CreateKeyDialog } from "./components/create-key-dialog";
@@ -51,7 +50,6 @@ export function KeysPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-6 lg:p-8">
-      <Toaster />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">{t("keys.title")}</h1>

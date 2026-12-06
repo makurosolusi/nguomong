@@ -161,7 +161,7 @@ export function createMockApp({ auth = false, busy = false, warm = false, now = 
       defaults: { voice: "F1", lang: "id", steps: 8, speed: 1, format: "wav" },
       limits: { maxInput: MAX_INPUT_CHARS, steps: [...STEPS_LIMITS], speed: [...SPEED_LIMITS] },
       aliases: { alloy: "F1", nova: "F2", onyx: "M1" },
-      auth: { required: auth },
+      auth: { required: auth, google: false, signupDisabled: false },
     }))
     .get("/api/ready", () => json({ ready: ready(), assets: assets(), engine: engine() }, ready() ? 200 : 503))
     .get("/api/assets/events", () => assetEvents())
