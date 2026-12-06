@@ -27,11 +27,20 @@ export interface EntryStore {
 }
 
 export const HISTORY_LIMIT = 20;
+/** Total PCM bytes kept across entries; raw 24 kHz s16 audio is ~2.9 MB/min, so 20 long takes would exceed browser quotas. */
+export const HISTORY_BYTE_BUDGET = 100 * 1024 * 1024;
+
+/** True when a storage failure is the browser's quota error (IndexedDB wraps it as `cause`). */
+export function isQuotaError(err: unknown): boolean {
+  const named = (e: unknown) => (e as { name?: string } | null)?.name === "QuotaExceededError";
+  return named(err) || named((err as { cause?: unknown } | null)?.cause);
+}
 
 export class History {
   constructor(
     private readonly store: EntryStore,
     private readonly limit = HISTORY_LIMIT,
+    private readonly byteBudget = HISTORY_BYTE_BUDGET,
   ) {}
 
   /** Newest first. */
@@ -39,13 +48,20 @@ export class History {
     return (await this.store.all()).sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  /** Saves an entry and drops the oldest ones beyond the limit; returns the new list. */
+  /** Saves an entry and drops the oldest ones beyond the count limit or byte budget (the newest is always kept); returns the new list. */
   async add(entry: HistoryEntry): Promise<HistoryEntry[]> {
     await this.store.put(entry);
     const all = await this.list();
-    const stale = all.slice(this.limit);
-    await Promise.all(stale.map((e) => this.store.remove(e.id)));
-    return all.slice(0, this.limit);
+    let bytes = 0;
+    let n = 0;
+    while (n < all.length && n < this.limit && (n === 0 || bytes + all[n]!.pcm.size <= this.byteBudget)) bytes += all[n++]!.pcm.size;
+    const keep = all.slice(0, n);
+    await Promise.all(all.slice(n).map((e) => this.store.remove(e.id)));
+    return keep;
+  }
+
+  async clear(): Promise<void> {
+    await Promise.all((await this.store.all()).map((e) => this.store.remove(e.id)));
   }
 
   async remove(id: string): Promise<HistoryEntry[]> {

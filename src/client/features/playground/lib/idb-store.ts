@@ -6,7 +6,7 @@ const STORE = "history";
 function request<T>(req: IDBRequest<T>, op: string): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(new Error(`IndexedDB ${op} failed: ${req.error?.message ?? "unknown"}`));
+    req.onerror = () => reject(new Error(`IndexedDB ${op} failed: ${req.error?.message ?? "unknown"}`, { cause: req.error }));
   });
 }
 

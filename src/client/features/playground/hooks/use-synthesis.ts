@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import i18n from "../../../i18n";
 import { ApiError } from "../lib/api";
 import type { ChunkInfo } from "../lib/highlight";
@@ -8,7 +9,7 @@ import { S16Decoder } from "../lib/pcm";
 import { runSpeech } from "../lib/run-speech";
 import type { Settings } from "../lib/settings";
 
-export type Phase = "idle" | "connecting" | "streaming" | "done" | "stopped" | "retrying" | "error";
+export type Phase = "idle" | "connecting" | "streaming" | "done" | "stopped" | "retrying" | "interrupted" | "error";
 
 export interface Take {
   player: PcmPlayer;
@@ -46,6 +47,7 @@ export function useSynthesis(hooks: SynthesisHooks) {
   const [retryIn, setRetryIn] = useState(0);
   const ctl = useRef<AbortController | null>(null);
   const takeRef = useRef<Take | null>(null);
+  const retryRef = useRef<(text: string, settings: Settings) => Promise<void>>(async () => {});
   const cb = useRef(hooks);
   cb.current = hooks;
 
@@ -84,6 +86,15 @@ export function useSynthesis(hooks: SynthesisHooks) {
               onFirstAudio: () => setPhase("streaming"),
             });
             patch({ pcm: result.pcm, chunks: result.chunks, metrics: result.metrics, sampleRate: result.sampleRate });
+            if (!result.complete) {
+              // A truncated take is not saved to history: it would look finished but cut off. The audio already
+              // played stays in the player; the user can retry from the toast.
+              setPhase("interrupted");
+              toast.error(i18n.t("errors.interrupted"), {
+                action: { label: i18n.t("errors.retry"), onClick: () => void retryRef.current(text, settings) },
+              });
+              return;
+            }
             setPhase("done");
             const entry: HistoryEntry = {
               id: crypto.randomUUID(),
@@ -136,6 +147,8 @@ export function useSynthesis(hooks: SynthesisHooks) {
     },
     [patch, swapTake],
   );
+
+  retryRef.current = generate;
 
   const stop = useCallback(() => ctl.current?.abort(), []);
 

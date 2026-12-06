@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { History, type EntryStore, type HistoryEntry } from "./history-store";
+import { History, isQuotaError, type EntryStore, type HistoryEntry } from "./history-store";
 import { DEFAULT_SETTINGS } from "./settings";
 
 function memoryStore(): EntryStore {
@@ -11,7 +11,7 @@ function memoryStore(): EntryStore {
   };
 }
 
-const entry = (n: number): HistoryEntry => ({
+const entry = (n: number, size = 4): HistoryEntry => ({
   id: `e${n}`,
   createdAt: n,
   text: `take ${n}`,
@@ -19,7 +19,7 @@ const entry = (n: number): HistoryEntry => ({
   metrics: { queueWaitMs: null, ttfaMs: 100, totalMs: 500, audioSec: 2 },
   chunks: [],
   sampleRate: 24000,
-  pcm: new Blob([new Uint8Array(4)]),
+  pcm: new Blob([new Uint8Array(size)]),
 });
 
 describe("History", () => {
@@ -43,5 +43,30 @@ describe("History", () => {
     await h.add(entry(1));
     await h.add(entry(2));
     expect((await h.remove("e1")).map((e) => e.id)).toEqual(["e2"]);
+  });
+
+  test("evicts oldest entries beyond the byte budget but always keeps the newest", async () => {
+    const store = memoryStore();
+    const h = new History(store, 20, 100);
+    for (let i = 1; i <= 3; i++) await h.add(entry(i, 40));
+    expect((await store.all()).map((e) => e.id).sort()).toEqual(["e2", "e3"]);
+    await h.add(entry(4, 500)); // alone over budget: still kept, everything older goes
+    expect((await store.all()).map((e) => e.id)).toEqual(["e4"]);
+  });
+
+  test("propagates a quota error from the store so the UI can react", async () => {
+    const quota = new DOMException("full", "QuotaExceededError");
+    const h = new History({ ...memoryStore(), put: async () => Promise.reject(new Error("IndexedDB put failed", { cause: quota })) });
+    const err = await h.add(entry(1)).catch((e: unknown) => e);
+    expect(isQuotaError(err)).toBe(true);
+    expect(isQuotaError(new Error("other"))).toBe(false);
+  });
+
+  test("clear empties the store", async () => {
+    const store = memoryStore();
+    const h = new History(store);
+    await h.add(entry(1));
+    await h.clear();
+    expect(await store.all()).toEqual([]);
   });
 });
