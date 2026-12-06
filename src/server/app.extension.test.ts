@@ -4,7 +4,7 @@ import { createLogger } from "./logger";
 import { ServiceState } from "./tts/service/state";
 
 function build(extra: Partial<AppDeps> = {}, baseUrl?: string) {
-  const config = { ttsApiKeys: [], trustProxy: false, defaultTtsLang: "id", ttsDefaultSteps: 8, ttsVoiceAliases: {}, baseUrl };
+  const config = { ttsApiKeys: [], nodeEnv: "development" as const, trustProxy: false, defaultTtsLang: "id", ttsDefaultSteps: 8, ttsVoiceAliases: {}, baseUrl };
   const logger = createLogger({ level: "silent", format: "json", write: () => {} });
   const app = createApp({ config, state: new ServiceState(), logger, socketIp: () => "127.0.0.1", ...extra });
   return (path: string, init?: RequestInit) => app.handle(new Request(`http://localhost${path}`, init));
