@@ -7,8 +7,7 @@
 // a boundary inside a sentence (long sentence cut at a comma or length) is interpolated and snapped to the nearest
 // whitespace. Spans are contiguous: chunk 0 starts at 0, each chunk starts where the previous ended, the last ends
 // at input.length, so the spans cover the whole input in order without overlap.
-import { cleanText, normalize, type Chunk, type NormalizeLevel } from "../text";
-import { splitSentences } from "../text/chunk.ts";
+import { cleanText, normalize, splitSentences, type Chunk, type NormalizeLevel } from "../text";
 
 export interface Span {
   start: number;

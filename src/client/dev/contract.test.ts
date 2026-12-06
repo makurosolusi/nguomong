@@ -51,7 +51,8 @@ for (const [name, make] of targets) {
     });
 
     test("SSE speech: headers, then chunk events before their audio, then done", async () => {
-      const res = await post(make(), { ...speechPayload("Halo dunia. Apa kabar hari ini?", DEFAULT_SETTINGS, "sse"), voice: "F1" });
+      const input = "Halo dunia. Apa kabar hari ini?";
+      const res = await post(make(), { ...speechPayload(input, DEFAULT_SETTINGS, "sse"), voice: "F1" });
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("text/event-stream");
       expect(Number(res.headers.get("x-queue-ms"))).toBeGreaterThanOrEqual(0);
@@ -66,6 +67,10 @@ for (const [name, make] of targets) {
       const chunks = events.flatMap((e) => (e.type === "nguomong.chunk" ? [e] : []));
       expect(chunks.map((c) => c.index)).toEqual(chunks.map((_, i) => i));
       expect(chunks[0]?.start_ms).toBe(0);
+      // offsets are contiguous over the original input
+      expect(chunks[0]?.char_start).toBe(0);
+      expect(chunks.at(-1)?.char_end).toBe(input.length);
+      chunks.forEach((c, i) => i > 0 && expect(c.char_start).toBe(chunks[i - 1]?.char_end));
     });
 
     test("invalid input answers {error:{message,type,param,code}}", async () => {

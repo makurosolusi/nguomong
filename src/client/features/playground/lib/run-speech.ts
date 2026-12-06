@@ -61,7 +61,7 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
           parts.push(bytes);
           player.push(decoder.push(bytes));
         } else if (data.type === "nguomong.chunk") {
-          chunks.push({ text: data.text, startSec: data.start_ms / 1000 });
+          chunks.push({ text: data.text, startSec: data.start_ms / 1000, charStart: data.char_start, charEnd: data.char_end });
           input.onChunk([...chunks]);
         } else break; // speech.audio.done
       }

@@ -2,7 +2,7 @@ import { chunkForLatency, type Chunk } from "./chunk.ts";
 import { cleanText } from "./clean.ts";
 import { normalize, type NormalizeLevel } from "./normalize.ts";
 
-export { chunkForLatency, type Chunk } from "./chunk.ts";
+export { chunkForLatency, splitSentences, type Chunk } from "./chunk.ts";
 export { cleanText } from "./clean.ts";
 export { normalize, type NormalizeLevel } from "./normalize.ts";
 
