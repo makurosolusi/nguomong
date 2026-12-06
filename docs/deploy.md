@@ -14,6 +14,14 @@ Set `BASE_URL` first: claim links and the Google redirect URI use it. Other ways
 - No browser: set `SETUP_ADMIN_EMAIL` and `SETUP_ADMIN_PASSWORD` (optionally `SETUP_ADMIN_NAME`, `SETUP_APP_NAME`) and the first start creates the account. Or run `nguomong claim --email you@example.com` on the server.
 - `SETUP_TOKEN=<value>` presets the token for scripted deploys.
 
+### Without shell access
+
+Some hosts give you only a log viewer, and some viewers mask tokens (the banner shows `***`), so you cannot read the token or run `nguomong setup-token`. Pick one and restart:
+
+- Headless claim: set `SETUP_ADMIN_EMAIL` and `SETUP_ADMIN_PASSWORD` (optional `SETUP_ADMIN_NAME`, `SETUP_APP_NAME`). The first start creates the account. Remove the password from the environment afterwards.
+- Your own token: set `SETUP_TOKEN` to a long random value, then open `<BASE_URL>/setup?token=<value>`.
+- Google: set `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `BASE_URL`, with the redirect URI `<BASE_URL>/api/auth/callback/google`. The first sign-in with that address claims it.
+
 After the claim, the `/setup` routes answer 404. If you lose every Developer password, run `nguomong user reset-password <email>` on the server.
 
 ## Binary
