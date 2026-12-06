@@ -1,11 +1,13 @@
 import { copyFileSync, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { acquireLock } from "./lock.ts";
 import { DEFAULT_BACKOFF_MS, downloadAsset } from "./downloader.ts";
 import { sha256File, Verifier } from "./verifier.ts";
 import type { AssetFile, AssetManifest, AssetProgress, AssetState, AssetStatus } from "./types.ts";
 
 const DEFAULT_CONCURRENCY = 3;
 const VERIFIED_FILE = ".verified.json";
+const LOCK_FILE = ".pull.lock";
 
 export interface AssetManagerOptions {
   dir: string;
@@ -24,6 +26,7 @@ export interface AssetManagerOptions {
 export class AssetManager {
   private readonly verifier: Verifier;
   private readonly active = new Map<string, number>();
+  private inflight?: Promise<AssetStatus>;
 
   constructor(private readonly opts: AssetManagerOptions) {
     mkdirSync(opts.dir, { recursive: true });
@@ -44,8 +47,26 @@ export class AssetManager {
     return this.status(true);
   }
 
-  /** Downloads every missing or corrupt file (resuming `.part` files) and returns the final status. */
-  async pull(onProgress?: (p: AssetProgress) => void, signal?: AbortSignal): Promise<AssetStatus> {
+  /**
+   * Downloads every missing or corrupt file (resuming `.part` files) and returns the final status.
+   * A second call while one runs awaits the first (its own callback and signal are not used); another process holding the
+   * assets-dir lock makes this throw instead of writing the same `.part` files.
+   */
+  pull(onProgress?: (p: AssetProgress) => void, signal?: AbortSignal): Promise<AssetStatus> {
+    this.inflight ??= (async () => {
+      const release = acquireLock(join(this.opts.dir, LOCK_FILE));
+      try {
+        return await this.runPull(onProgress, signal);
+      } finally {
+        release();
+      }
+    })().finally(() => {
+      this.inflight = undefined;
+    });
+    return this.inflight;
+  }
+
+  private async runPull(onProgress?: (p: AssetProgress) => void, signal?: AbortSignal): Promise<AssetStatus> {
     const todo = new Set((await this.check()).files.filter((f) => f.state !== "ready").map((f) => f.path));
     const queue = this.opts.manifest.files.filter((f) => todo.has(f.path));
     const ctl = new AbortController();

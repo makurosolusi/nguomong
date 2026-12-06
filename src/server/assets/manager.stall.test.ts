@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AssetManager } from "./index.ts";
@@ -64,5 +64,34 @@ describe("downloader stall handling", () => {
     const { pull } = run("always", [1]);
     await expect(pull()).rejects.toThrow(/stalled: no response for 100 ms/);
     expect(requests).toBe(2);
+  });
+});
+
+describe("concurrent pulls", () => {
+  const fresh = () => {
+    stallMode = "body";
+    requests = 1; // preset past the stalling first request: everything is served normally
+    ranges.length = 0;
+    const dir = mkdtempSync(join(tmpdir(), "assets-stall-"));
+    dirs.push(dir);
+    return { dir, mgr: new AssetManager({ dir, manifest, baseUrls: [`http://localhost:${server.port}`], backoffMs: [1] }) };
+  };
+
+  test("a second pull in the same process awaits the in-flight one (one download)", async () => {
+    const { dir, mgr } = fresh();
+    const [a, b] = await Promise.all([mgr.pull(), mgr.pull()]);
+    expect(a).toEqual(b);
+    expect(a.ready).toBe(true);
+    expect(requests).toBe(2); // one GET on top of the preset
+    expect(existsSync(join(dir, ".pull.lock"))).toBe(false);
+  });
+
+  test("another live process holding the lock refuses; a dead one is taken over", async () => {
+    const { dir, mgr } = fresh();
+    writeFileSync(join(dir, ".pull.lock"), String(process.pid)); // a live holder
+    await expect(mgr.pull()).rejects.toThrow(/another process/);
+    writeFileSync(join(dir, ".pull.lock"), "2147483646"); // no such pid
+    expect((await mgr.pull()).ready).toBe(true);
+    expect(existsSync(join(dir, ".pull.lock"))).toBe(false);
   });
 });
