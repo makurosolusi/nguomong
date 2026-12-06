@@ -1,0 +1,83 @@
+import type { AnyElysia } from "elysia";
+import type { AppPlugin } from "../app";
+import type { AppConfig, ConfigRuntime } from "../config";
+import type { AppDb } from "../db";
+import type { Logger } from "../logger";
+import { ipOf } from "../routes/context";
+import { buildAuth, CLIENT_IP_HEADER, type Auth, type AuthBuildConfig, type AuthBuildDeps } from "./auth.build";
+import { noClaimPort, type ClaimPort } from "./claim-port";
+import { createMailer, type Mailer, type SmtpConfig } from "./mailer";
+
+export const AUTH_BASE_PATH = "/api/auth";
+const ADMIN_PREFIX = `${AUTH_BASE_PATH}/admin/`;
+/** Config keys whose change needs a new better-auth instance (providers, origins, signup policy, mail transport, rate limit toggle). */
+export const AUTH_CONFIG_KEYS: ReadonlySet<keyof AppConfig> = new Set([
+  "googleClientId", "googleClientSecret", "baseUrl", "trustedOrigins", "disableSignup", "rateLimitEnabled",
+  "smtpHost", "smtpPort", "smtpUser", "smtpPass", "smtpFrom",
+]);
+/** Client-supplied address headers; better-auth would trust them, so none may reach it. */
+const SPOOFABLE_HEADERS = ["x-forwarded-for", "x-real-ip", "cf-connecting-ip", "forwarded", CLIENT_IP_HEADER] as const;
+
+export type AuthHolderConfig = AuthBuildConfig & SmtpConfig;
+
+export interface AuthHolderDeps extends Pick<AuthBuildDeps, "secret" | "rateLimit" | "apiKeyRateLimit"> {
+  db: AppDb;
+  logger: Logger;
+  claim?: ClaimPort;
+}
+
+/** Owns the live better-auth instance and swaps it when auth-relevant config changes; in-flight requests finish on the old one. */
+export class AuthHolder {
+  private auth: Auth;
+  private mail: Mailer;
+  private readonly claim: ClaimPort;
+
+  constructor(cfg: AuthHolderConfig, private readonly deps: AuthHolderDeps) {
+    this.claim = deps.claim ?? noClaimPort;
+    ({ auth: this.auth, mailer: this.mail } = this.build(cfg));
+  }
+
+  get current(): Auth {
+    return this.auth;
+  }
+
+  /** False when SMTP is not configured (mails are logged); the /dev notice reads this. */
+  get smtpConfigured(): boolean {
+    return this.mail.smtpConfigured;
+  }
+
+  rebuild(cfg: AuthHolderConfig): void {
+    ({ auth: this.auth, mailer: this.mail } = this.build(cfg));
+    this.deps.logger.info("auth rebuilt after config change", { google: !!(cfg.googleClientId && cfg.googleClientSecret), smtp: this.mail.smtpConfigured });
+  }
+
+  /** Rebuild from the runtime's fresh config whenever an auth-relevant key changes. Returns the unsubscribe function. */
+  watch(runtime: ConfigRuntime): () => void {
+    return runtime.onChange((change) => {
+      if (change.changed.some((k) => AUTH_CONFIG_KEYS.has(k))) this.rebuild(runtime.config);
+    });
+  }
+
+  /** Auth entry point. `ip` is our own client address (see `clientIp`), the only one better-auth gets to see. */
+  async handler(req: Request, ip: string | undefined): Promise<Response> {
+    if (new URL(req.url).pathname.startsWith(ADMIN_PREFIX)) return new Response("Not found", { status: 404 });
+    const blocked = await this.claim.allowAuthRequest(req);
+    if (blocked) return blocked;
+    const headers = new Headers(req.headers);
+    for (const h of SPOOFABLE_HEADERS) headers.delete(h);
+    headers.set(CLIENT_IP_HEADER, ip ?? "unknown");
+    const safe = new Request(req, { headers });
+    const auth = this.auth;
+    return this.claim.runInClaimContext(safe, () => auth.handler(safe));
+  }
+
+  private build(cfg: AuthHolderConfig): { auth: Auth; mailer: Mailer } {
+    const mailer = createMailer(cfg, this.deps.logger);
+    return { auth: buildAuth(cfg, this.deps.db, { ...this.deps, claim: this.claim, mailer }), mailer };
+  }
+}
+
+/** Mounts `/api/auth/*` on the app. */
+export const authPlugin = (holder: AuthHolder): AppPlugin => (app: AnyElysia, ctx) => {
+  app.all(`${AUTH_BASE_PATH}/*`, ({ request }) => holder.handler(request, ipOf(request, ctx)), { parse: "none" });
+};
