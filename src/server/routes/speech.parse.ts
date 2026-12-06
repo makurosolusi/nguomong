@@ -4,7 +4,12 @@ import { LANGS, VOICES, type VoiceId } from "../tts/engine";
 import type { SpeakRequest } from "../tts/service";
 import type { ApiConfig } from "./context";
 
+/** Largest accepted JSON body: 4096 chars of UTF-8 input plus the small option fields fit well inside. */
 export const MAX_BODY_BYTES = 64 * 1024;
+/** Hard cap Bun enforces on every request before any handler runs; above MAX_BODY_BYTES so speech gets the JSON 413 first. */
+export const MAX_REQUEST_BODY_BYTES = MAX_BODY_BYTES * 4;
+
+const tooLarge = () => new ApiError(413, "invalid_request_error", "request_too_large", `Request body must be at most ${MAX_BODY_BYTES} bytes.`);
 
 export interface ParsedSpeech {
   request: SpeakRequest;
@@ -19,12 +24,25 @@ export function resolveVoice(name: string, aliases: Record<string, string>): Voi
   return VOICES.find((v) => v === mapped) ?? null;
 }
 
-/** Reads and validates the JSON body. Every failure is an ApiError 400 naming the offending field. */
+/** Reads the JSON body, counting bytes as they arrive so a chunked body (no Content-Length) cannot exceed the cap. */
 export async function readSpeechBody(req: Request): Promise<unknown> {
-  const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > MAX_BODY_BYTES) throw new ApiError(413, "invalid_request_error", "request_too_large", `Request body must be at most ${MAX_BODY_BYTES} bytes.`);
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw tooLarge();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  const reader = req.body?.getReader();
   try {
-    return await req.json();
+    for (let r = await reader?.read(); r && !r.done; r = await reader?.read()) {
+      total += r.value.length;
+      if (total > MAX_BODY_BYTES) throw tooLarge();
+      parts.push(r.value);
+    }
+  } catch (err) {
+    void reader?.cancel().catch(() => undefined);
+    if (err instanceof ApiError) throw err;
+    throw ApiError.invalid("Request body could not be read.", null);
+  }
+  try {
+    return JSON.parse(Buffer.concat(parts).toString("utf8"));
   } catch {
     throw ApiError.invalid("Request body must be valid JSON.", null);
   }

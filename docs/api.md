@@ -174,7 +174,7 @@ Every error uses the OpenAI shape. `param` is the offending field or `null`.
 | 400 | `unsupported_format` | `invalid_request_error` | `response_format` is not `wav`, `pcm`, `opus` or `mp3`. |
 | 401 | `invalid_api_key` | `invalid_request_error` | Missing or wrong key, or a non-loopback caller when no key is configured. |
 | 404 | `not_found` | `invalid_request_error` | Unknown route. |
-| 413 | `request_too_large` | `invalid_request_error` | `Content-Length` over 64 KiB. |
+| 413 | `request_too_large` | `invalid_request_error` | Body over 64 KiB, by `Content-Length` or counted while streaming (chunked). Bun also hard-cuts bodies over 256 KiB. |
 | 429 | `rate_limit_exceeded` | `rate_limit_error` | Rate limit hit. `Retry-After` is set. |
 | 429 | `server_busy` | `server_error` | The synthesis queue is full (`TTS_QUEUE_MAX`). `Retry-After: 2`. |
 | 500 | `internal_error` | `server_error` | Unexpected failure. |

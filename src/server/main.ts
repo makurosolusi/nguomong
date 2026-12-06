@@ -7,6 +7,7 @@ import "./cli/commands/tts";
 import type { AppConfig } from "./config";
 import { authWarnings } from "./http/auth";
 import { RateLimiter } from "./http/rate-limit";
+import { MAX_REQUEST_BODY_BYTES } from "./routes/speech.parse";
 import { createLogger, type Logger } from "./logger";
 import {
   createAssetManager, createEngine, startBackground,
@@ -41,7 +42,7 @@ export async function startServer(config: AppConfig, deps: ServerDeps = {}): Pro
   const assets = deps.assets ?? createAssetManager(config);
   const state = new ServiceState();
   const app = createApp({ config, state, logger, limiter: deps.limiter });
-  app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec });
+  app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec, maxRequestBodySize: MAX_REQUEST_BODY_BYTES });
   const bun = app.server ?? undefined;
   const url = `http://${displayHost(config.host)}:${bun?.port ?? config.port}`;
 

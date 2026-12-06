@@ -53,6 +53,22 @@ describe("POST /v1/audio/speech validation", () => {
     expect(res.status).toBe(413);
   });
 
+  test("chunked body without Content-Length over the cap -> 413 request_too_large", async () => {
+    const { call } = createTestApp();
+    const piece = new TextEncoder().encode(`{"x":"${"a".repeat(1000)}"}`.slice(0, 1000));
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (sent >= 100) return c.close();
+        sent++;
+        c.enqueue(piece);
+      },
+    });
+    const res = await call("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body, duplex: "half" } as RequestInit);
+    expect(res.status).toBe(413);
+    expect((await errorOf(res)).code).toBe("request_too_large");
+  });
+
   test("valid request: model alias sets steps, voice alias resolves, audio headers present", async () => {
     const { speech, engine } = createTestApp();
     const res = await speech({ ...VALID, model: "tts-1-hd", voice: "echo" });
