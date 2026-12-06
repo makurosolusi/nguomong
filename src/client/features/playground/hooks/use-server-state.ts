@@ -1,20 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, getJson, parseMeta, parseReady, type Meta, type ReadyState } from "../lib/api";
-import { FALLBACK_LANGS, MAX_INPUT_CHARS } from "../lib/settings";
+import { ApiError, getJson, parseAssets, parseMeta, parseReady, type Meta, type ReadyView } from "../lib/api";
+import { DEFAULT_SETTINGS, FALLBACK_LANGS, MAX_INPUT_CHARS, SPEED_RANGE, STEPS_RANGE, VOICE_IDS } from "../lib/settings";
 
 const READY_POLL_MS = 2000;
 const API_KEY_STORAGE = "nguomong.apiKey";
 
-const DEFAULT_META: Meta = { authRequired: false, langs: [...FALLBACK_LANGS], maxInputChars: MAX_INPUT_CHARS, version: null };
+const { voice, lang, steps, speed, format } = DEFAULT_SETTINGS;
+/** Used until /api/meta answers, and when it is unreachable or off-contract. */
+const FALLBACK_META: Meta = {
+  version: "",
+  engine: "",
+  voices: VOICE_IDS.map((id) => ({ id, gender: id.startsWith("F") ? "female" : "male" })),
+  langs: [...FALLBACK_LANGS],
+  defaults: { voice, lang, steps, speed, format },
+  limits: { maxInput: MAX_INPUT_CHARS, steps: [STEPS_RANGE.min, STEPS_RANGE.max], speed: [SPEED_RANGE.min, SPEED_RANGE.max] },
+  aliases: {},
+  auth: { required: false },
+};
 
 /** GET /api/meta once; falls back to safe defaults when the endpoint is unreachable. */
 export function useMeta(): Meta & { loaded: boolean } {
-  const [state, setState] = useState<{ meta: Meta; loaded: boolean }>({ meta: DEFAULT_META, loaded: false });
+  const [state, setState] = useState<{ meta: Meta; loaded: boolean }>({ meta: FALLBACK_META, loaded: false });
   useEffect(() => {
     const ctl = new AbortController();
     getJson("/api/meta", ctl.signal)
-      .then((json) => setState({ meta: parseMeta(json), loaded: true }))
-      .catch(() => setState({ meta: DEFAULT_META, loaded: !ctl.signal.aborted }));
+      .then((json) => setState({ meta: parseMeta(json) ?? FALLBACK_META, loaded: true }))
+      .catch(() => setState({ meta: FALLBACK_META, loaded: !ctl.signal.aborted }));
     return () => ctl.abort();
   }, []);
   return { ...state.meta, loaded: state.loaded };
@@ -22,26 +33,26 @@ export function useMeta(): Meta & { loaded: boolean } {
 
 export interface ReadyInfo {
   /** null until the first answer arrives. */
-  state: ReadyState | null;
-  /** Latest download speed per file, from /api/assets/events. */
-  speeds: Record<string, number>;
+  state: ReadyView | null;
   refresh: () => void;
 }
 
-/** Tracks engine readiness: polls /api/ready and listens to /api/assets/events while assets are pending. */
+/** Tracks engine readiness: polls /api/ready and follows /api/assets/events for live download progress. */
 export function useReady(): ReadyInfo {
-  const [state, setState] = useState<ReadyState | null>(null);
-  const [speeds, setSpeeds] = useState<Record<string, number>>({});
+  const [state, setState] = useState<ReadyView | null>(null);
   const live = useRef(true);
 
   const refresh = useCallback(() => {
     getJson("/api/ready")
-      .then((json) => live.current && setState(parseReady(json)))
+      .then((json) => {
+        const next = parseReady(json);
+        if (live.current && next) setState(next);
+      })
       .catch((err: unknown) => {
         if (!live.current) return;
         // A server without /api/ready (404) has no warm-up phase to show; anything else may be a restart in progress.
         const noEndpoint = err instanceof ApiError && err.status === 404;
-        setState((s) => (noEndpoint ? { ready: true, files: [] } : (s ?? { ready: false, files: [] })));
+        if (noEndpoint) setState({ ready: true, assets: { ready: true, bytesDone: 0, bytesTotal: 0, bytesPerSec: 0, etaSec: null, state: "ready" }, engine: { state: "ready", workers: 0, warm: 0, queued: 0, active: 0 } });
       });
   }, []);
 
@@ -52,22 +63,20 @@ export function useReady(): ReadyInfo {
     if (ready) return () => void (live.current = false);
     const timer = setInterval(refresh, READY_POLL_MS);
     const events = typeof EventSource === "undefined" ? null : new EventSource("/api/assets/events");
-    const onFrame = (e: MessageEvent<string>) => {
-      try {
-        const data: unknown = JSON.parse(e.data);
-        if (typeof data !== "object" || data === null) return;
-        const p = data as Record<string, unknown>;
-        if (typeof p.path === "string" && typeof p.bytesPerSec === "number") {
-          const { path, bytesPerSec } = p as { path: string; bytesPerSec: number };
-          setSpeeds((s) => ({ ...s, [path]: bytesPerSec }));
+    if (events) {
+      // Each frame is the `assets` object; the server closes the stream once assets are ready (stop EventSource's auto-reconnect).
+      events.onmessage = (e: MessageEvent<string>) => {
+        let assets: ReturnType<typeof parseAssets> = null;
+        try {
+          assets = parseAssets(JSON.parse(e.data));
+        } catch {
+          // A malformed progress frame is skipped; the 2 s poll still reports truth.
         }
-        if (Array.isArray(p.files) || typeof p.ready === "boolean") setState(parseReady(data));
-      } catch {
-        // A malformed progress frame is skipped; the 2 s poll still reports truth.
-      }
-    };
-    // The server may send unnamed frames or name them by kind; accept all of them.
-    for (const name of ["message", "progress", "status"]) events?.addEventListener(name, onFrame as EventListener);
+        if (!assets) return;
+        setState((s) => (s ? { ...s, assets } : s));
+        if (assets.ready) events.close();
+      };
+    }
     return () => {
       live.current = false;
       clearInterval(timer);
@@ -75,7 +84,7 @@ export function useReady(): ReadyInfo {
     };
   }, [ready, refresh]);
 
-  return { state, speeds, refresh };
+  return { state, refresh };
 }
 
 /** API key kept for the tab only (sessionStorage), per SPEC §6. */

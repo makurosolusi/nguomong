@@ -2,16 +2,13 @@ export interface ChunkInfo {
   text: string;
   /** Seconds into the stream at which this chunk's audio starts. */
   startSec: number;
-  /** Optional character range in the original input, when the server provides it. */
-  start?: number;
-  end?: number;
 }
 export interface TextRange {
   from: number;
   to: number;
 }
 
-/** Maps each spoken chunk to a character range of the input (server offsets, then text search, then proportional). */
+/** Maps each spoken chunk to a character range of the input (text search, then proportional when normalization changed the wording). */
 export function locateSegments(input: string, chunks: ChunkInfo[]): TextRange[] {
   const totalSpoken = chunks.reduce((n, c) => n + c.text.length, 0) || 1;
   let cursor = 0;
@@ -19,16 +16,12 @@ export function locateSegments(input: string, chunks: ChunkInfo[]): TextRange[] 
   return chunks.map((c) => {
     const needle = c.text.trim();
     let range: TextRange;
-    if (c.start !== undefined && c.end !== undefined && c.end > c.start) {
-      range = { from: c.start, to: Math.min(c.end, input.length) };
-    } else {
-      const at = needle ? input.indexOf(needle, cursor) : -1;
-      if (at !== -1) range = { from: at, to: at + needle.length };
-      else {
-        const from = Math.min(input.length, Math.max(cursor, Math.round((spokenSoFar / totalSpoken) * input.length)));
-        const to = Math.min(input.length, Math.round(((spokenSoFar + c.text.length) / totalSpoken) * input.length));
-        range = { from, to: Math.max(from, to) };
-      }
+    const at = needle ? input.indexOf(needle, cursor) : -1;
+    if (at !== -1) range = { from: at, to: at + needle.length };
+    else {
+      const from = Math.min(input.length, Math.max(cursor, Math.round((spokenSoFar / totalSpoken) * input.length)));
+      const to = Math.min(input.length, Math.round(((spokenSoFar + c.text.length) / totalSpoken) * input.length));
+      range = { from, to: Math.max(from, to) };
     }
     cursor = Math.max(cursor, range.to);
     spokenSoFar += c.text.length;

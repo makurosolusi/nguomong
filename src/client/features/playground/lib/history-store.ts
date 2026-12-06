@@ -13,7 +13,7 @@ export interface HistoryEntry {
   text: string;
   settings: Settings;
   metrics: HistoryMetrics;
-  chunks: { text: string; startSec: number; start?: number; end?: number }[];
+  chunks: { text: string; startSec: number }[];
   sampleRate: number;
   /** Mono s16le PCM at `sampleRate`. */
   pcm: Blob;

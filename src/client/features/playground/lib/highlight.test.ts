@@ -25,9 +25,7 @@ describe("highlight", () => {
     expect(input.slice(r[2]!.from, r[2]!.to)).toBe("Bye!");
   });
 
-  test("locateSegments prefers server offsets and falls back proportionally for normalized text", () => {
-    const withOffsets = locateSegments(input, [{ text: "ignored", startSec: 0, start: 13, end: 39 }]);
-    expect(withOffsets).toEqual([{ from: 13, to: 39 }]);
+  test("locateSegments falls back proportionally when normalization changed the wording", () => {
     const normalized = locateSegments(input, [
       { text: "Hello there.", startSec: 0 },
       { text: "It costs rupiah lima belas ribu today.", startSec: 1 },

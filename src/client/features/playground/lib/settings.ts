@@ -34,6 +34,13 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const STORAGE_KEY = "nguomong.settings.v1";
 
+export const hasSavedSettings = (storage: Pick<Storage, "getItem">): boolean => storage.getItem(STORAGE_KEY) !== null;
+
+/** The server's advertised defaults (GET /api/meta) laid over the built-in ones; unknown voices are ignored. */
+export function settingsFromMeta(d: { voice: string; lang: string; steps: number; speed: number; format: AudioFormat }): Settings {
+  return { ...DEFAULT_SETTINGS, voice: VOICE_IDS.find((v) => v === d.voice) ?? DEFAULT_SETTINGS.voice, lang: d.lang, steps: d.steps, speed: d.speed, format: d.format };
+}
+
 /** Reads saved settings, falling back field by field so old or hand-edited values never break the page. */
 export function loadSettings(storage: Pick<Storage, "getItem">): Settings {
   try {
