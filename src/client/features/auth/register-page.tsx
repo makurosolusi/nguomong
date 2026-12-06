@@ -12,6 +12,7 @@ import { authErrorMessage, isSignupDisabled, type AuthFailure } from "./auth.err
 import { afterAuthTarget, withRedirect } from "./auth.redirect";
 import { registerSchema, type RegisterValues } from "./auth.schema";
 import "./auth.strings";
+import { redirectToBaseOrigin } from "../../lib/base-url";
 import { useAuthMeta } from "./use-auth-meta";
 import { useAuthT } from "./use-auth-t";
 
@@ -42,6 +43,7 @@ export function RegisterPage() {
   });
 
   const google = async () => {
+    if (meta.baseUrl && redirectToBaseOrigin(meta.baseUrl)) return; // Google returns to the base URL host; start there so the state cookie matches
     setGoogleBusy(true);
     const res = await callAuth(() => authClient.signIn.social({ provider: "google", callbackURL: target, requestSignUp: true, errorCallbackURL: withRedirect("/register", search) }));
     if (!res.ok) {

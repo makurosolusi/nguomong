@@ -1,3 +1,4 @@
+import { localUrl } from "../../http/base-url";
 import { z } from "zod";
 import { AuthHolder } from "../../auth/auth.holder";
 import { resolveSecret } from "../../auth/secret";
@@ -31,7 +32,7 @@ async function withDb<T>(config: AppConfig, fn: (db: AppDb) => Promise<T> | T): 
   }
 }
 
-const setupUrl = (c: AppConfig, token: string): string => `${c.baseUrl ?? `http://${c.host === "0.0.0.0" ? "localhost" : c.host}:${c.port}`}/setup?token=${token}`;
+const setupUrl = (c: AppConfig, token: string): string => `${c.baseUrl ?? localUrl(c.host, c.port)}/setup?token=${token}`;
 
 addCommand(
   {

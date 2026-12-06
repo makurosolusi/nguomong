@@ -1,3 +1,4 @@
+import { canonicalOrigin } from "../../../lib/base-url";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Sparkles } from "lucide-react";
 import { useMemo } from "react";
@@ -24,7 +25,7 @@ export function BasicsStep({ wizard }: { wizard: Wizard }) {
   return (
     <form onSubmit={(e) => void submit(e)} noValidate>
       <StepHeader icon={<Sparkles className="size-5" />} title={t("basics.title")} body={t("basics.body")} />
-      <BasicsFields control={control} onDetectUrl={() => setValue("baseUrl", location.origin, { shouldValidate: true, shouldDirty: true })} />
+      <BasicsFields control={control} onDetectUrl={() => setValue("baseUrl", canonicalOrigin(location.origin), { shouldValidate: true, shouldDirty: true })} />
       <StepNav submit busy={wizard.saving} />
     </form>
   );

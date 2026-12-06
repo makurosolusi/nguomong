@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Button, Input, PasswordStrength, RhfField } from "../../../components/ui";
+import { redirectToBaseOrigin } from "../../../lib/base-url";
 import { errorKind, claimWithPassword } from "../lib/api";
 import { startGoogleClaim } from "../lib/auth-client";
 import { passwordSchema, type PasswordValues } from "../lib/forms";
@@ -13,13 +14,15 @@ import { StepHeader, StepNav } from "./step-frame";
 
 interface Props {
   wizard: Wizard;
+  /** Effective base URL (empty when unknown); Google starts from its origin so the state cookie and the callback share one host. */
+  baseUrl: string;
   /** Called with the server's redirect target after a password claim; Google leaves the page instead. */
   onClaimed: (redirect: string) => void;
   onAlreadyClaimed: () => void;
 }
 
 /** Step 5: claim with Google (primary) or, secondarily, with email and password. */
-export function ClaimStep({ wizard, onClaimed, onAlreadyClaimed }: Props) {
+export function ClaimStep({ wizard, baseUrl, onClaimed, onAlreadyClaimed }: Props) {
   const { t } = useTranslation("setup");
   const [usePassword, setUsePassword] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -31,6 +34,7 @@ export function ClaimStep({ wizard, onClaimed, onAlreadyClaimed }: Props) {
   const google = async () => {
     setGoogleBusy(true);
     setGoogleError(null);
+    if (baseUrl && redirectToBaseOrigin(baseUrl)) return; // navigating to the base URL host first
     try {
       await startGoogleClaim();
       // Stay busy: the browser is navigating to Google, and a second click must not start another flow.

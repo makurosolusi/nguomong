@@ -11,7 +11,7 @@ import type { Mailer } from "./mailer";
 /** Header the holder sets from our own client-IP logic; the only one better-auth may read (it trusts X-Forwarded-For by default). */
 export const CLIENT_IP_HEADER = "x-ngm-client-ip";
 
-export type AuthBuildConfig = Pick<AppConfig, "baseUrl" | "trustedOrigins" | "googleClientId" | "googleClientSecret" | "disableSignup" | "rateLimitEnabled">;
+export type AuthBuildConfig = Partial<Pick<AppConfig, "trustProxy">> & Pick<AppConfig, "baseUrl" | "trustedOrigins" | "googleClientId" | "googleClientSecret" | "disableSignup" | "rateLimitEnabled">;
 
 export interface AuthBuildDeps {
   secret: string;

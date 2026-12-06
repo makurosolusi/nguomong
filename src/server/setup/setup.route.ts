@@ -14,6 +14,7 @@ import { instanceState, user as userTable } from "../db/schema";
 import type { AppDb } from "../db";
 import { parseBody } from "../guards/request.parse";
 import { clientIp, isLocalRequest, isLoopback } from "../http/auth";
+import { effectiveBaseUrl, googleRedirectUri } from "../http/base-url";
 import { ApiError, jsonResponse } from "../http/errors";
 import type { RateLimiter } from "../http/rate-limit";
 import type { Logger } from "../logger";
@@ -28,7 +29,6 @@ import { claimCookieHeader, exchangeToken, readClaimCookie, tokenFilePath, verif
 
 export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_TEST_TIMEOUT_MS = 8_000;
-const GOOGLE_CALLBACK_PATH = "/api/auth/callback/google";
 /** Where the owner lands after the claim (the developer console). */
 const CLAIM_REDIRECT = "/dev";
 const SETTING_STATUS = { unknown: 404, locked: 409, boot: 409, invalid: 400 } as const;
@@ -87,6 +87,18 @@ export const setupRoutes = (d: SetupRouteDeps): AppPlugin => (app: AnyElysia, ct
     const ip = clientIp(req, ctx.socketIp(req), true);
     return isLoopback(ip) ? "proxied" : ip;
   };
+  /** Makes the draft's base URL effective for auth at once (the Google redirect URI must match before the claim); an env-locked BASE_URL wins. */
+  const applyDraftBaseUrl = async (request: Request, baseUrl: string) => {
+    const lock = settingsView(runtime).find((s) => s.key === "baseUrl")?.lockedBy;
+    if (lock || baseUrl === cfg().baseUrl) return;
+    const actor = { db, userId: null, ip: ipOf(request, ctx), userAgent: request.headers.get("user-agent") ?? undefined };
+    try {
+      await updateSetting(runtime, new DbSettingsStore(db), "BASE_URL", baseUrl, actor);
+    } catch (e) {
+      if (!(e instanceof SettingsError)) throw e;
+      logger.warn("wizard base URL not applied to auth", { code: e.code }); // the draft is still saved; finishClaim re-checks it
+    }
+  };
   const googleLock = () => settingsView(runtime).find((s) => s.key === "googleClientId")?.lockedBy ?? null;
 
   app
@@ -96,14 +108,13 @@ export const setupRoutes = (d: SetupRouteDeps): AppPlugin => (app: AnyElysia, ct
       const mode: ClaimMode = claim.mode();
       const access = hasAccess(request);
       const wizard = access ? readDraft(db) : null;
-      const base = wizard?.baseUrl ?? c.baseUrl ?? new URL(request.url).origin;
       const view: SetupView = {
         state: InstanceStateSchema.catch("unclaimed").parse(getInstance(db)?.state),
         claimMode: mode,
         ownerHint: ownerHint(claim.ownerEmails()),
         tokenFile: mode === "token" && !c.setupToken ? resolve(tokenFilePath(c.dataDir)) : null,
         claimSession: access,
-        google: { configured: !!(c.googleClientId && c.googleClientSecret), fromEnv: googleLock() !== null, redirectUri: `${base.replace(/\/$/, "")}${GOOGLE_CALLBACK_PATH}` },
+        google: { configured: !!(c.googleClientId && c.googleClientSecret), fromEnv: googleLock() !== null, redirectUri: googleRedirectUri(effectiveBaseUrl(c, request, wizard?.baseUrl)) },
         wizard,
       };
       return jsonResponse(view, 200, { "Cache-Control": "no-store" });
@@ -126,6 +137,7 @@ export const setupRoutes = (d: SetupRouteDeps): AppPlugin => (app: AnyElysia, ct
       requireAccess(request);
       const draft = await parseBody(request, WizardDraftSchema);
       db.update(instanceState).set({ wizardJson: JSON.stringify(draft) }).where(eq(instanceState.id, 1)).run();
+      await applyDraftBaseUrl(request, draft.baseUrl);
       return jsonResponse(draft);
     })
     .put("/api/setup/wizard/google", async ({ request }) => {
@@ -147,7 +159,7 @@ export const setupRoutes = (d: SetupRouteDeps): AppPlugin => (app: AnyElysia, ct
       requireAccess(request);
       const c = cfg();
       if (!c.googleClientId || !c.googleClientSecret) return jsonResponse({ ok: false, message: "Save the Google client ID and secret first." });
-      const redirectUri = `${(readDraft(db)?.baseUrl ?? c.baseUrl ?? new URL(request.url).origin).replace(/\/$/, "")}${GOOGLE_CALLBACK_PATH}`;
+      const redirectUri = googleRedirectUri(effectiveBaseUrl(c, request, readDraft(db)?.baseUrl));
       try {
         const res = await doFetch(GOOGLE_TOKEN_URL, {
           method: "POST",

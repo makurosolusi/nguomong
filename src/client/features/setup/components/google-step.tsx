@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Button, Input, RhfField } from "../../../components/ui";
+import { baseUrlOfRedirectUri, originDiffers } from "../../../lib/base-url";
 import type { Wizard } from "../hooks/use-wizard";
 import { saveGoogle, testGoogle } from "../lib/api";
 import { googleSchema, type GoogleValues } from "../lib/forms";
@@ -23,6 +24,7 @@ interface Props {
 /** Step 2 (skipped when the credentials come from the environment): redirect URI, guide, credentials and a live test. */
 export function GoogleStep({ wizard, redirectUri }: Props) {
   const { t } = useTranslation("setup");
+  const baseUrl = baseUrlOfRedirectUri(redirectUri);
   const schema = useMemo(() => googleSchema((k) => t(k)), [t]);
   const { control, getValues, trigger } = useForm<GoogleValues>({ resolver: zodResolver(schema), defaultValues: { clientId: "", clientSecret: "" }, mode: "onTouched" });
   const [reveal, setReveal] = useState(false);
@@ -52,6 +54,11 @@ export function GoogleStep({ wizard, redirectUri }: Props) {
         <p className="text-sm font-medium">{t("google.redirectUri")}</p>
         <CopyField value={redirectUri} what={t("google.redirectUri")} />
         <p className="text-xs text-muted">{t("google.redirectHint")}</p>
+        {originDiffers(baseUrl) && (
+          <p role="alert" className="text-xs text-danger">
+            {t("google.originMismatch", { url: baseUrl })}
+          </p>
+        )}
       </div>
 
       <section className="mt-6 rounded-xl border border-line bg-surface-2/40 p-4" aria-labelledby="google-guide">

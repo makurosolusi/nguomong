@@ -6,6 +6,7 @@ import { ConfigRuntime, memorySettingsStore } from "../config";
 import { migrate, openDb, schema, type AppDb } from "../db";
 import { createLogger } from "../logger";
 import { authPlugin, AuthHolder, type AuthHolderConfig } from "./auth.holder";
+import { effectiveBaseUrl, googleRedirectUri } from "../http/base-url";
 import { noClaimPort, type ClaimPort } from "./claim-port";
 
 const BASE = "http://localhost:3000";
@@ -210,5 +211,36 @@ describe("delete account", () => {
     const res = await del(holder, cookie);
     expect(res.status).toBe(409);
     expect(roleOf(db, "boss@example.com")).toBe("super_admin");
+  });
+});
+
+describe("google redirect_uri", () => {
+  const google = { googleClientId: "fake-client-id.apps.googleusercontent.com", googleClientSecret: "fake-secret" };
+  const redirectOf = async (holder: AuthHolder, origin: string, headers: Record<string, string> = {}) => {
+    const res = await holder.handler(
+      new Request(`${origin}/api/auth/sign-in/social`, { method: "POST", headers: { "content-type": "application/json", origin, ...headers }, body: JSON.stringify({ provider: "google", callbackURL: "/" }) }),
+      "10.0.0.1",
+    );
+    expect(res.status).toBe(200);
+    const url = ((await res.json()) as { url: string }).url;
+    return new URL(url).searchParams.get("redirect_uri");
+  };
+
+  test("without BASE_URL the redirect_uri is the displayed one, whichever loopback host the browser used", async () => {
+    const { holder } = setup({ ...google, baseUrl: undefined });
+    const shown = googleRedirectUri(effectiveBaseUrl({ baseUrl: undefined, trustProxy: false }, new Request("http://127.0.0.1:3000/")));
+    expect(shown).toBe("http://localhost:3000/api/auth/callback/google");
+    for (const origin of ["http://127.0.0.1:3000", "http://localhost:3000", "http://[::1]:3000"]) expect(await redirectOf(holder, origin)).toBe(shown);
+  });
+
+  test("with BASE_URL it is the configured one", async () => {
+    const { holder } = setup(google);
+    expect(await redirectOf(holder, "http://127.0.0.1:3000")).toBe(`${BASE}/api/auth/callback/google`);
+  });
+
+  test("behind a trusted proxy it follows X-Forwarded-Host", async () => {
+    const { holder } = setup({ ...google, baseUrl: undefined, trustProxy: true });
+    const r = await redirectOf(holder, "http://127.0.0.1:3000", { "x-forwarded-host": "tts.example.com", "x-forwarded-proto": "https", origin: "https://tts.example.com" });
+    expect(r).toBe("https://tts.example.com/api/auth/callback/google");
   });
 });

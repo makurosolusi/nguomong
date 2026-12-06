@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { canonicalOrigin } from "../../../lib/base-url";
 import { saveDraft, type SetupSnapshot } from "../lib/api";
 import { DEFAULT_APP_NAME, type BasicsValues } from "../lib/forms";
 import { nextStep, prevStep, resumeStep, stepsFor, WIZARD_STEPS, type WizardStep } from "../lib/steps";
@@ -27,13 +28,14 @@ function initialBasics(snapshot: SetupSnapshot, lang: string): BasicsValues {
   const draft = snapshot.wizard;
   return {
     appName: draft?.appName ?? DEFAULT_APP_NAME,
-    baseUrl: draft?.baseUrl ?? location.origin,
+    baseUrl: draft?.baseUrl ?? canonicalOrigin(location.origin),
     defaultLocale: draft?.defaultLocale ?? (lang.startsWith("id") ? "id" : "en"),
   };
 }
 
 /** The wizard's state machine: which step is on screen, the Basics values, and draft persistence. */
-export function useWizard(snapshot: SetupSnapshot): Wizard {
+/** `refresh` re-reads the server state after a draft save (the Google redirect URI follows the saved base URL). */
+export function useWizard(snapshot: SetupSnapshot, refresh?: () => Promise<unknown>): Wizard {
   const { t, i18n } = useTranslation("setup");
   const steps = stepsFor(snapshot.google);
   const [picked, setPicked] = useState<WizardStep | null>(null);
@@ -51,13 +53,14 @@ export function useWizard(snapshot: SetupSnapshot): Wizard {
         await saveDraft({ ...values, step: to });
         setBasics(values);
         setPicked(to);
+        void refresh?.();
       } catch (err) {
         toast.error(t("common.saveFailed", { message: err instanceof Error ? err.message : String(err) }));
       } finally {
         setSaving(false);
       }
     },
-    [basics, step, steps, t],
+    [basics, step, steps, t, refresh],
   );
 
   return {

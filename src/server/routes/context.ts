@@ -23,6 +23,8 @@ export interface RequestMeta {
 export interface PublicAuthFlags {
   google: boolean;
   signupDisabled: boolean;
+  /** Effective public base URL (what Google redirects to); lets a page opened on 127.0.0.1 move to it. */
+  baseUrl?: string;
 }
 
 export interface ApiContext {
@@ -38,7 +40,7 @@ export interface ApiContext {
   /** Batched usage counters; absent = usage is not recorded. */
   usage?: UsageBuffer;
   /** Public sign-in options for /api/meta; absent = Google off, sign-up open. */
-  authFlags?: () => PublicAuthFlags;
+  authFlags?: (req: Request) => PublicAuthFlags;
 }
 
 export const ipOf = (req: Request, ctx: ApiContext): string | undefined => clientIp(req, ctx.socketIp(req), ctx.config.trustProxy);
