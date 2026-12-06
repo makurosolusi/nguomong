@@ -105,5 +105,5 @@ Migrations only move forward, so keep the backup taken before the upgrade. To ro
 ## For maintainers
 
 - Release: bump `version` in `package.json` and `CHANGELOG.md`, tag `vX.Y.Z`, push the tag. `.github/workflows/release.yml` tests, builds all targets and publishes the binaries with `SHA256SUMS`. It never touches the `assets-supertonic3-v1` release.
-- Build locally: `bun run build:binary -- --target <linux-x64|linux-arm64|darwin-arm64|windows-x64>` or `bun run build:all`; output is `dist/nguomong-<os>-<arch>[.exe]`. The commit and build date show in `/api/dev/info`.
+- Build locally: `bun run build:binary -- --target <linux-x64|linux-arm64|darwin-arm64|windows-x64>` `bun run build:binary:linux-arm64` (shortcut for Linux ARM 64-bit), or `bun run build:all`; output is `dist/nguomong-<os>-<arch>[.exe]`. The commit and build date show in `/api/dev/info`.
 - The runtime libs are mirrored in the assets release (the upstream onnxruntime GitHub release was not reachable when this was written). After `bun scripts/assets-stage.ts --out <dir>`, upload the four `runtime__*` files with `gh release upload assets-supertonic3-v1 <dir>/runtime__* --repo makurosolusi/nguomong`.
