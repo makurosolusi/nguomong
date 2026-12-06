@@ -13,12 +13,16 @@
   },
   "dependencies": {
     "@elysiajs/openapi": "^1.4.17",
+    "clsx": "^2.1.1",
     "elysia": "^1.4.32",
+    "i18next": "^27.2.11",
     "lucide-react": "^1.88.0",
     "onnxruntime-node": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
     "react-router": "^8.5.3",
+    "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
@@ -26,6 +30,7 @@
     "@types/bun": "^1.4.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "bun-plugin-tailwind": "^0.1.2",
     "eslint": "^10.16.0",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.74.0"
