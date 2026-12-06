@@ -1,0 +1,61 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { ApiError } from "./errors";
+
+export interface AuthConfig {
+  ttsApiKeys: string[];
+  trustProxy: boolean;
+}
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest();
+
+/** Real client address: the proxy header's first hop when TRUST_PROXY is on, else the socket peer. */
+export function clientIp(req: Request, socketIp: string | undefined, trustProxy: boolean): string | undefined {
+  if (trustProxy) {
+    const cf = req.headers.get("cf-connecting-ip")?.trim();
+    if (cf) return cf;
+    const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (xff) return xff;
+  }
+  return socketIp;
+}
+
+export function isLoopback(ip: string | undefined): boolean {
+  if (!ip) return false;
+  return ip === "::1" || ip === "localhost" || /^(::ffff:)?127\./.test(ip);
+}
+
+/** Index of the matching key (stable id for rate limiting), or -1. Compares every key: no early exit. */
+function matchKey(token: string, keys: string[]): number {
+  const t = sha256(token);
+  let found = -1;
+  keys.forEach((k, i) => {
+    if (timingSafeEqual(t, sha256(k)) && found < 0) found = i;
+  });
+  return found;
+}
+
+export interface Principal {
+  /** Rate-limit bucket id for the key (null when loopback-only mode). */
+  keyId: string | null;
+  ip: string;
+}
+
+/** Bearer-key auth. With no keys configured only loopback callers pass. Throws ApiError 401. */
+export function authenticate(req: Request, ip: string | undefined, cfg: AuthConfig): Principal {
+  const addr = ip ?? "unknown";
+  if (cfg.ttsApiKeys.length === 0) {
+    if (isLoopback(ip)) return { keyId: null, ip: addr };
+    throw ApiError.unauthorized("No API key is configured on this server, so only local requests are accepted.");
+  }
+  const header = req.headers.get("authorization") ?? "";
+  const m = /^Bearer\s+(.+)$/i.exec(header);
+  if (!m) throw ApiError.unauthorized("Missing bearer token. Send 'Authorization: Bearer <key>'.");
+  const idx = matchKey((m[1] as string).trim(), cfg.ttsApiKeys);
+  if (idx < 0) throw ApiError.unauthorized("Incorrect API key provided.");
+  return { keyId: `key:${idx}`, ip: addr };
+}
+
+/** Whether a caller from `ip` would need to send a key (for /api/meta). */
+export function authRequired(ip: string | undefined, cfg: AuthConfig): boolean {
+  return cfg.ttsApiKeys.length > 0 || !isLoopback(ip);
+}
