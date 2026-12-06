@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { registeredStrings, type Strings } from "../../i18n";
 import "./app.strings";
+import { engineChip } from "./lib/engine.logic";
+import { relativeParts, windowParts } from "./lib/format.logic";
 import { snippetWithKey } from "./lib/key-snippets";
 import { INITIAL_REVEAL, needsCloseConfirm, revealReducer, type RevealState } from "./lib/key-reveal.logic";
 import { dayPart, firstName, pendingSteps } from "./lib/onboarding.logic";
@@ -123,6 +125,28 @@ describe("onboarding helpers", () => {
     expect([dayPart(6), dayPart(12), dayPart(18), dayPart(23)]).toEqual(["morning", "afternoon", "evening", "evening"]);
     expect(firstName("Ana Putri", "a@x.io")).toBe("Ana");
     expect(firstName("  ", "budi@x.io")).toBe("budi");
+  });
+});
+
+describe("engine chip and relative time", () => {
+  const assets = { ready: false, bytesDone: 100, bytesTotal: 400, bytesPerSec: 0, etaSec: null, state: "downloading" as const };
+  const engine = { state: "idle" as const, workers: 0, warm: 0, queued: 0, active: 0 };
+
+  test("chip follows /api/ready: checking, warming with fraction, ready, error", () => {
+    expect(engineChip(null).kind).toBe("checking");
+    expect(engineChip({ ready: false, assets, engine })).toMatchObject({ kind: "warming", fraction: 0.25 });
+    expect(engineChip({ ready: true, assets: { ...assets, ready: true, state: "ready" }, engine: { ...engine, state: "ready", queued: 2 } })).toMatchObject({ kind: "ready", queued: 2 });
+    expect(engineChip({ ready: false, assets, engine: { ...engine, state: "error" } }).kind).toBe("error");
+  });
+
+  test("relativeParts picks the largest whole unit and windowParts the cleanest", () => {
+    const now = Date.parse("2026-12-06T10:00:00Z");
+    expect(relativeParts(now - 3 * 3_600_000, now)).toEqual({ value: -3, unit: "hour" });
+    expect(relativeParts(now + 19 * 86_400_000, now)).toEqual({ value: 19, unit: "day" });
+    expect(relativeParts(now - 10_000, now)).toEqual({ value: 0, unit: "second" });
+    expect(windowParts(60_000)).toEqual({ unit: "minutes", count: 1 });
+    expect(windowParts(7_200_000)).toEqual({ unit: "hours", count: 2 });
+    expect(windowParts(1500)).toEqual({ unit: "seconds", count: 2 });
   });
 });
 
