@@ -40,7 +40,7 @@ export async function startServer(config: AppConfig, deps: ServerDeps = {}): Pro
   const assets = deps.assets ?? createAssetManager(config);
   const state = new ServiceState();
   const app = createApp({ config, state, logger, limiter: deps.limiter });
-  app.listen({ hostname: config.host, port: config.port });
+  app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec });
   const bun = app.server ?? undefined;
   const url = `http://${displayHost(config.host)}:${bun?.port ?? config.port}`;
 

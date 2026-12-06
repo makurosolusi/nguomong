@@ -22,6 +22,7 @@ export interface AppConfig {
   logFormat: "pretty" | "json";
   baseUrl?: string;
   trustProxy: boolean;
+  idleTimeoutSec: number;
 }
 
 /** Facts about the host process that some defaults depend on. Injectable for tests. */
@@ -143,7 +144,7 @@ export const CONFIG_DEFS: ConfigDef[] = [
   },
   {
     ...base, key: "ttsQueueMax", env: "TTS_QUEUE_MAX", flags: ["--tts-queue-max"], type: "integer",
-    schema: int(0, 10000), expect: "integer 0-10000", default: () => 16, description: "Max queued requests before 503.",
+    schema: int(0, 10000), expect: "integer 0-10000", default: () => 16, description: "Max queued requests before answering 429 server_busy.",
   },
   {
     ...base, key: "ttsRequestTimeoutMs", env: "TTS_REQUEST_TIMEOUT_MS", flags: ["--tts-timeout-ms"], type: "integer",
@@ -183,5 +184,11 @@ export const CONFIG_DEFS: ConfigDef[] = [
     ...base, key: "trustProxy", env: "TRUST_PROXY", flags: ["--trust-proxy"], type: "boolean",
     schema: z.stringbool(), expect: "boolean", default: () => false,
     description: "Trust X-Forwarded-* and CF-Connecting-IP (behind nginx, Caddy, Cloudflare).",
+  },
+  {
+    ...base, key: "idleTimeoutSec", env: "HTTP_IDLE_TIMEOUT_SEC", flags: ["--idle-timeout"], type: "integer",
+    schema: int(0, 255), expect: "integer 0-255 (0 = never)", default: () => 255,
+    // Bun's own default is 10 and Elysia sets 30. A streamed body is cut when no byte moves for this long: a gap between chunks while other requests hold the worker, or a client that stops reading. 255 is Bun's maximum and exceeds the per-chunk synthesis timeout (120 s).
+    description: "Seconds without any byte moving before a connection is closed. This also cuts a response stream mid-body (the client sees a truncated 200).",
   },
 ];

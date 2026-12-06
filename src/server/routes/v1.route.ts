@@ -2,7 +2,7 @@ import type { AnyElysia } from "elysia";
 import { MODEL_STEPS, NATIVE_MODEL } from "../../shared/tts.schema";
 import { ApiError, jsonResponse } from "../http/errors";
 import { EngineTimeoutError, QueueFullError, VOICES } from "../tts/engine";
-import { EmptyInputError, isAbortError, speak, speakSse, type SpeakResult } from "../tts/service";
+import { EmptyInputError, isAbortError, speak, speakSse, type SpeakResult, type StreamEnd } from "../tts/service";
 import { guard, type ApiContext } from "./context";
 import { parseSpeech, readSpeechBody } from "./speech.parse";
 
@@ -40,14 +40,20 @@ async function speech(req: Request, ctx: ApiContext): Promise<Response> {
   if (!ctx.state.isReady() || !engine) throw ApiError.notReady("The voice engine is not ready yet. Check /api/ready.");
   const meta = ctx.meta(req);
   meta.fields = { chars: request.input.length, voice: request.voice, lang: request.lang, steps: request.steps, format: request.format, sse };
-  const logCancel = (chunks: number, status?: number) =>
-    ctx.logger.info("request cancelled", { requestId: meta.id, chunks, ms: Math.round(performance.now() - meta.startedAt), ...(status && { status }) });
+  const ms = () => Math.round(performance.now() - meta.startedAt);
+  const logCancel = (chunks: number, bytes: number, status?: number) =>
+    ctx.logger.info("request cancelled", { requestId: meta.id, chunks, bytes, ms: ms(), ...(status && { status }) });
+  // The access line is written when the headers go out, so how the body ended gets its own line (a truncated 200 is otherwise invisible).
+  const logEnd = (end: StreamEnd) =>
+    end.outcome === "complete"
+      ? ctx.logger.info("response complete", { requestId: meta.id, chunks: end.chunks, bytes: end.bytes, ms: ms() })
+      : ctx.logger.error("response stream failed", { requestId: meta.id, chunks: end.chunks, bytes: end.bytes, ms: ms(), error: end.error instanceof Error ? `${end.error.name}: ${end.error.message}` : String(end.error) });
   let result: SpeakResult;
   try {
-    result = await (sse ? speakSse : speak)(engine, request, req.signal, (chunks) => logCancel(chunks, STATUS_CLIENT_CLOSED));
+    result = await (sse ? speakSse : speak)(engine, request, req.signal, (chunks, bytes) => logCancel(chunks, bytes, STATUS_CLIENT_CLOSED), logEnd);
   } catch (err) {
     if (isAbortError(err) && req.signal.aborted) {
-      logCancel(0);
+      logCancel(0, 0);
       return new Response(null, { status: STATUS_CLIENT_CLOSED }); // nobody is listening; only the access log reads this
     }
     return mapEngineError(err);
