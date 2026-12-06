@@ -1,0 +1,22 @@
+# env & secrets
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account.json
+.aws/
+.gcp/
+
+# runtime data & build output
+data/
+dist/
+out/
+*.part
+node_modules/
+
+# local tooling
+.claude/settings.local.json
+.DS_Store
