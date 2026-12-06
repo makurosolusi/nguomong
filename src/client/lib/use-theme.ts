@@ -1,34 +1,42 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 export type ThemePref = "dark" | "light" | "system";
 const KEY = "nguomong.theme";
 
 const isPref = (v: string | null): v is ThemePref => v === "dark" || v === "light" || v === "system";
-const systemDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+const darkQuery = () => matchMedia("(prefers-color-scheme: dark)");
 
-/** Theme preference (dark default) applied as a class on <html>; the inline script in index.html does the pre-paint pass. */
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+const readPref = (): ThemePref => {
+  const saved = localStorage.getItem(KEY);
+  return isPref(saved) ? saved : "dark";
+};
+
+/** Theme preference (dark default) applied as a class on <html>; the inline script in index.html does the pre-paint pass. The preference is shared: every caller sees a change made by any other (header toggle, profile save, login). */
 export function useTheme() {
-  const [pref, setPrefState] = useState<ThemePref>(() => {
-    const saved = localStorage.getItem(KEY);
-    return isPref(saved) ? saved : "dark";
-  });
-  const [dark, setDark] = useState(() => pref === "dark" || (pref === "system" && systemDark()));
+  const pref = useSyncExternalStore(subscribe, readPref);
+  const systemDark = useSyncExternalStore(
+    (l) => {
+      const mq = darkQuery();
+      mq.addEventListener("change", l);
+      return () => mq.removeEventListener("change", l);
+    },
+    () => darkQuery().matches,
+  );
+  const dark = pref === "dark" || (pref === "system" && systemDark);
 
   useEffect(() => {
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const isDark = pref === "dark" || (pref === "system" && mq.matches);
-      document.documentElement.classList.toggle("dark", isDark);
-      setDark(isDark);
-    };
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, [pref]);
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
   const setPref = useCallback((p: ThemePref) => {
     localStorage.setItem(KEY, p);
-    setPrefState(p);
+    emit();
   }, []);
 
   return { pref, setPref, resolved: dark ? ("dark" as const) : ("light" as const) };

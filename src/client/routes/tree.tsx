@@ -20,7 +20,8 @@ export function buildRoutes(groups: readonly FeatureRouteGroup[]): RouteObject[]
       loader: guard({ kind: "any" }),
       errorElement: <RouteErrorBoundary />,
       children: [
-        { index: true, element: null },
+        // The parent loader only runs on first entry (its own pathname never changes), so "/" needs its own to redirect on client-side navigations.
+        { index: true, loader: guard({ kind: "any" }), element: null },
         {
           Component: PublicLayout,
           loader: guard({ kind: "public" }),

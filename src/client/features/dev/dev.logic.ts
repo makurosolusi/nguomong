@@ -136,7 +136,7 @@ export function initials(name: string, email: string): string {
 
 /** Mirrors `AuditAction` in src/server/audit/audit.service.ts; unknown future actions still render, just unfiltered. */
 export const AUDIT_ACTIONS = [
-  "instance.claimed", "user.role_change", "user.ban", "user.unban", "user.delete", "user.impersonate_start", "user.impersonate_stop",
+  "instance.claimed", "user.create", "user.password_reset", "user.role_change", "user.ban", "user.unban", "user.delete", "user.impersonate_start", "user.impersonate_stop",
   "settings.update", "settings.unset", "secret.rotate", "apikey.create", "apikey.revoke",
 ] as const;
 

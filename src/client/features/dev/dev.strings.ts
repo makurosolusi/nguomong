@@ -63,7 +63,7 @@ registerStrings("dev", {
       empty: "Nothing recorded yet", emptyHint: "Role changes, setting edits and impersonation will show up here.", noMatch: "No entries match these filters",
       actor: "Actor", target: "Target", system: "System", showData: "Show details", hideData: "Hide details", noData: "No extra data",
       actions: {
-        instance_claimed: "Instance claimed", user_role_change: "Role changed", user_ban: "User banned", user_unban: "User unbanned", user_delete: "User deleted",
+        instance_claimed: "Instance claimed", user_create: "User created", user_password_reset: "Password reset", user_role_change: "Role changed", user_ban: "User banned", user_unban: "User unbanned", user_delete: "User deleted",
         user_impersonate_start: "Impersonation started", user_impersonate_stop: "Impersonation stopped", settings_update: "Setting updated", settings_unset: "Setting reset",
         secret_rotate: "Secret rotated", apikey_create: "API key created", apikey_revoke: "API key revoked",
       },
@@ -135,7 +135,7 @@ registerStrings("dev", {
       empty: "Belum ada catatan", emptyHint: "Perubahan peran, edit pengaturan, dan impersonasi akan muncul di sini.", noMatch: "Tidak ada catatan yang cocok dengan filter ini",
       actor: "Pelaku", target: "Target", system: "Sistem", showData: "Tampilkan detail", hideData: "Sembunyikan detail", noData: "Tidak ada data tambahan",
       actions: {
-        instance_claimed: "Instans diklaim", user_role_change: "Peran diubah", user_ban: "Pengguna diblokir", user_unban: "Blokir dibuka", user_delete: "Pengguna dihapus",
+        instance_claimed: "Instans diklaim", user_create: "Pengguna dibuat", user_password_reset: "Kata sandi direset", user_role_change: "Peran diubah", user_ban: "Pengguna diblokir", user_unban: "Blokir dibuka", user_delete: "Pengguna dihapus",
         user_impersonate_start: "Impersonasi dimulai", user_impersonate_stop: "Impersonasi dihentikan", settings_update: "Pengaturan diubah", settings_unset: "Pengaturan dikembalikan",
         secret_rotate: "Rahasia diganti", apikey_create: "Kunci API dibuat", apikey_revoke: "Kunci API dicabut",
       },
