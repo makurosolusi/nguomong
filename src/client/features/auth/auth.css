@@ -1,0 +1,17 @@
+/* Voice waveform motif on the auth card. Under prefers-reduced-motion styles.css freezes every animation, so the bars rest at their drawn height. */
+@keyframes auth-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.auth-wave > span {
+  height: calc(var(--h) * 1%);
+  transform-origin: center;
+  background: var(--grad);
+  animation: auth-wave 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.11s);
+}
