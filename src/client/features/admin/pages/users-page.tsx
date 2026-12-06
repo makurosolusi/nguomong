@@ -50,12 +50,13 @@ export function UsersPage() {
               {u.id === actor.id && <Badge variant="accent">{t("users.you")}</Badge>}
             </span>
             <span className="truncate text-xs text-muted md:hidden">{u.email}</span>
+            <span className="mt-1 flex flex-wrap gap-1 sm:hidden">{u.role !== "user" && <RoleBadge role={u.role} />}{u.banned && <Badge variant="danger">{t("users.status.banned")}</Badge>}</span>
           </div>
         </div>
       ),
     },
     { id: "email", header: t("users.columns.email"), sortable: true, className: "hidden md:table-cell", cell: (u) => <span className="text-muted">{u.email}</span> },
-    { id: "role", header: t("users.columns.role"), sortable: true, filter: { label: t("users.filters.role"), options: roleOptions }, cell: (u) => <RoleBadge role={u.role} /> },
+    { id: "role", header: t("users.columns.role"), sortable: true, className: "hidden sm:table-cell", filter: { label: t("users.filters.role"), options: roleOptions }, cell: (u) => <RoleBadge role={u.role} /> },
     {
       id: "banned",
       header: t("users.columns.status"),

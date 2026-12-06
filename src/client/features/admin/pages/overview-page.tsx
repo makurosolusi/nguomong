@@ -40,6 +40,9 @@ export function OverviewPage() {
                 <RoleSplit stats={data.users} />
               </Tile>
               <Tile icon={Ban} label={t("overview.kpi.banned")} value={nf.format(data.users.banned)} className="xl:col-span-3">
+                <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={t("overview.kpi.banned")}>
+                  <div className="h-full rounded-full bg-danger transition-[width] duration-500 ease-out" style={{ width: `${share(data.users.banned, data.users.total) * 100}%` }} />
+                </div>
                 <p className="text-xs text-muted">
                   {data.users.banned === 0 ? t("overview.kpi.bannedNone") : t("overview.kpi.bannedHint", { share: pct.format(share(data.users.banned, data.users.total)) })}
                 </p>

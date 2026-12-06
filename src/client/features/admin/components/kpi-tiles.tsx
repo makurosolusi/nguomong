@@ -101,7 +101,7 @@ export function QuickLink({ to, icon: Icon, title, hint }: { to: string; icon: L
       </span>
       <span className="grid min-w-0 flex-1">
         <span className="font-medium">{title}</span>
-        <span className="truncate text-sm text-muted">{hint}</span>
+        <span className="line-clamp-2 text-sm text-muted">{hint}</span>
       </span>
       <ArrowRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
     </Link>

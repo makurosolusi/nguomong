@@ -23,6 +23,7 @@ export function UsagePage() {
   const nf = new Intl.NumberFormat(lng);
   const { from, to } = rowRange(page, PAGE_SIZE, total);
   const pageRequests = rows?.reduce((s, r) => s + r.requests, 0) ?? 0;
+  const maxRequests = rows?.reduce((m, r) => Math.max(m, r.requests), 0) ?? 0;
   const sum = (pick: (r: NonNullable<typeof rows>[number]) => number) => rows?.reduce((s, r) => s + pick(r), 0) ?? 0;
   const cols = 5;
 
@@ -102,7 +103,7 @@ export function UsagePage() {
                     <div className="grid justify-items-end gap-1">
                       {nf.format(r.requests)}
                       <div className="h-1 w-20 overflow-hidden rounded-full bg-line" role="img" aria-label={`${t("usage.columns.share")}: ${new Intl.NumberFormat(lng, { style: "percent", maximumFractionDigits: 0 }).format(share(r.requests, pageRequests))}`}>
-                        <div className="h-full rounded-full bg-[image:var(--grad)]" style={{ width: `${share(r.requests, pageRequests) * 100}%` }} />
+                        <div className="h-full rounded-full bg-[image:var(--grad)]" style={{ width: `${share(r.requests, maxRequests) * 100}%` }} />
                       </div>
                     </div>
                   </TableCell>

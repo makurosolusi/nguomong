@@ -33,7 +33,7 @@ export function UserRowActions({ user, actor, onAction }: Props) {
             onClick={() => verdict.allowed && onAction(action, user)}
             className={cn(
               "grid size-8 place-items-center rounded-lg transition-[background,color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-accent",
-              reason ? "cursor-not-allowed text-muted/40" : danger ? "text-muted hover:bg-[color:var(--danger-soft)] hover:text-danger active:scale-90" : "text-muted hover:bg-surface-2 hover:text-fg active:scale-90",
+              reason ? "cursor-not-allowed text-muted/60" : danger ? "text-muted hover:bg-[color:var(--danger-soft)] hover:text-danger active:scale-90" : "text-muted hover:bg-surface-2 hover:text-fg active:scale-90",
             )}
           >
             <Icon className="size-4" aria-hidden="true" />
