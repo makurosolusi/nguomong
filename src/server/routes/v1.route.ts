@@ -1,0 +1,66 @@
+import type { AnyElysia } from "elysia";
+import { MODEL_STEPS, NATIVE_MODEL } from "../../shared/tts.schema";
+import { ApiError, jsonResponse } from "../http/errors";
+import { EngineTimeoutError, QueueFullError, VOICES } from "../tts/engine";
+import { EmptyInputError, speak, speakSse, type SpeakResult } from "../tts/service";
+import { guard, type ApiContext } from "./context";
+import { parseSpeech, readSpeechBody } from "./speech.parse";
+
+const RETRY_AFTER_BUSY_SEC = 2;
+const MODEL_CREATED = 1_765_000_000; // fixed: OpenAI clients only need a number
+const GENDER = (id: string) => (id.startsWith("F") ? "female" : "male");
+
+/** Maps engine failures to API errors; anything else is rethrown with the request context. */
+function mapEngineError(err: unknown): never {
+  if (err instanceof ApiError) throw err;
+  if (err instanceof QueueFullError) throw ApiError.busy(RETRY_AFTER_BUSY_SEC);
+  if (err instanceof EmptyInputError) throw ApiError.invalid("input has no speakable text.", "input");
+  if (err instanceof EngineTimeoutError) throw new ApiError(504, "server_error", "timeout", "Synthesis timed out.");
+  throw err;
+}
+
+function audioHeaders(r: SpeakResult, requestId: string): Record<string, string> {
+  return {
+    "Content-Type": r.contentType,
+    "Cache-Control": "no-store, no-transform", // audio must never be cached or gzipped by a proxy
+    "X-Accel-Buffering": "no",
+    "X-AI-Generated": "true",
+    "X-TTS-Engine": NATIVE_MODEL,
+    "X-Request-Id": requestId,
+    "X-Queue-Ms": String(r.queueMs),
+    "X-Audio-Sample-Rate": String(r.sampleRate),
+  };
+}
+
+async function speech(req: Request, ctx: ApiContext): Promise<Response> {
+  guard(req, ctx);
+  const { request, sse } = parseSpeech(await readSpeechBody(req), ctx.config);
+  const engine = ctx.state.engine;
+  if (!ctx.state.isReady() || !engine) throw ApiError.notReady("The voice engine is not ready yet. Check /api/ready.");
+  const meta = ctx.meta(req);
+  meta.fields = { chars: request.input.length, voice: request.voice, lang: request.lang, steps: request.steps, format: request.format, sse };
+  let result: SpeakResult;
+  try {
+    result = await (sse ? speakSse : speak)(engine, request, req.signal);
+  } catch (err) {
+    return mapEngineError(err);
+  }
+  meta.fields = { ...meta.fields, chunks: result.chunks, queueMs: result.queueMs };
+  return new Response(result.stream, { headers: audioHeaders(result, meta.id) });
+}
+
+/** OpenAI-compatible routes under /v1. */
+export function registerV1(app: AnyElysia, ctx: ApiContext): AnyElysia {
+  return app
+    .post("/v1/audio/speech", ({ request }) => speech(request, ctx))
+    .get("/v1/models", ({ request }) => {
+      guard(request, ctx);
+      const data = Object.keys(MODEL_STEPS).map((id) => ({ id, object: "model", created: MODEL_CREATED, owned_by: "nguomong" }));
+      return jsonResponse({ object: "list", data });
+    })
+    .get("/v1/audio/voices", ({ request }) => {
+      guard(request, ctx);
+      const data = VOICES.map((id) => ({ id, object: "voice", gender: GENDER(id), sample_url: null }));
+      return jsonResponse({ object: "list", data, aliases: ctx.config.ttsVoiceAliases });
+    });
+}
