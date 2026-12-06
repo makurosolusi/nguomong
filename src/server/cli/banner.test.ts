@@ -23,6 +23,13 @@ describe("renderBanner", () => {
     expect(new Set(boxLines.map((l) => l.length)).size).toBe(1);
   });
 
+  test("setup box hints at the no-shell options and stays aligned with colour on", () => {
+    const out = renderBanner({ ...base, color: true, setup: { token: "ABCD-1234-EFGH", claimUrl: "http://x/setup?token=ABCD-1234-EFGH" } });
+    expect(stripAnsi(out)).toContain("No shell access? Set SETUP_ADMIN_EMAIL and SETUP_ADMIN_PASSWORD (or SETUP_TOKEN) and restart.");
+    const boxLines = stripAnsi(out).split("\n").filter((l) => l.startsWith("|") || l.startsWith("+"));
+    expect(new Set(boxLines.map((l) => l.length)).size).toBe(1);
+  });
+
   test("config sources are summarised by count, never by value", () => {
     const sources = {
       port: { kind: "flag", detail: "--port" }, host: { kind: "env", detail: "HOST" }, dataDir: { kind: "default", detail: "default" },

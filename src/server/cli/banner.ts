@@ -54,6 +54,7 @@ export function renderBanner(b: BannerInput): string {
       `Setup token: ${bold(c, s.token)}`,
       ...(s.tokenFile ? [`Also in: ${s.tokenFile}`] : []),
       `Or run: ${b.name} setup-token`,
+      "No shell access? Set SETUP_ADMIN_EMAIL and SETUP_ADMIN_PASSWORD (or SETUP_TOKEN) and restart.",
     ], c));
   }
   for (const w of b.warnings ?? []) out.push(yellow(c, `warning: ${w}`));
