@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { listAudit } from "../audit";
 import { schema } from "../db";
 import { runWithClaim } from "./claim-context";
+import { ALREADY_CLAIMED_MESSAGE } from "./claim.hooks";
 import { claimWithPassword, runHeadlessClaim } from "./headless";
 import { getInstance, holdsLease, releaseLease, takeLease } from "./instance.service";
 import { claimCookieHeader, ensureSetupToken, exchangeToken, createTokenLimiter, readClaimCookie } from "./setup-token";
@@ -136,7 +137,7 @@ describe("after the claim", () => {
     expect(await b.claim.allowAuthRequest(social("/api/auth/sign-in/email"))).toBeUndefined();
     expect((await signUp(b.holder, "o@example.com")).status).toBe(200);
     expect(roleOf(b.db, "o@example.com")).toBe("user");
-    await expect(runWithClaim({ method: "google", cookieValid: false }, () => b.claim.beforeUserCreate({ email: "o@example.com", emailVerified: true }, null))).resolves.toEqual({ role: "user" });
+    await expect(runWithClaim({ method: "google", cookieValid: false }, () => b.claim.beforeUserCreate({ email: "o@example.com", emailVerified: true }, null))).rejects.toThrow(ALREADY_CLAIMED_MESSAGE); // a claim attempt straddling someone else's claim is refused, never downgraded to a plain user
     expect(users(b.db).filter((u) => u.role === "super_admin")).toHaveLength(1);
   });
 });
@@ -152,6 +153,8 @@ describe("headless", () => {
     expect(getInstance(b.db)?.claimMethod).toBe("headless");
     expect(b.db.select().from(schema.settings).where(eq(schema.settings.key, "APP_NAME")).get()?.value).toBe("Suara");
     expect(lines.join("\n")).not.toContain(PASSWORD);
+    expect(lines.join("\n")).not.toContain("root@example.com"); // Rule 12: the claim log carries the user id, not the email
+    expect(lines.find((l) => l.includes("claimed by headless setup"))).toContain(getInstance(b.db)?.ownerUserId as string);
   });
 
   test("not configured does nothing", async () => {

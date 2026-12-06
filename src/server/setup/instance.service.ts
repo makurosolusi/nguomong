@@ -5,6 +5,7 @@ import { WizardDraftSchema } from "../../shared/setup.schema";
 import { audit } from "../audit";
 import type { AppDb } from "../db";
 import { claimSession, instanceState, settings } from "../db/schema";
+import type { Logger } from "../logger";
 import { DbSettingsStore } from "../settings";
 import { tokenFilePath } from "./setup-token";
 
@@ -88,17 +89,31 @@ export function finishClaim(tx: Tx, i: FinishClaimInput): void {
 /** After the claim commits: the plaintext token must not outlive it. */
 export const deleteTokenFile = (dataDir: string): void => rmSync(tokenFilePath(dataDir), { force: true });
 
-/** Settings from the saved wizard draft (`instance_state.wizard_json`); an incomplete or invalid draft contributes nothing. */
-export function wizardSettingsOf(db: AppDb): Record<string, string> {
+/** True for an absolute http(s) URL (a draft BASE_URL becomes OAuth callbacks and links, so no other scheme is acceptable). */
+const isHttpUrl = (s: string): boolean => {
+  try {
+    return ["http:", "https:"].includes(new URL(s).protocol);
+  } catch {
+    return false;
+  }
+};
+
+/** Settings from the saved wizard draft (`instance_state.wizard_json`); an incomplete, corrupt or non-http(s) draft contributes nothing (a warning says why). */
+export function wizardSettingsOf(db: AppDb, logger?: Pick<Logger, "warn">): Record<string, string> {
   const raw = getInstance(db)?.wizardJson ?? "{}";
   let json: unknown;
   try {
     json = JSON.parse(raw);
-  } catch {
+  } catch (e) {
+    logger?.warn("wizard draft is not valid JSON; ignoring it", { error: e instanceof Error ? e.message : String(e), length: raw.length });
     return {};
   }
   const draft = WizardDraftSchema.safeParse(json);
   if (!draft.success) return {};
+  if (!isHttpUrl(draft.data.baseUrl)) {
+    logger?.warn("wizard draft baseUrl is not an http(s) URL; ignoring the draft", { scheme: draft.data.baseUrl.split(":")[0] });
+    return {};
+  }
   return Object.fromEntries(Object.entries(WIZARD_KEYS).map(([field, key]) => [key, String(draft.data[field as keyof typeof WIZARD_KEYS])]));
 }
 

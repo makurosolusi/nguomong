@@ -59,6 +59,19 @@ describe("last super_admin", () => {
     expect(t.audits()).toEqual([]);
   });
 
+  test("a banned super_admin does not count: the only active one cannot be banned, demoted or deleted", () => {
+    const t = makeApp([{ id: "sa", role: "super_admin" }, { id: "sa2", role: "super_admin" }]);
+    t.db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, "sa2")).run();
+    expect(lastError(() => banUser(t.db, cli, "sa"))).toEqual([409, "last_super_admin"]);
+    expect(lastError(() => setUserRole(t.db, cli, "sa", "admin"))).toEqual([409, "last_super_admin"]);
+    expect(lastError(() => deleteUser(t.db, cli, "sa"))).toEqual([409, "last_super_admin"]);
+    expect(lastError(() => deleteUser(t.db, cli, "sa2"))).toBe("no error"); // removing the already-banned one locks nobody out
+    // an expired temporary ban counts as active again
+    const t2 = makeApp([{ id: "sa", role: "super_admin" }, { id: "sa2", role: "super_admin" }]);
+    t2.db.update(schema.user).set({ banned: true, banExpires: new Date(Date.now() - 1000) }).where(eq(schema.user.id, "sa2")).run();
+    expect(lastError(() => banUser(t2.db, cli, "sa"))).toBe("no error");
+  });
+
   test("once a second super_admin exists the first can be demoted; role change is audited with from/to", () => {
     const t = makeApp([{ id: "sa", role: "super_admin" }, { id: "usr", role: "user" }]);
     setUserRole(t.db, cli, "usr", "super_admin");

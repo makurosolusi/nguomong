@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { APIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { audit } from "../audit";
 import { FakeAuth } from "../app.fixtures";
@@ -13,23 +15,19 @@ import { LogRing } from "../logger/ring";
 import { DbSettingsStore } from "../settings";
 import { ServiceState } from "../tts/service/state";
 import { docsRoute } from "./docs.route";
-import { devRoutes, type DevAuth, type DevPolicy } from "./dev.route";
+import { devRoutes, type DevAuth } from "./dev.route";
 
 let dir: string;
 let db: AppDb;
 let ring: LogRing;
-let setRoleCalls: [string, string][];
-let policyRefuses: boolean;
+let impersonateError: Error | null;
 const sessions = new FakeAuth();
 
 const fakeAuth: DevAuth = {
   smtpConfigured: false,
-  setRole: async (_req, id, role) => void setRoleCalls.push([id, role]),
-  impersonate: async () => new Response("{}", { headers: { "set-cookie": "session=imp; Path=/" } }),
-};
-const policy: DevPolicy = {
-  assertNotLastSuperAdmin() {
-    if (policyRefuses) throw new ApiError(409, "invalid_request_error", "last_super_admin", "Cannot demote the last developer.");
+  impersonate: async () => {
+    if (impersonateError) throw impersonateError;
+    return new Response("{}", { headers: { "set-cookie": "session=imp; Path=/" } });
   },
 };
 
@@ -47,7 +45,7 @@ async function boot(env: Record<string, string> = {}) {
   const app = createApp({
     config: { ttsApiKeys: [], nodeEnv: "production", trustProxy: false, defaultTtsLang: "id", ttsDefaultSteps: 8, ttsVoiceAliases: {} },
     state, logger, socketIp: () => "127.0.0.1",
-    plugins: [attach, devRoutes({ db, runtime, store, auth: fakeAuth, logs: ring, requireSuperAdmin: guard, policy }), docsRoute],
+    plugins: [attach, devRoutes({ db, runtime, store, auth: fakeAuth, logs: ring, requireSuperAdmin: guard }), docsRoute],
   });
   const call = (path: string, init: RequestInit = {}) => app.handle(new Request(`http://localhost${path}`, { ...init, headers: { "x-role": "super_admin", "content-type": "application/json", ...init.headers as Record<string, string> } }));
   return { call, runtime };
@@ -60,8 +58,7 @@ beforeEach(() => {
   migrate(db);
   ensureInstanceRow(db);
   ring = new LogRing();
-  setRoleCalls = [];
-  policyRefuses = false;
+  impersonateError = null;
   for (const [id, role] of [["dev1", "super_admin"], ["dev2", "super_admin"], ["u1", "user"]] as const) {
     db.insert(schema.user).values({ id, name: id, email: `${id}@x.test`, role }).run();
   }
@@ -127,20 +124,27 @@ describe("users", () => {
     expect(p2).toMatchObject({ items: [{ id: "u1", role: "user" }], nextCursor: null });
   });
 
-  test("role change goes through the policy, then is applied and audited", async () => {
+  test("role change is atomic: the last active super_admin is refused with nothing written, otherwise applied and audited", async () => {
     const { call } = await boot();
-    policyRefuses = true;
-    const refused = await call("/api/dev/users/dev2/role", send("POST", { role: "user" }));
+    db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, "dev2")).run(); // a banned super_admin does not count
+    const refused = await call("/api/dev/users/dev1/role", send("POST", { role: "user" }));
     expect(refused.status).toBe(409);
-    expect(setRoleCalls).toEqual([]);
+    expect(db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, "dev1")).get()?.role).toBe("super_admin");
     expect(db.select().from(schema.auditLog).all()).toHaveLength(0);
 
-    policyRefuses = false;
     expect((await call("/api/dev/users/u1/role", send("POST", { role: "admin" }))).status).toBe(200);
-    expect(setRoleCalls).toEqual([["u1", "admin"]]);
+    expect(db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, "u1")).get()?.role).toBe("admin");
     expect(db.select().from(schema.auditLog).get()).toMatchObject({ action: "user.role_change", actorUserId: "dev1", targetId: "u1" });
     expect((await call("/api/dev/users/u1/role", send("POST", { role: "root" }))).status).toBe(400);
     expect((await call("/api/dev/users/ghost/role", send("POST", { role: "user" }))).status).toBe(404);
+  });
+
+  test("a better-auth refusal while impersonating is a 4xx, not a 500", async () => {
+    const { call } = await boot();
+    impersonateError = new APIError("FORBIDDEN", { message: "You cannot impersonate admins" });
+    const res = await call("/api/dev/users/u1/impersonate", send("POST"));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: "impersonation_failed" } });
   });
 
   test("impersonation: refused for a super_admin, cookie forwarded and audited otherwise", async () => {

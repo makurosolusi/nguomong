@@ -13,6 +13,7 @@ import type { AppConfig, ConfigRuntime } from "../config";
 import { instanceState, user as userTable } from "../db/schema";
 import type { AppDb } from "../db";
 import { parseBody } from "../guards/request.parse";
+import { clientIp, isLocalRequest, isLoopback } from "../http/auth";
 import { ApiError, jsonResponse } from "../http/errors";
 import type { RateLimiter } from "../http/rate-limit";
 import type { Logger } from "../logger";
@@ -75,10 +76,16 @@ export const setupRoutes = (d: SetupRouteDeps): AppPlugin => (app: AnyElysia, ct
   };
   /** A live claim cookie, or the development first-login exception (direct loopback peer). */
   const hasAccess = (req: Request): boolean =>
-    verifyClaimSession(db, readClaimCookie(req)) || (claim.mode() === "first_login" && firstLoginPermitted(cfg(), ctx.socketIp(req)));
+    verifyClaimSession(db, readClaimCookie(req)) || (claim.mode() === "first_login" && firstLoginPermitted(cfg(), isLocalRequest(req, ctx.socketIp(req)) ? ctx.socketIp(req) : undefined));
   const requireAccess = (req: Request) => {
     open();
     if (!hasAccess(req)) throw new ApiError(401, "invalid_request_error", "claim_session_required", "Open the setup link first to start a setup session.");
+  };
+  /** Claim address: a request with proxy headers (same-host tunnel) never reports the loopback peer, or first_login would accept it. */
+  const claimIp = (req: Request): string | undefined => {
+    if (isLocalRequest(req, ctx.socketIp(req))) return ipOf(req, ctx);
+    const ip = clientIp(req, ctx.socketIp(req), true);
+    return isLoopback(ip) ? "proxied" : ip;
   };
   const googleLock = () => settingsView(runtime).find((s) => s.key === "googleClientId")?.lockedBy ?? null;
 
@@ -161,7 +168,7 @@ export const setupRoutes = (d: SetupRouteDeps): AppPlugin => (app: AnyElysia, ct
       const cookieValid = verifyClaimSession(db, readClaimCookie(request));
       const headers = new Headers({ "Cache-Control": "no-store" });
       try {
-        await claimWithPassword(holder, claim, { ...body, init: { method: "password", cookieValid, ip: ipOf(request, ctx), ua: request.headers.get("user-agent") ?? undefined } });
+        await claimWithPassword(holder, claim, { ...body, init: { method: "password", cookieValid, ip: claimIp(request), ua: request.headers.get("user-agent") ?? undefined } });
         // A sign-up that lands right after someone else's claim succeeds as a plain user (the create hook only refuses *during* a claim): it must not be treated as the owner.
         const owner = db.select({ email: userTable.email }).from(userTable).where(eq(userTable.id, getInstance(db)?.ownerUserId ?? "")).get();
         if (owner?.email !== body.email.toLowerCase()) throw new ApiError(409, "invalid_request_error", "already_claimed", ALREADY_CLAIMED_MESSAGE);

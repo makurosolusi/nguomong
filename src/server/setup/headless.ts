@@ -3,7 +3,7 @@ import type { AppConfig } from "../config";
 import type { AppDb } from "../db";
 import type { Logger } from "../logger";
 import type { InstanceClaimPort, ServerClaimInit } from "./claim.hooks";
-import { isClaimed } from "./instance.service";
+import { getInstance, isClaimed } from "./instance.service";
 
 export interface PasswordClaim {
   name: string;
@@ -42,6 +42,6 @@ export async function runHeadlessClaim(d: HeadlessDeps): Promise<HeadlessResult>
   } catch (e) {
     throw new Error(`headless claim for ${email} failed: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
-  d.logger.info("instance claimed by headless setup", { email });
+  d.logger.info("instance claimed by headless setup", { userId: getInstance(d.db)?.ownerUserId });
   return "claimed";
 }

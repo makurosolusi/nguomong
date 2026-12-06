@@ -14,9 +14,9 @@ export function authLookup(holder: AuthHolder, db: AppDb): AuthLookup {
         return err?.code === "RATE_LIMITED" ? { error: "rate_limited", retryAfterSec: Math.max(1, Math.ceil(err.details?.tryAgainIn ?? 1)) } : null;
       }
       const userId = res.key.referenceId;
-      const owner = db.select({ banned: user.banned }).from(user).where(eq(user.id, userId)).get();
+      const owner = db.select({ banned: user.banned, banExpires: user.banExpires }).from(user).where(eq(user.id, userId)).get();
       if (!owner) return null; // owner deleted
-      return { userId, keyId: res.key.id, banned: owner.banned === true };
+      return { userId, keyId: res.key.id, banned: owner.banned === true && !(owner.banExpires && owner.banExpires.getTime() <= Date.now()) };
     },
     async sessionFromRequest(req) {
       const s = await holder.current.api.getSession({ headers: req.headers });
