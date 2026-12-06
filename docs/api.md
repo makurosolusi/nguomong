@@ -136,7 +136,7 @@ Quick tunnels do not support SSE; see [cloudflare](cloudflare.md).
  "engine":{"state":"idle","workers":0,"warm":0,"queued":0,"active":0}}
 ```
 
-`assets.state` is `ready`, `downloading`, `missing` or `error` (with `error` text). `engine.state` is `idle`, `loading`, `ready` or `error`. `bytesTotal` above is illustrative.
+`assets.state` is `ready`, `downloading`, `missing` or `error` (with an `error` of the form `<code>: <message>`, for example `asset_download_failed: ...`; URLs and paths are only in the server log). `engine.state` is `idle`, `loading`, `ready` or `error`. `bytesTotal` above is illustrative.
 
 ## GET /api/meta
 
@@ -179,6 +179,7 @@ Every error uses the OpenAI shape. `param` is the offending field or `null`.
 | 429 | `server_busy` | `server_error` | The synthesis queue is full (`TTS_QUEUE_MAX`). `Retry-After: 2`. |
 | 500 | `internal_error` | `server_error` | Unexpected failure. |
 | 503 | `model_not_ready` | `server_error` | Assets are missing or the engine is still loading. `Retry-After: 5`. Check `/api/ready`. |
+| 503 | `too_many_streams` | `server_error` | `GET /api/assets/events` already has 32 open streams. `Retry-After: 5`. Streams close after 10 minutes. |
 | 504 | `timeout` | `server_error` | The first chunk was not ready within `TTS_REQUEST_TIMEOUT_MS`. |
 
 Errors are only possible before the response headers go out. If synthesis fails later, the body stops early under a `200`; the server logs `response stream failed`. If the client disconnects, the server stops the remaining work and logs `request cancelled`.

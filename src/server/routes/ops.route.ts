@@ -2,17 +2,23 @@ import type { AnyElysia } from "elysia";
 import { AUDIO_FORMATS, MAX_INPUT_CHARS, NATIVE_MODEL, SPEED_LIMITS, STEPS_LIMITS } from "../../shared/tts.schema";
 import { APP_VERSION } from "../cli/help";
 import { authRequired } from "../http/auth";
-import { jsonResponse } from "../http/errors";
+import { ApiError, jsonResponse } from "../http/errors";
 import { LANGS, VOICES, type VoiceId } from "../tts/engine";
 import type { AssetsView } from "../tts/service/state";
 import { guard, type ApiContext } from "./context";
 
 const SSE_HEARTBEAT_MS = 15_000;
+/** Concurrent /api/assets/events streams; each holds a socket and a timer, and the endpoint is unauthenticated. */
+export const MAX_SSE_SUBSCRIBERS = 32;
+/** A stream is closed after this long; EventSource clients reconnect, abandoned ones do not pile up. */
+export const SSE_MAX_LIFETIME_MS = 10 * 60_000;
 const enc = new TextEncoder();
 const GENDER = (id: string): "female" | "male" => (id.startsWith("F") ? "female" : "male");
 
 /** SSE of the assets view: current value first, every change after, closes once ready. */
 function assetsEvents(ctx: ApiContext, signal: AbortSignal): Response {
+  if (ctx.state.subscriberCount >= MAX_SSE_SUBSCRIBERS)
+    throw new ApiError(503, "server_error", "too_many_streams", "Too many open event streams. Retry shortly.", null, { "Retry-After": "5" });
   let cleanup = () => {};
   const stream = new ReadableStream<Uint8Array>({
     start(c) {
@@ -24,10 +30,21 @@ function assetsEvents(ctx: ApiContext, signal: AbortSignal): Response {
         }
       };
       const unsub = ctx.state.subscribe(send);
-      const beat = setInterval(() => c.enqueue(enc.encode(": keep-alive\n\n")), SSE_HEARTBEAT_MS);
+      const beat = setInterval(() => {
+        try {
+          c.enqueue(enc.encode(": keep-alive\n\n"));
+        } catch {
+          cleanup(); // the stream was already closed or errored: stop beating into it
+        }
+      }, SSE_HEARTBEAT_MS);
+      const expire = setTimeout(() => {
+        cleanup();
+        c.close();
+      }, SSE_MAX_LIFETIME_MS);
       cleanup = () => {
         unsub();
         clearInterval(beat);
+        clearTimeout(expire);
       };
       signal.addEventListener("abort", cleanup, { once: true });
       send(ctx.state.assetsView());

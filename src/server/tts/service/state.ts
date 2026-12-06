@@ -54,6 +54,10 @@ export class ServiceState {
     for (const fn of this.subs) fn(view);
   }
 
+  get subscriberCount(): number {
+    return this.subs.size;
+  }
+
   subscribe(fn: (a: AssetsView) => void): () => void {
     this.subs.add(fn);
     return () => void this.subs.delete(fn);

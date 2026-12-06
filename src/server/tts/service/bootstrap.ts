@@ -45,6 +45,13 @@ export interface Startup {
   stop(): Promise<void>;
 }
 
+/** What /api/ready and the SSE stream may show: a stable code plus a human sentence. Causes (URLs, paths) stay in the server log. */
+const PUBLIC_ERRORS = {
+  assetDownload: "asset_download_failed: Downloading the model files failed. Check the server log.",
+  assetCheck: "asset_check_failed: Checking the model files failed. Check the server log.",
+  engineStart: "engine_start_failed: The voice engine failed to start. Check the server log.",
+} as const;
+
 const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
@@ -75,8 +82,8 @@ export function startBackground(opts: {
         logger.info("engine ready", { workers: engine.stats().workers });
       } catch (e) {
         state.engineState = "error";
-        state.engineError = errMessage(e);
-        logger.error("engine failed to start", { error: state.engineError });
+        state.engineError = PUBLIC_ERRORS.engineStart;
+        logger.error("engine failed to start", { error: errMessage(e) });
       }
     })();
     return engineLoading;
@@ -111,7 +118,7 @@ export function startBackground(opts: {
       logger.info("asset download finished", { ready: status.ready });
     } catch (e) {
       logger.error("asset download failed", { error: errMessage(e) });
-      await publish(lastStatus, { downloading: false, error: errMessage(e) });
+      await publish(lastStatus, { downloading: false, error: PUBLIC_ERRORS.assetDownload });
     }
   };
 
@@ -129,7 +136,7 @@ export function startBackground(opts: {
       await publish(await assets.check(), { downloading: false });
     } catch (e) {
       logger.error("asset check failed", { error: errMessage(e) });
-      state.setAssets({ ...state.assetsView(), state: "error", error: errMessage(e) });
+      state.setAssets({ ...state.assetsView(), state: "error", error: PUBLIC_ERRORS.assetCheck });
       return;
     }
     if (!state.assetsView().ready && config.assetsAutoDownload) {
