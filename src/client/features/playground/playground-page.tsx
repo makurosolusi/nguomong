@@ -24,7 +24,9 @@ import { DEFAULT_SETTINGS, settingsFromMeta } from "./lib/settings";
 
 const LEFT = "min-w-0 lg:col-start-1";
 
-export function PlaygroundPage() {
+/** `inShell`: rendered inside AppShell, which already provides the header and the <main> landmark. */
+export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
+  const Main = inShell ? "div" : "main";
   const { t } = useTranslation();
   const theme = useTheme();
   const meta = useMeta();
@@ -108,8 +110,8 @@ export function PlaygroundPage() {
       <a href="#composer-text" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
         {t("app.skip")}
       </a>
-      <AppHeader themePref={theme.pref} onTheme={theme.setPref} ready={ready.state?.ready ?? null} />
-      <main className="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 pb-32 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-10">
+      {!inShell && <AppHeader themePref={theme.pref} onTheme={theme.setPref} ready={ready.state?.ready ?? null} />}
+      <Main className="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 pb-32 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-10">
         {meta.auth.required && (
           <div className={LEFT}>
             <ApiKeyBar apiKey={apiKey} onChange={setApiKey} focusSignal={keyFocus} />
@@ -171,7 +173,7 @@ export function PlaygroundPage() {
           />
           <p className="text-center text-xs text-muted">{t("app.notice")}</p>
         </div>
-      </main>
+      </Main>
       <MobileBar>
         <GenerateButton generating={synth.generating} disabled={text.length > meta.limits.maxInput} onGenerate={generate} onStop={stop} className="flex-1 !py-3.5" />
         <MobileBar.Play enabled={!!take && clock.duration > 0} playing={clock.playing} ended={clock.ended} onToggle={togglePlay} />
