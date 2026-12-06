@@ -205,6 +205,16 @@ describe("rate limit", () => {
     expect((await errorOf(limited)).code).toBe("rate_limit_exceeded");
   });
 
+  test("failed auth attempts count against the per-IP limit (key guessing is throttled)", async () => {
+    const limiter = new RateLimiter(3, 0.001, () => 0);
+    const t = createTestApp({ keys: ["right"], limiter, ip: "203.0.113.9" });
+    const guess = (k: string) => t.call("/v1/models", { headers: { Authorization: `Bearer ${k}` } });
+    for (const k of ["a", "b", "c"]) expect((await guess(k)).status).toBe(401);
+    const blocked = await guess("d");
+    expect(blocked.status).toBe(429);
+    expect((await errorOf(await guess("right"))).code).toBe("rate_limit_exceeded"); // even the right key waits for the IP bucket
+  });
+
   test("bucket refills over time", () => {
     let now = 0;
     const l = new RateLimiter(1, 1, () => now);
