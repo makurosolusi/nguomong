@@ -9,6 +9,7 @@ import { authClient, callAuth } from "../auth/auth.client";
 import { authErrorMessage, type AuthFailure } from "../auth/auth.errors";
 import { useAuthT } from "../auth/use-auth-t";
 import "./profile.strings";
+import { isNotFresh, useReauth } from "./reauth";
 import { parseDevice, relativeTime, sortSessions, type SessionRow } from "./sessions.format";
 
 const SESSIONS_KEY = ["auth", "sessions"] as const;
@@ -28,25 +29,31 @@ async function loadSessions(): Promise<{ rows: SessionRow[]; currentId: string |
 const MOBILE = new Set(["iOS", "Android"]);
 
 /** Active sessions: device, IP, last activity, revoke one, revoke all others. */
-export function SessionsPanel() {
+export function SessionsPanel({ email }: { email: string }) {
   const { t, i18n } = useTranslation("profile");
   const tr = useAuthT();
   const qc = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmOthers, setConfirmOthers] = useState(false);
+  const reauth = useReauth(email);
   const { data, error, isPending, refetch } = useQuery({ queryKey: SESSIONS_KEY, queryFn: loadSessions, retry: false });
 
-  const revoke = async (row: SessionRow) => {
+  const revoke = async (row: SessionRow): Promise<void> => {
     setBusyId(row.id);
     const res = await callAuth(() => authClient.revokeSession({ token: row.token }));
     setBusyId(null);
-    if (!res.ok) return toast.error(authErrorMessage(res.failure, tr));
+    if (!res.ok && isNotFresh(res.failure)) return reauth.ask(() => revoke(row));
+    if (!res.ok) {
+      toast.error(authErrorMessage(res.failure, tr));
+      return;
+    }
     toast.success(t("sessions.revoked"));
     await qc.invalidateQueries({ queryKey: SESSIONS_KEY });
   };
 
-  const revokeOthers = async () => {
+  const revokeOthers = async (): Promise<void> => {
     const res = await callAuth(() => authClient.revokeOtherSessions());
+    if (!res.ok && isNotFresh(res.failure)) return reauth.ask(revokeOthers);
     if (!res.ok) throw new Error(authErrorMessage(res.failure, tr));
     toast.success(t("sessions.revokedOthers"));
     await qc.invalidateQueries({ queryKey: SESSIONS_KEY });
@@ -56,7 +63,7 @@ export function SessionsPanel() {
   const others = rows.filter((r) => r.id !== data?.currentId).length;
 
   return (
-    <section aria-labelledby="sessions-title" className="grid gap-4">
+    <section aria-labelledby="sessions-title" className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="sessions-title" className="font-display text-lg font-semibold">
@@ -81,12 +88,18 @@ export function SessionsPanel() {
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] px-3 py-2.5 text-sm text-danger">
           <span>{error instanceof SessionsError ? authErrorMessage(error.failure, tr) : t("sessions.loadFailed")}</span>
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {t("sessions.retry")}
-          </Button>
+          {error instanceof SessionsError && isNotFresh(error.failure) ? (
+            <Button variant="outline" size="sm" onClick={() => reauth.ask(() => void refetch())}>
+              {t("reauth.confirm")}
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              {t("sessions.retry")}
+            </Button>
+          )}
         </div>
       )}
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {rows.map((row) => {
           const current = row.id === data?.currentId;
           const { browser, os } = parseDevice(row.userAgent);
@@ -125,6 +138,7 @@ export function SessionsPanel() {
         destructive
         onConfirm={revokeOthers}
       />
+      {reauth.dialog}
     </section>
   );
 }
