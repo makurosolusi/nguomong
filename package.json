@@ -9,7 +9,12 @@
     "test": "bun test src scripts",
     "build:binary": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:generate": "drizzle-kit generate && bun scripts/db-bundle.ts",
+    "db:bundle": "bun scripts/db-bundle.ts",
+    "db:migrate": "bun src/server/main.ts migrate up",
+    "db:studio": "drizzle-kit studio",
+    "cli": "bun src/server/main.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.29",
