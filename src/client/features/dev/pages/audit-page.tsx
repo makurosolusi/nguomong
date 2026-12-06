@@ -2,6 +2,7 @@ import { ChevronRight, ScrollText, SearchX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Input, Select, cn } from "../../../components/ui";
+import { UserRef } from "../components/user-ref";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "../components/page-chrome";
 import { AUDIT_ACTIONS, auditActionKey, auditTone, relativeTime } from "../dev.logic";
 import { useAuditLog } from "../dev.queries";
@@ -91,11 +92,13 @@ function AuditRow({ row }: { row: AuditItem }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={TONE_VARIANT[auditTone(row.action)]}>{label}</Badge>
-            {row.targetType && <span className="truncate font-mono text-xs text-muted">{row.targetType}{row.targetId ? `:${row.targetId}` : ""}</span>}
+            {row.targetType && <span className="truncate font-mono text-xs text-muted">{row.targetType}{row.targetId && row.targetType !== "user" ? `:${row.targetId}` : ""}</span>}
+            {row.targetId && row.targetType === "user" && <UserRef id={row.targetId} name={row.targetName} email={row.targetEmail} className="text-xs text-muted" />}
           </div>
-          <p className="mt-1 truncate text-xs text-muted">
-            {tr("audit.actor")}: <span className="font-mono">{row.actorUserId ?? tr("audit.system")}</span>
-            {row.ip && <> · <span className="font-mono">{row.ip}</span></>}
+          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted">
+            <span className="shrink-0">{tr("audit.actor")}:</span>
+            {row.actorUserId ? <UserRef id={row.actorUserId} name={row.actorName} email={row.actorEmail} /> : tr("audit.system")}
+            {row.ip && <span className="hidden shrink-0 font-mono sm:inline">· {row.ip}</span>}
           </p>
         </div>
         <time dateTime={new Date(row.createdAt).toISOString()} title={absolute} className="shrink-0 text-xs text-muted tabular-nums">
@@ -109,7 +112,7 @@ function AuditRow({ row }: { row: AuditItem }) {
           ) : (
             <p className="text-xs text-muted">{tr("audit.noData")}</p>
           )}
-          <p className="mt-2 text-[0.7rem] text-muted">{absolute}{row.userAgent ? ` · ${row.userAgent}` : ""}</p>
+          <p className="mt-2 text-[0.7rem] break-all text-muted">{absolute}{row.ip ? ` · ${row.ip}` : ""}{row.userAgent ? ` · ${row.userAgent}` : ""}</p>
         </div>
       )}
     </li>

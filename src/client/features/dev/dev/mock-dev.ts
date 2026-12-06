@@ -61,6 +61,10 @@ const audit = Array.from({ length: 140 }, (_, i) => ({
   id: 140 - i,
   createdAt: new Date(Date.now() - i * 1_800_000).toISOString(),
   actorUserId: i % 9 === 0 ? null : ME,
+  actorName: i % 9 === 0 ? null : "Dewi",
+  actorEmail: i % 9 === 0 ? null : "dewi@example.com",
+  targetName: null as string | null,
+  targetEmail: null as string | null,
   action: AUDIT_ACTIONS[i % AUDIT_ACTIONS.length] as string,
   targetType: i % 3 === 0 ? "setting" : "user",
   targetId: i % 3 === 0 ? "ttsWorkers" : `usr_${String(i % 12).padStart(3, "0")}`,
@@ -121,7 +125,7 @@ export function createMockDev() {
         engine: { state: "ready", workers: 2, warm: 2, queued: 0, active: 1 },
         configSources: { default: 16, db: 1, env: 2, envfile: 1, flag: 1, autoenv: 1 },
         smtp: { configured: false, noticeKey: "dev.smtpNotConfigured" },
-        instance: { state: "claimed", ownerUserId: ME, claimMethod: "token", claimedAt: new Date(Date.now() - 600_000).toISOString() },
+        instance: { state: "claimed", ownerUserId: ME, ownerName: "Dewi", ownerEmail: "dewi@example.com", claimMethod: "token", claimedAt: new Date(Date.now() - 600_000).toISOString() },
       }),
     )
     .get("/api/dev/users", ({ request }) => page([...users].sort((a, b) => a.id.localeCompare(b.id)), new URL(request.url).searchParams, false))
