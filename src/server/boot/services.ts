@@ -7,6 +7,7 @@ import { resolveSecret } from "../auth/secret";
 import type { AppConfig, ConfigRuntime } from "../config";
 import { ensureInstanceRow, migrate, openDb, type AppDb } from "../db";
 import type { Logger } from "../logger";
+import type { InstanceClaimPort } from "../setup/claim.hooks";
 import { DbSettingsStore } from "../settings";
 import { UsageBuffer } from "../usage";
 import { authLookup } from "./auth-lookup";
@@ -20,6 +21,8 @@ export interface Services {
   dbPath: string;
   logger: Logger;
   holder: AuthHolder;
+  /** The real claim port when `makeClaim` was given. */
+  claim?: InstanceClaimPort;
   auth: AuthLookup;
   usage: UsageBuffer;
   /** Flushes usage, then closes the database. Call after the last request finished. */
@@ -31,6 +34,8 @@ export interface ServicesOptions {
   logger: Logger;
   /** Real instance-claim implementation (setup tasks); defaults to "always claimed". */
   claim?: ClaimPort;
+  /** Builds the real claim port once the DB is open (it needs the DB and the live config); wins over `claim`. */
+  makeClaim?: (db: AppDb, config: () => AppConfig) => InstanceClaimPort;
 }
 
 /**
@@ -48,12 +53,13 @@ export async function composeServices(initial: AppConfig, opts: ServicesOptions)
     if (runtime) await runtime.withSettings(new DbSettingsStore(db));
     const config = runtime?.config ?? initial;
     const secret = resolveSecret(config.betterAuthSecret, config.dataDir);
-    const holder = new AuthHolder(config, { db, logger, secret, claim: opts.claim ?? noClaimPort });
+    const claim = opts.makeClaim?.(db, () => runtime?.config ?? config);
+    const holder = new AuthHolder(config, { db, logger, secret, claim: claim ?? opts.claim ?? noClaimPort });
     if (runtime) holder.watch(runtime);
     const usage = new UsageBuffer(db, logger);
     usage.start();
     return {
-      config, runtime, db, dbPath: initial.dbPath, logger, holder, usage, auth: authLookup(holder, db),
+      config, runtime, db, dbPath: initial.dbPath, logger, holder, claim, usage, auth: authLookup(holder, db),
       close() {
         try {
           usage.stop();

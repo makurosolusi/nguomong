@@ -3,8 +3,9 @@ import { createApp } from "./app";
 import { authPlugin } from "./auth/auth.holder";
 import type { ClaimPort } from "./auth/claim-port";
 import { cliSettingsStore } from "./boot/cli-settings";
-import { startupBanner } from "./boot/banner";
+import { startupBanner, type SetupBanner } from "./boot/banner";
 import { composeServices, type Services } from "./boot/services";
+import { wireServer } from "./boot/wire";
 import { runCli, registerServe } from "./cli";
 import { APP_VERSION } from "./cli/help";
 import "./cli/commands";
@@ -14,11 +15,17 @@ import { authWarnings } from "./http/auth";
 import { RateLimiter } from "./http/rate-limit";
 import { MAX_REQUEST_BODY_BYTES } from "./routes/speech.parse";
 import { createLogger, type Logger } from "./logger";
+import { LogRing } from "./logger/ring";
+import { createClaimPort } from "./setup/claim.hooks";
+import { runHeadlessClaim } from "./setup/headless";
+import { isClaimed } from "./setup/instance.service";
+import { ensureSetupToken } from "./setup/setup-token";
 import {
   createAssetManager, createEngine, startBackground,
   type AssetSource, type ClosableEngine, type Startup,
 } from "./tts/service/bootstrap";
 import { ServiceState } from "./tts/service/state";
+import { webRoutes } from "./web";
 
 /** How long in-flight streams may keep running after SIGINT/SIGTERM before connections are cut. */
 export const SHUTDOWN_GRACE_MS = 30_000;
@@ -30,6 +37,8 @@ export interface RunningServer {
   state: ServiceState;
   startup: Startup;
   services: Services;
+  /** Setup token and claim link while a token-mode instance is still unclaimed (for the banner). */
+  setup?: SetupBanner;
   /** Stops accepting, lets in-flight streams finish (up to the grace period), then closes the engine. */
   stop(): Promise<void>;
 }
@@ -41,6 +50,7 @@ export interface ServerDeps {
   limiter?: RateLimiter;
   /** Config runtime of this process; when given, DB settings are applied and auth follows config changes. */
   runtime?: ConfigRuntime;
+  /** Overrides the claim port. Without it the real one is wired iff `runtime` is given (claim gate, setup/admin/dev routes, CSRF guard). */
   claim?: ClaimPort;
 }
 
@@ -48,19 +58,44 @@ const displayHost = (h: string) => (h === "0.0.0.0" || h === "::" ? "localhost" 
 
 /** Starts HTTP immediately; assets download and engine load continue in the background. */
 export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Promise<RunningServer> {
-  const logger = deps.logger ?? createLogger({ level: initial.logLevel, format: initial.logFormat });
-  const services = await composeServices(initial, { runtime: deps.runtime, logger, claim: deps.claim });
+  const logs = new LogRing();
+  const logger = deps.logger ?? createLogger({ level: initial.logLevel, format: initial.logFormat, ring: logs });
+  const wired = !!deps.runtime && !deps.claim;
+  const services = await composeServices(initial, {
+    runtime: deps.runtime, logger, claim: deps.claim,
+    makeClaim: wired ? (db, cfg) => createClaimPort({ db, config: cfg, logger }) : undefined,
+  });
   const config = services.config;
   mkdirSync(config.assetsDir, { recursive: true });
   const assets = deps.assets ?? createAssetManager(config);
   const state = new ServiceState();
-  const app = createApp({
-    config, state, logger, limiter: deps.limiter,
-    auth: services.auth, usage: services.usage, plugins: [authPlugin(services.holder)],
-  });
+  const claimed = () => isClaimed(services.db);
+  const live: { app?: ReturnType<typeof createApp> } = {}; // set below; the claim hook only runs after the first request
+  // D22: Bun static routes bypass Elysia hooks, so /setup is removed from the route table (boot when claimed, `reload` at claim time).
+  const dropSetupPage = () => live.app?.server?.reload({ routes: webRoutes({ setup: false }) } as never);
+  const wiring = wired && services.claim && services.runtime
+    ? wireServer({ ...services, claim: services.claim, runtime: services.runtime }, { logs, logger, onClaimed: dropSetupPage })
+    : undefined;
+  const app = (live.app = createApp({
+    config, state, logger, limiter: deps.limiter, auth: services.auth, usage: services.usage,
+    plugins: wiring?.plugins ?? [authPlugin(services.holder)], gate: wiring?.gate,
+    routes: wiring && claimed() ? webRoutes({ setup: false }) : undefined,
+  }));
+  const tokenInfo = wiring && services.claim?.mode() === "token" ? ensureSetupToken(services.db, { dataDir: config.dataDir, preset: config.setupToken }) : null;
   app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec, maxRequestBodySize: MAX_REQUEST_BODY_BYTES });
   const bun = app.server ?? undefined;
   const url = `http://${displayHost(config.host)}:${bun?.port ?? config.port}`;
+
+  if (wiring && services.claim) {
+    try {
+      await runHeadlessClaim({ db: services.db, holder: services.holder, claim: services.claim, config, logger });
+    } catch (e) {
+      logger.error("headless claim failed; the instance stays unclaimed", { error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  const setup: SetupBanner | undefined = tokenInfo && !claimed()
+    ? { token: tokenInfo.token, claimUrl: `${config.baseUrl ?? url}/setup?token=${tokenInfo.token}`, tokenFile: config.setupToken ? undefined : tokenInfo.file }
+    : undefined;
 
   const startup = startBackground({
     config, state, logger, assets,
@@ -87,7 +122,7 @@ export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Pr
       }
       logger.info("stopped");
     })());
-  return { url, state, startup, services, stop };
+  return { url, state, startup, services, setup, stop };
 }
 
 // `bun --hot` re-evaluates this module: stop the previous instance before starting a new one.

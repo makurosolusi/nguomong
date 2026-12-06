@@ -6,3 +6,6 @@ import "./db";
 import "./doctor";
 import "./completion";
 import "./docs";
+import "./setup";
+import "./user";
+import "./secret";
