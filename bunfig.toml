@@ -1,3 +1,7 @@
 # Bun's HTML-import bundler runs this plugin so `@import "tailwindcss"` works in src/client/styles.css.
 [serve.static]
 plugins = ["bun-plugin-tailwind"]
+
+[install]
+# bun-plugin-tailwind declares `bun` as a peer; auto-installing it puts a broken npm `bun` shim in node_modules/.bin that shadows the real runtime in package scripts.
+peer = false
