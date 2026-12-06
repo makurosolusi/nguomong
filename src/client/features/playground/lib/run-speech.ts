@@ -25,6 +25,27 @@ export interface RunResult {
   sampleRate: number;
   chunks: ChunkInfo[];
   metrics: HistoryMetrics;
+  /** False when the SSE stream ended without `speech.audio.done` (e.g. a proxy cut the connection). */
+  complete: boolean;
+}
+
+interface EventSink {
+  delta: (bytes: Uint8Array) => void;
+  chunk: (c: ChunkInfo) => void;
+}
+
+/** Feeds SSE events to `sink`; resolves true only if the terminal `speech.audio.done` event was seen. */
+export async function consumeSpeechEvents(events: AsyncIterable<{ data: string }>, sink: EventSink): Promise<boolean> {
+  for await (const ev of events) {
+    const parsed = SpeechEventSchema.safeParse(JSON.parse(ev.data));
+    if (!parsed.success) continue; // unknown extension events are ignored, as OpenAI clients do
+    const data = parsed.data;
+    if (data.type === "speech.audio.delta") sink.delta(base64ToBytes(data.audio));
+    else if (data.type === "nguomong.chunk")
+      sink.chunk({ text: data.text, startSec: data.start_ms / 1000, charStart: data.char_start, charEnd: data.char_end });
+    else return true; // speech.audio.done
+  }
+  return false;
 }
 
 const headerNumber = (header: string | null): number | null => {
@@ -46,28 +67,26 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
     const parts: Uint8Array[] = [];
     const chunks: ChunkInfo[] = [];
     let ttfaMs = 0;
+    let complete = true;
     let sampleRate = headerNumber(res.headers.get("x-audio-sample-rate")) ?? PCM_RATE;
     player.sampleRate = sampleRate;
 
     if (settings.stream && res.body) {
       const decoder = new S16Decoder();
-      for await (const ev of readSse(res.body)) {
-        const parsed = SpeechEventSchema.safeParse(JSON.parse(ev.data));
-        if (!parsed.success) continue; // unknown extension events are ignored, as OpenAI clients do
-        const data = parsed.data;
-        if (data.type === "speech.audio.delta") {
+      complete = await consumeSpeechEvents(readSse(res.body), {
+        delta(bytes) {
           if (ttfaMs === 0) {
             ttfaMs = performance.now() - t0;
             input.onFirstAudio();
           }
-          const bytes = base64ToBytes(data.audio);
           parts.push(bytes);
           player.push(decoder.push(bytes));
-        } else if (data.type === "nguomong.chunk") {
-          chunks.push({ text: data.text, startSec: data.start_ms / 1000, charStart: data.char_start, charEnd: data.char_end });
+        },
+        chunk(c) {
+          chunks.push(c);
           input.onChunk([...chunks]);
-        } else break; // speech.audio.done
-      }
+        },
+      });
     } else {
       const bytes = new Uint8Array(await res.arrayBuffer());
       ttfaMs = performance.now() - t0;
@@ -84,6 +103,7 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
       sampleRate,
       chunks,
       metrics: { queueWaitMs, ttfaMs, totalMs: performance.now() - t0, audioSec: player.duration },
+      complete,
     };
   } catch (err) {
     player.finish();
