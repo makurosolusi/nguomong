@@ -77,7 +77,7 @@ export function CreateKeyDialog({ onClose }: { onClose: () => void }) {
               <FormField label={t("create.expiry")} description={t("create.expiryHint")}>
                 {(w) => <Select {...w} value={expiry} onValueChange={setExpiry} options={EXPIRY_IDS.map((id) => ({ value: id, label: t(`create.expiryOptions.${id}`) }))} />}
               </FormField>
-              {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+              {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button variant="outline" onClick={requestClose} disabled={state.phase === "creating"}>{t("cancel", { ns: "ui" })}</Button>
                 <Button type="submit" variant="gradient" loading={state.phase === "creating"}>{t("create.submit")}</Button>

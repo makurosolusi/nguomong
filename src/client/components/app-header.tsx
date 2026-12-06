@@ -25,17 +25,17 @@ export function AppHeader({ themePref, onTheme, ready }: Props) {
         <Orb hues={[268, 190]} size={32} floating />
         <div className="leading-tight">
           <p className="font-display text-lg font-bold tracking-tight">{t("app.name")}</p>
-          <p className="hidden text-xs text-muted sm:block">{t("app.tagline")}</p>
+          <p className="hidden text-xs text-muted-foreground sm:block">{t("app.tagline")}</p>
         </div>
       </a>
       <span className="flex-1" />
       {ready !== null && (
-        <span className="hidden items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-muted sm:flex">
-          <span className={clsx("size-2 rounded-full", ready ? "bg-ok" : "animate-pulse bg-accent-b")} aria-hidden="true" />
+        <span className="hidden items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground sm:flex">
+          <span className={clsx("size-2 rounded-full", ready ? "bg-chart-2" : "animate-pulse bg-chart-2")} aria-hidden="true" />
           {ready ? t("header.statusReady") : t("header.statusWarming")}
         </span>
       )}
-      <span className="hidden items-center gap-1 text-muted lg:flex" title={t("header.shortcuts")} aria-label={t("header.shortcuts")}>
+      <span className="hidden items-center gap-1 text-muted-foreground lg:flex" title={t("header.shortcuts")} aria-label={t("header.shortcuts")}>
         <Keyboard className="size-4" aria-hidden="true" />
         <kbd className="kbd" title={t("shortcuts.generate")}>⌘/Ctrl ↵</kbd>
         <kbd className="kbd" title={t("shortcuts.playPause")}>Space</kbd>
@@ -53,7 +53,7 @@ export function AppHeader({ themePref, onTheme, ready }: Props) {
           </option>
         ))}
       </select>
-      <div role="group" aria-label={t("header.theme")} className="flex rounded-xl border border-line bg-surface-2/70 p-0.5">
+      <div role="group" aria-label={t("header.theme")} className="flex rounded-xl border border-border bg-secondary/70 p-0.5">
         {THEMES.map(({ value, icon: Icon, label }) => (
           <button
             key={value}
@@ -64,7 +64,7 @@ export function AppHeader({ themePref, onTheme, ready }: Props) {
             onClick={() => onTheme(value)}
             className={clsx(
               "grid size-8 place-items-center rounded-[0.65rem] transition-colors duration-150",
-              themePref === value ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg",
+              themePref === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon className="size-4" aria-hidden="true" />

@@ -105,7 +105,7 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
 
   return (
     <>
-      <a href="#composer-text" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
+      <a href="#composer-text" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
         {t("app.skip")}
       </a>
       {!inShell && <AppHeader themePref={theme.pref} onTheme={theme.setPref} ready={ready.state?.ready ?? null} />}
@@ -169,7 +169,7 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
             onRemove={(id) => (history.remove(id), setCompareIds((ids) => ids.filter((i) => i !== id)))}
             onToggleCompare={toggleCompare}
           />
-          <p className="text-center text-xs text-muted">{t("app.notice")}</p>
+          <p className="text-center text-xs text-muted-foreground">{t("app.notice")}</p>
         </div>
       </Main>
       <MobileBar>

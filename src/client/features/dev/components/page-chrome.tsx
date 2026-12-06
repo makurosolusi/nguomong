@@ -8,12 +8,12 @@ export function PageHeader({ icon: Icon, title, subtitle, actions }: { icon: Luc
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 items-center gap-3.5">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[image:var(--grad)] text-[color:var(--grad-ink)] shadow-[0_10px_30px_-12px_var(--accent-a)]">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground ">
           <Icon className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-sm text-muted">{subtitle}</p>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -26,10 +26,10 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   const tr = useDevT();
   return (
     <div role="alert" className="card grid place-items-center gap-3 p-10 text-center">
-      <AlertTriangle className="size-8 text-danger" aria-hidden="true" />
+      <AlertTriangle className="size-8 text-destructive" aria-hidden="true" />
       <div>
         <p className="font-display font-semibold">{tr("common.errorTitle")}</p>
-        <p className="mt-1 max-w-prose text-sm text-muted">{message}</p>
+        <p className="mt-1 max-w-prose text-sm text-muted-foreground">{message}</p>
       </div>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry}>
@@ -45,11 +45,11 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function EmptyState({ icon: Icon, title, hint, children }: { icon: LucideIcon; title: string; hint?: string; children?: ReactNode }) {
   return (
     <div className="card grid place-items-center gap-2 p-10 text-center">
-      <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-muted">
+      <span className="grid size-12 place-items-center rounded-full bg-secondary text-muted-foreground">
         <Icon className="size-6" aria-hidden="true" />
       </span>
       <p className="font-display font-semibold">{title}</p>
-      {hint && <p className="max-w-sm text-sm text-muted">{hint}</p>}
+      {hint && <p className="max-w-sm text-sm text-muted-foreground">{hint}</p>}
       {children}
     </div>
   );
@@ -69,11 +69,11 @@ export function ListSkeleton({ rows = 6, className }: { rows?: number; className
 /** Warning-toned callout (amber), used for "not configured" and "restart required" notices. */
 export function Notice({ icon: Icon = AlertTriangle, title, children, action }: { icon?: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-      <Icon className="size-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm">
+      <Icon className="size-5 shrink-0 text-warning" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-amber-800 dark:text-amber-200">{title}</p>
-        {children && <p className="text-amber-900/80 dark:text-amber-100/80">{children}</p>}
+        <p className="font-semibold text-foreground">{title}</p>
+        {children && <p className="text-muted-foreground">{children}</p>}
       </div>
       {action}
     </div>

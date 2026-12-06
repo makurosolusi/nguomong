@@ -49,17 +49,17 @@ export function WarmingScreen({ info, apiKey }: Props) {
       </div>
       <div className="space-y-2">
         <h1 className="font-display text-3xl font-bold tracking-tight">{t("warming.title")}</h1>
-        <p className="text-muted">{t("warming.body")}</p>
+        <p className="text-muted-foreground">{t("warming.body")}</p>
       </div>
 
       <div className="card w-full space-y-5 p-5 text-left" role="status" aria-live="polite">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium">{t("warming.files")}</span>
-            <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted">
+            <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted-foreground">
               {assets.ready ? (
                 <>
-                  <CheckCircle2 className="size-3.5 text-ok" aria-hidden="true" />
+                  <CheckCircle2 className="size-3.5 text-chart-2" aria-hidden="true" />
                   {t("warming.done")}
                 </>
               ) : assets.bytesTotal > 0 ? (
@@ -70,18 +70,18 @@ export function WarmingScreen({ info, apiKey }: Props) {
             </span>
           </div>
           <div
-            className="relative h-2.5 overflow-hidden rounded-full bg-surface-2"
+            className="relative h-2.5 overflow-hidden rounded-full bg-secondary"
             role="progressbar"
             aria-label={t("warming.files")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(fraction * 100)}
           >
-            <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fraction * 100}%`, background: "var(--grad)" }} />
+            <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fraction * 100}%`, background: "var(--primary)" }} />
             {phase === "downloading" && <div className="sheen absolute inset-0" aria-hidden="true" />}
           </div>
           {phase === "downloading" && assets.bytesPerSec > 0 && (
-            <p className="flex justify-between font-mono text-xs tabular-nums text-muted">
+            <p className="flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
               <span>{t("warming.speed", { speed: fmt.bytes(assets.bytesPerSec) })}</span>
               {assets.etaSec !== null && <span>{t("warming.eta", { time: fmt.eta(assets.etaSec) })}</span>}
             </p>
@@ -91,10 +91,10 @@ export function WarmingScreen({ info, apiKey }: Props) {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium">{t("warming.engine")}</span>
-            <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted">
+            <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted-foreground">
               {engine.state === "ready" ? (
                 <>
-                  <CheckCircle2 className="size-3.5 text-ok" aria-hidden="true" />
+                  <CheckCircle2 className="size-3.5 text-chart-2" aria-hidden="true" />
                   {t("warming.done")}
                 </>
               ) : engine.state === "loading" ? (
@@ -104,17 +104,17 @@ export function WarmingScreen({ info, apiKey }: Props) {
               )}
             </span>
           </div>
-          <div className="relative h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t("warming.engine")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={engine.state === "ready" ? 100 : undefined}>
-            <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: engine.state === "ready" ? "100%" : engine.state === "loading" ? "35%" : "0%", background: "var(--grad)" }} />
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label={t("warming.engine")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={engine.state === "ready" ? 100 : undefined}>
+            <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: engine.state === "ready" ? "100%" : engine.state === "loading" ? "35%" : "0%", background: "var(--primary)" }} />
             {phase === "loading" && <div className="sheen absolute inset-0" aria-hidden="true" />}
           </div>
           {engine.workers > 0 && engine.state !== "ready" && (
-            <p className="font-mono text-xs tabular-nums text-muted">{t("warming.engineWorkers", { warm: engine.warm, workers: engine.workers })}</p>
+            <p className="font-mono text-xs tabular-nums text-muted-foreground">{t("warming.engineWorkers", { warm: engine.warm, workers: engine.workers })}</p>
           )}
         </div>
 
         {phase === "failed" && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-destructive">
             {assets.state === "error"
               ? t("warming.assetsFailed", { message: assets.error ?? "" })
               : t("warming.engineFailed", { message: engine.error ?? "" })}
@@ -128,7 +128,7 @@ export function WarmingScreen({ info, apiKey }: Props) {
           {starting ? t("warming.retrying") : t("warming.retry")}
         </button>
       )}
-      <p className="text-xs text-muted">{t("warming.manual")}</p>
+      <p className="text-xs text-muted-foreground">{t("warming.manual")}</p>
     </main>
   );
 }

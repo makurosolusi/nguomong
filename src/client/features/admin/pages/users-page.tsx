@@ -49,13 +49,13 @@ export function UsersPage() {
               <span className="truncate">{u.name}</span>
               {u.id === actor.id && <Badge variant="accent">{t("users.you")}</Badge>}
             </span>
-            <span className="truncate text-xs text-muted md:hidden">{u.email}</span>
+            <span className="truncate text-xs text-muted-foreground md:hidden">{u.email}</span>
             <span className="mt-1 flex flex-wrap gap-1 sm:hidden">{u.role !== "user" && <RoleBadge role={u.role} />}{u.banned && <Badge variant="danger">{t("users.status.banned")}</Badge>}</span>
           </div>
         </div>
       ),
     },
-    { id: "email", header: t("users.columns.email"), sortable: true, className: "hidden md:table-cell", cell: (u) => <span className="text-muted">{u.email}</span> },
+    { id: "email", header: t("users.columns.email"), sortable: true, className: "hidden md:table-cell", cell: (u) => <span className="text-muted-foreground">{u.email}</span> },
     { id: "role", header: t("users.columns.role"), sortable: true, className: "hidden sm:table-cell", filter: { label: t("users.filters.role"), options: roleOptions }, cell: (u) => <RoleBadge role={u.role} /> },
     {
       id: "banned",
@@ -66,13 +66,13 @@ export function UsersPage() {
         u.banned ? (
           <div className="grid gap-0.5" title={u.banReason ? t("users.status.reason", { reason: u.banReason }) : undefined}>
             <Badge variant="danger" className="w-fit">{t("users.status.banned")}</Badge>
-            <span className="text-xs text-muted">{u.banExpires ? t("users.status.until", { date: date.format(u.banExpires) }) : t("users.status.forever")}</span>
+            <span className="text-xs text-muted-foreground">{u.banExpires ? t("users.status.until", { date: date.format(u.banExpires) }) : t("users.status.forever")}</span>
           </div>
         ) : (
           <Badge variant="success">{t("users.status.active")}</Badge>
         ),
     },
-    { id: "createdAt", header: t("users.columns.joined"), sortable: true, className: "hidden lg:table-cell", cell: (u) => <span className="text-muted tabular-nums">{date.format(u.createdAt)}</span> },
+    { id: "createdAt", header: t("users.columns.joined"), sortable: true, className: "hidden lg:table-cell", cell: (u) => <span className="text-muted-foreground tabular-nums">{date.format(u.createdAt)}</span> },
     { id: "actions", header: t("users.columns.actions"), className: "w-24 text-right", cell: (u) => <UserRowActions user={u} actor={actor} onAction={(action, user) => setPending({ action, user })} /> },
   ];
 
@@ -111,9 +111,9 @@ export function UsersPage() {
         searchPlaceholder={t("users.search")}
         empty={
           <div className="grid justify-items-center gap-2">
-            <UsersRound className="size-8 text-muted" aria-hidden="true" />
+            <UsersRound className="size-8 text-muted-foreground" aria-hidden="true" />
             <p className="font-medium">{t("users.empty.title")}</p>
-            <p className="text-sm text-muted">{t("users.empty.hint")}</p>
+            <p className="text-sm text-muted-foreground">{t("users.empty.hint")}</p>
           </div>
         }
       />

@@ -31,16 +31,16 @@ export function FineTune({ settings: s, onChange, langs, limits, defaults: d }: 
   return (
     <Panel className="rise !p-0">
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-card px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
-          <h2 className="field-label !text-fg">{t("fine.title")}</h2>
-          <span className="truncate font-mono text-xs text-muted">
+        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
+          <h2 className="field-label !text-foreground">{t("fine.title")}</h2>
+          <span className="truncate font-mono text-xs text-muted-foreground">
             {t("fine.summary", { lang: s.lang.toUpperCase(), speed: fmt.decimal(s.speed, 2), steps: s.steps })}
           </span>
           <span className="flex-1" />
-          <ChevronDown className="size-4 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
         </summary>
 
-        <div className="grid gap-x-6 gap-y-5 border-t border-line p-4 sm:grid-cols-2 sm:p-5">
+        <div className="grid gap-x-6 gap-y-5 border-t border-border p-4 sm:grid-cols-2 sm:p-5">
           <div className="space-y-2">
             <FieldLabel htmlFor={id("lang")} label={t("fine.lang")} tip={t("fine.langTip")} />
             <select id={id("lang")} className="input" value={s.lang} onChange={(e) => onChange({ lang: e.target.value })}>

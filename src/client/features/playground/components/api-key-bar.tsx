@@ -35,7 +35,7 @@ export function ApiKeyBar({ apiKey, onChange, focusSignal }: Props) {
 
   return (
     <form onSubmit={submit} className="card rise flex flex-wrap items-center gap-3 px-4 py-3" aria-label={t("auth.label")}>
-      <KeyRound className="size-4 text-accent-text" aria-hidden="true" />
+      <KeyRound className="size-4 text-primary" aria-hidden="true" />
       {showField ? (
         <>
           <label htmlFor="api-key" className="sr-only">
@@ -54,7 +54,7 @@ export function ApiKeyBar({ apiKey, onChange, focusSignal }: Props) {
           <button type="submit" className="btn" disabled={!draft.trim()}>
             {t("auth.save")}
           </button>
-          <p className="basis-full text-xs text-muted">{apiKey ? t("auth.hint") : t("auth.needed")}</p>
+          <p className="basis-full text-xs text-muted-foreground">{apiKey ? t("auth.hint") : t("auth.needed")}</p>
         </>
       ) : (
         <>

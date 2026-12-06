@@ -23,16 +23,16 @@ export function UserRef({ id, name, email, className }: Props) {
   return (
     <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle", className)} title={id}>
       <span className="min-w-0 truncate">
-        <span className={cn("font-medium text-fg", !name && "italic")}>{name ?? tr("audit.deletedUser")}</span>
-        {email && <span className="text-muted"> · {email}</span>}
+        <span className={cn("font-medium text-foreground", !name && "italic")}>{name ?? tr("audit.deletedUser")}</span>
+        {email && <span className="text-muted-foreground"> · {email}</span>}
       </span>
       <button
         type="button"
         onClick={copy}
         aria-label={tr("audit.copyId", { id })}
-        className="inline-grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+        className="inline-grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {copied ? <Check className="size-3.5 text-ok" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+        {copied ? <Check className="size-3.5 text-chart-2" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
       </button>
     </span>
   );

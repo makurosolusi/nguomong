@@ -60,8 +60,8 @@ export function CommandPalette({ open, onOpenChange, groups }: Props) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm" />
         <Dialog.Content aria-describedby={undefined} className="glass fixed top-[12vh] left-1/2 z-50 w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-hidden">
           <Dialog.Title className="sr-only">{t("palette.title")}</Dialog.Title>
-          <div className="flex items-center gap-3 border-b border-line px-4">
-            <Search className="size-4 text-muted" aria-hidden="true" />
+          <div className="flex items-center gap-3 border-b border-border px-4">
+            <Search className="size-4 text-muted-foreground" aria-hidden="true" />
             <input
               autoFocus
               role="combobox"
@@ -76,7 +76,7 @@ export function CommandPalette({ open, onOpenChange, groups }: Props) {
                 setCursor(0);
               }}
               onKeyDown={onKeyDown}
-              className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted"
+              className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
           <ul id="shell-palette-list" role="listbox" aria-label={t("palette.title")} className="max-h-[50vh] overflow-y-auto p-1.5">
@@ -90,20 +90,20 @@ export function CommandPalette({ open, onOpenChange, groups }: Props) {
                   aria-selected={i === at}
                   onMouseMove={() => setCursor(i)}
                   onClick={() => go(r.item)}
-                  className={clsx("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm", i === at ? "bg-surface-2 text-fg" : "text-muted")}
+                  className={clsx("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm", i === at ? "bg-secondary text-foreground" : "text-muted-foreground")}
                 >
                   <Icon className="size-4" aria-hidden="true" />
                   <span className="flex-1 truncate">{r.label}</span>
-                  <span className="hidden text-xs text-muted sm:inline">{t(groups.find((g) => g.items.includes(r.item))?.labelKey ?? "")}</span>
+                  <span className="hidden text-xs text-muted-foreground sm:inline">{t(groups.find((g) => g.items.includes(r.item))?.labelKey ?? "")}</span>
                   {i === at && <CornerDownLeft className="size-3.5" aria-hidden="true" />}
                 </li>
               );
             })}
           </ul>
-          <div aria-live="polite" className={clsx("px-4 py-6 text-center text-sm text-muted", results.length > 0 && "sr-only")}>
+          <div aria-live="polite" className={clsx("px-4 py-6 text-center text-sm text-muted-foreground", results.length > 0 && "sr-only")}>
             {results.length === 0 ? t("palette.empty", { query }) : t("palette.results", { count: results.length })}
           </div>
-          <p className="hidden border-t border-line px-4 py-2 text-xs text-muted sm:block">{t("palette.hint")}</p>
+          <p className="hidden border-t border-border px-4 py-2 text-xs text-muted-foreground sm:block">{t("palette.hint")}</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

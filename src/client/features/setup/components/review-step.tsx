@@ -21,7 +21,7 @@ function Row({ label, editStep, wizard, children }: RowProps) {
   const { t } = useTranslation("setup");
   return (
     <div className="flex items-start gap-3 py-3">
-      <dt className="w-28 shrink-0 text-sm text-muted sm:w-36">{label}</dt>
+      <dt className="w-28 shrink-0 text-sm text-muted-foreground sm:w-36">{label}</dt>
       <dd className="min-w-0 flex-1 text-sm font-medium break-words">{children}</dd>
       {editStep && wizard.steps.includes(editStep) && (
         <Button variant="ghost" size="sm" onClick={() => wizard.goTo(editStep)} aria-label={t("common.editWhat", { what: label })}>
@@ -44,7 +44,7 @@ export function ReviewStep({ wizard, snapshot }: { wizard: Wizard; snapshot: Set
   return (
     <div>
       <StepHeader icon={<ClipboardCheck className="size-5" />} title={t("review.title")} body={t("review.body")} />
-      <dl className="divide-y divide-line rounded-xl border border-line bg-surface-2/40 px-4">
+      <dl className="divide-y divide-border rounded-xl border border-border bg-secondary/40 px-4">
         <Row label={t("review.appName")} editStep="basics" wizard={wizard}>
           {wizard.basics.appName}
         </Row>

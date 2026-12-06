@@ -71,7 +71,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
           </div>
         )}
         {error && (
-          <p role="alert" className="text-sm font-medium text-danger">
+          <p role="alert" className="text-sm font-medium text-destructive">
             {error}
           </p>
         )}

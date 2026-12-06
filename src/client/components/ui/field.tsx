@@ -5,7 +5,7 @@ import { cn } from "./cn";
 import { useUiT } from "./ui.strings";
 
 export const controlClasses =
-  "w-full rounded-xl border border-line bg-surface-2/70 px-3 text-sm text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-muted/80 hover:border-accent/50 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:outline-danger";
+  "w-full rounded-xl border border-border bg-secondary/70 px-3 text-sm text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground/80 hover:border-primary/50 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:outline-destructive";
 
 export function Input({ className, type = "text", ...props }: ComponentProps<"input">) {
   return <input type={type} className={cn(controlClasses, "h-10", className)} {...props} />;
@@ -16,7 +16,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 }
 
 export function Label({ className, ...props }: ComponentProps<typeof LabelPrimitive.Root>) {
-  return <LabelPrimitive.Root className={cn("text-sm font-medium text-fg select-none peer-disabled:opacity-50", className)} {...props} />;
+  return <LabelPrimitive.Root className={cn("text-sm font-medium text-foreground select-none peer-disabled:opacity-50", className)} {...props} />;
 }
 
 /** Props a control must spread to be wired to its FormField label, hint and error. */
@@ -50,7 +50,7 @@ export function FormField({ label, description, error, required, className, chil
       <Label htmlFor={id}>
         {label}
         {required && (
-          <span className="ml-1 text-danger" aria-hidden="true">
+          <span className="ml-1 text-destructive" aria-hidden="true">
             *
           </span>
         )}
@@ -58,11 +58,11 @@ export function FormField({ label, description, error, required, className, chil
       </Label>
       {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined, "aria-required": required ? true : undefined })}
       {description && (
-        <p id={descId} className="text-xs text-muted">
+        <p id={descId} className="text-xs text-muted-foreground">
           {description}
         </p>
       )}
-      <p id={errId} aria-live="polite" className={cn("text-xs font-medium text-danger", !error && "hidden")}>
+      <p id={errId} aria-live="polite" className={cn("text-xs font-medium text-destructive", !error && "hidden")}>
         {error}
       </p>
     </div>

@@ -25,22 +25,22 @@ export function WelcomeChecklist({ className, autoDone = [] }: { className?: str
         <X className="size-4" aria-hidden="true" />
       </Button>
       <div className="flex items-start gap-3 pr-8">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/12 text-accent-text" aria-hidden="true">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary" aria-hidden="true">
           <PartyPopper className="size-5" />
         </span>
         <div className="space-y-1">
           <h2 id="welcome-title" className="font-display text-lg font-bold tracking-tight">
             {t("welcome.title")}
           </h2>
-          <p className="text-sm text-muted">{complete ? t("welcome.allDone") : t("welcome.subtitle")}</p>
+          <p className="text-sm text-muted-foreground">{complete ? t("welcome.allDone") : t("welcome.subtitle")}</p>
         </div>
       </div>
 
       <div className="mt-4 flex items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t("welcome.progress", { done, total })} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-          <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${(done / total) * 100}%`, background: "var(--grad)" }} />
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label={t("welcome.progress", { done, total })} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+          <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${(done / total) * 100}%`, background: "var(--primary)" }} />
         </div>
-        <span className="font-mono text-xs tabular-nums text-muted" aria-live="polite">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground" aria-live="polite">
           {t("welcome.progress", { done, total })}
         </span>
       </div>
@@ -50,11 +50,11 @@ export function WelcomeChecklist({ className, autoDone = [] }: { className?: str
           const checked = ticked(id);
           const title = t(`welcome.${id}.title`);
           return (
-            <li key={id} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/40 p-3">
+            <li key={id} className="flex items-center gap-3 rounded-xl border border-border bg-secondary/40 p-3">
               <Checkbox checked={checked} onCheckedChange={() => toggle(id)} aria-label={t("welcome.markDone", { item: title })} />
               <div className="min-w-0 flex-1">
-                <p className={cn("text-sm font-medium", checked && "text-muted line-through")}>{title}</p>
-                <p className="text-xs text-muted">{t(`welcome.${id}.body`)}</p>
+                <p className={cn("text-sm font-medium", checked && "text-muted-foreground line-through")}>{title}</p>
+                <p className="text-xs text-muted-foreground">{t(`welcome.${id}.body`)}</p>
               </div>
               <Button asChild variant="outline" size="sm">
                 <Link to={href} onClick={() => !checked && toggle(id)}>

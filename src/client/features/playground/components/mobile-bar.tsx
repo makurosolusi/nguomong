@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 export function MobileBar({ children }: { children: ReactNode }) {
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line px-4 pt-3 backdrop-blur-xl lg:hidden"
-      style={{ background: "color-mix(in srgb, var(--bg) 82%, transparent)", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border px-4 pt-3 backdrop-blur-xl lg:hidden"
+      style={{ background: "color-mix(in srgb, var(--background) 82%, transparent)", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
       {children}
     </div>

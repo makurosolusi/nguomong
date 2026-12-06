@@ -36,14 +36,14 @@ export function DangerTab({ user }: { user: SessionUser }) {
   };
 
   return (
-    <section aria-labelledby="danger-title" className="grid max-w-xl gap-4 rounded-card border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] p-5">
+    <section aria-labelledby="danger-title" className="grid max-w-xl gap-4 rounded-xl border border-destructive/50 bg-destructive/10 p-5">
       <header className="flex items-start gap-3">
-        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden="true" />
+        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
         <div>
-          <h2 id="danger-title" className="font-display text-lg font-semibold text-danger">
+          <h2 id="danger-title" className="font-display text-lg font-semibold text-destructive">
             {t("danger.title")}
           </h2>
-          <p className="text-sm text-fg/80">{t("danger.description")}</p>
+          <p className="text-sm text-foreground/80">{t("danger.description")}</p>
         </div>
       </header>
       <Button variant="destructive" className="w-fit" onClick={() => setOpen(true)}>

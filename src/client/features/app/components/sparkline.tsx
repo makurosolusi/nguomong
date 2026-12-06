@@ -27,14 +27,14 @@ export function Sparkline({ values, labels, ariaLabel }: Props) {
 
   return (
     <div className="relative">
-      <div className="mb-1 h-4 truncate text-right text-[0.7rem] text-muted tabular-nums" aria-hidden="true">
+      <div className="mb-1 h-4 truncate text-right text-[0.7rem] text-muted-foreground tabular-nums" aria-hidden="true">
         {active === null ? "" : labels[active]}
       </div>
       <div
         role="img"
         aria-label={ariaLabel}
         tabIndex={0}
-        className="relative rounded-md outline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
+        className="relative rounded-md outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         onPointerMove={(e) => scrub(e.clientX, e.currentTarget)}
         onPointerLeave={() => setActive(null)}
         onBlur={() => setActive(null)}
@@ -47,12 +47,12 @@ export function Sparkline({ values, labels, ariaLabel }: Props) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-11 w-full overflow-visible" aria-hidden="true">
           <defs>
             <linearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent-a)" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="var(--accent-b)" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="var(--chart-2)" stopOpacity="0" />
             </linearGradient>
             <linearGradient id={`${gid}-stroke`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="var(--accent-a)" />
-              <stop offset="100%" stopColor="var(--accent-b)" />
+              <stop offset="0%" stopColor="var(--primary)" />
+              <stop offset="100%" stopColor="var(--chart-2)" />
             </linearGradient>
           </defs>
           <path d={geo.area} fill={`url(#${gid}-fill)`} />
@@ -61,7 +61,7 @@ export function Sparkline({ values, labels, ariaLabel }: Props) {
         {point && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg bg-accent-b"
+            className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-chart-2"
             style={{ left: `${(point.x / W) * 100}%`, top: `${(point.y / H) * 100}%` }}
           />
         )}

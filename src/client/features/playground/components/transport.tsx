@@ -30,8 +30,8 @@ export function Transport({ clock, enabled, onToggle, onDownload, downloadFormat
       >
         <Icon className="size-5" aria-hidden="true" fill={Icon === Play ? "currentColor" : "none"} />
       </button>
-      <output className="font-mono text-sm whitespace-nowrap tabular-nums text-muted" aria-hidden="true">
-        <span className="text-fg">{fmt.clock(clock.position)}</span> / {fmt.clock(clock.duration)}
+      <output className="font-mono text-sm whitespace-nowrap tabular-nums text-muted-foreground" aria-hidden="true">
+        <span className="text-foreground">{fmt.clock(clock.position)}</span> / {fmt.clock(clock.duration)}
       </output>
       <span className="flex-1" />
       <button type="button" className="btn" onClick={onDownload} disabled={!downloadEnabled}>

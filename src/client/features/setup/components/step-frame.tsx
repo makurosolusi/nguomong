@@ -15,14 +15,14 @@ export function StepHeader({ icon, title, body }: HeaderProps) {
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   return (
     <header className="mb-6 flex items-start gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/12 text-accent-text" aria-hidden="true">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary" aria-hidden="true">
         {icon}
       </span>
       <div className="min-w-0 space-y-1">
         <h2 ref={ref} tabIndex={-1} className="font-display text-xl font-bold tracking-tight outline-none">
           {title}
         </h2>
-        {body && <p className="text-sm text-muted">{body}</p>}
+        {body && <p className="text-sm text-muted-foreground">{body}</p>}
       </div>
     </header>
   );
@@ -45,7 +45,7 @@ interface NavProps {
 export function StepNav({ onBack, onNext, submit, nextLabel, nextDisabled, busy, extra }: NavProps) {
   const { t } = useTranslation("setup");
   return (
-    <footer className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+    <footer className="mt-8 flex flex-wrap items-center gap-3 border-t border-border pt-5">
       {onBack && (
         <Button variant="ghost" onClick={onBack} disabled={busy}>
           <ArrowLeft className="size-4" aria-hidden="true" />

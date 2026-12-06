@@ -20,7 +20,7 @@ export function SetupLayout({ steps, current }: Props) {
   const label = steps[current] ?? "";
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main-content" className="sr-only z-[60] rounded-xl bg-surface px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#main-content" className="sr-only z-[60] rounded-xl bg-card px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         {t("skip")}
       </a>
       <header className="flex items-center justify-between px-4 py-4 sm:px-8">
@@ -42,21 +42,21 @@ export function SetupLayout({ steps, current }: Props) {
                   <span
                     className={clsx(
                       "grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold transition-colors duration-200",
-                      done && "border-transparent text-[var(--grad-ink)]",
-                      on && "border-accent text-fg",
-                      !done && !on && "border-line text-muted",
+                      done && "border-transparent text-primary-foreground",
+                      on && "border-primary text-foreground",
+                      !done && !on && "border-border text-muted-foreground",
                     )}
-                    style={done ? { background: "var(--grad)" } : undefined}
+                    style={done ? { background: "var(--primary)" } : undefined}
                   >
                     {done ? <Check className="size-4" aria-hidden="true" /> : i + 1}
                     <span className="sr-only">{step}</span>
                   </span>
-                  {i < steps.length - 1 && <span className="h-0.5 flex-1 rounded-full" style={{ background: done ? "var(--grad)" : "var(--line)" }} aria-hidden="true" />}
+                  {i < steps.length - 1 && <span className="h-0.5 flex-1 rounded-full" style={{ background: done ? "var(--primary)" : "var(--border)" }} aria-hidden="true" />}
                 </li>
               );
             })}
           </ol>
-          <p className="text-sm text-muted" aria-live="polite">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
             {t("setup.progress", { current: current + 1, total: steps.length, label })}
           </p>
         </div>

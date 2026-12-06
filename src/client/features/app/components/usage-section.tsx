@@ -30,7 +30,7 @@ export function UsageSection({ keyNames }: { keyNames: ReadonlyMap<string, strin
       { id: "requests", header: t("usage.col.requests"), className: "text-right tabular-nums", cell: (r) => f.number(r.requests) },
       { id: "chars", header: t("usage.col.chars"), className: "text-right tabular-nums", cell: (r) => f.number(r.chars) },
       { id: "audio", header: t("usage.col.audio"), className: "text-right tabular-nums", cell: (r) => t("kpi.audioValue", { value: f.minutes(r.audioMs) }) },
-      { id: "errors", header: t("usage.col.errors"), className: "text-right tabular-nums", cell: (r) => <span className={r.errors > 0 ? "text-danger" : "text-muted"}>{f.number(r.errors)}</span> },
+      { id: "errors", header: t("usage.col.errors"), className: "text-right tabular-nums", cell: (r) => <span className={r.errors > 0 ? "text-destructive" : "text-muted-foreground"}>{f.number(r.errors)}</span> },
     ],
     [t, f, keyNames],
   );
@@ -49,7 +49,7 @@ export function UsageSection({ keyNames }: { keyNames: ReadonlyMap<string, strin
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="usage-title" className="font-display text-lg font-semibold">{t("usage.title")}</h2>
-          <p className="text-sm text-muted">{t("usage.subtitle")}</p>
+          <p className="text-sm text-muted-foreground">{t("usage.subtitle")}</p>
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="usage-range" className="field-label">{t("usage.range")}</Label>
@@ -72,9 +72,9 @@ export function UsageSection({ keyNames }: { keyNames: ReadonlyMap<string, strin
         searchable={false}
         empty={
           <div className="grid justify-items-center gap-2">
-            <BarChart3 className="size-7 text-muted" aria-hidden="true" />
+            <BarChart3 className="size-7 text-muted-foreground" aria-hidden="true" />
             <p className="font-medium">{t("usage.empty.title")}</p>
-            <p className="max-w-sm text-sm text-muted">{t("usage.empty.body")}</p>
+            <p className="max-w-sm text-sm text-muted-foreground">{t("usage.empty.body")}</p>
           </div>
         }
       />

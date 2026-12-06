@@ -118,7 +118,7 @@ function TableDemo() {
           </span>
         ),
       },
-      { id: "email", header: "Email", sortable: true, cell: (p) => <span className="text-muted">{p.email}</span> },
+      { id: "email", header: "Email", sortable: true, cell: (p) => <span className="text-muted-foreground">{p.email}</span> },
       {
         id: "role",
         header: "Role",
@@ -131,7 +131,7 @@ function TableDemo() {
   );
   return (
     <>
-      <p className="text-sm text-muted">Try sorting, the role filter, a page size, or search “fail” for the error state, “zzz” for no results.</p>
+      <p className="text-sm text-muted-foreground">Try sorting, the role filter, a page size, or search “fail” for the error state, “zzz” for no results.</p>
       <DataTable
         columns={columns}
         rows={data.rows}
@@ -178,7 +178,7 @@ export function UiGallery() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="grid gap-2">
             <Breadcrumb items={[{ label: "Dev", href: "#" }, { label: "UI kit" }]} />
-            <h1 className="bg-[image:var(--grad)] bg-clip-text font-display text-4xl font-bold text-transparent">UI kit</h1>
+            <h1 className="font-display text-4xl font-bold">UI kit</h1>
           </div>
           <Button variant="outline" onClick={() => setPref(resolved === "dark" ? "light" : "dark")} aria-label="Toggle theme">
             {resolved === "dark" ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}

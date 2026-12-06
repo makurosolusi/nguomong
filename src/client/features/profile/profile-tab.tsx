@@ -71,7 +71,7 @@ export function ProfileTab({ user }: { user: SessionUser }) {
     <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-6">
       <header>
         <h2 className="font-display text-lg font-semibold">{t("profile.title")}</h2>
-        <p className="text-sm text-muted">{t("profile.description")}</p>
+        <p className="text-sm text-muted-foreground">{t("profile.description")}</p>
       </header>
 
       <div className="flex flex-wrap items-center gap-4">
@@ -94,7 +94,7 @@ export function ProfileTab({ user }: { user: SessionUser }) {
           </div>
           <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label={t("profile.upload")} onChange={(e) => void pick(e.target.files?.[0])} />
           {uploadError && (
-            <p role="alert" className="text-xs font-medium text-danger">
+            <p role="alert" className="text-xs font-medium text-destructive">
               {uploadError}
             </p>
           )}
@@ -106,7 +106,7 @@ export function ProfileTab({ user }: { user: SessionUser }) {
           {(c, field) => <Input {...c} {...field} autoComplete="name" />}
         </RhfField>
         <FormField label={t("profile.email")} description={t("profile.emailHint")}>
-          {(c) => <Input {...c} value={user.email} readOnly className="text-muted" />}
+          {(c) => <Input {...c} value={user.email} readOnly className="text-muted-foreground" />}
         </FormField>
         <RhfField control={form.control} name="image" label={t("profile.avatarUrl")} description={t("profile.avatarUrlHint")} className="sm:col-span-2">
           {(c, field) => <Input {...c} {...field} type="url" inputMode="url" placeholder="https://" spellCheck={false} value={field.value.startsWith("data:") ? "" : field.value} />}
@@ -148,7 +148,7 @@ export function ProfileTab({ user }: { user: SessionUser }) {
           {t("profile.save")}
         </Button>
         {isDirty && (
-          <p className="text-xs text-muted" aria-live="polite">
+          <p className="text-xs text-muted-foreground" aria-live="polite">
             {t("profile.unsaved")}
           </p>
         )}

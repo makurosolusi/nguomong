@@ -49,17 +49,17 @@ export function OwnerScreen({ ownerHint }: { ownerHint: string | null }) {
   return (
     <div>
       <StepHeader icon={<ShieldCheck className="size-5" />} title={t("owner.title")} body={t("owner.body")} />
-      <p className="mb-5 rounded-xl border border-line bg-surface-2/40 px-3 py-2 text-sm text-muted">
+      <p className="mb-5 rounded-xl border border-border bg-secondary/40 px-3 py-2 text-sm text-muted-foreground">
         {ownerHint ? t("owner.hint", { hint: ownerHint }) : t("owner.hintNone")}
       </p>
 
-      <details className="group mb-6 rounded-xl border border-line" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <details className="group mb-6 rounded-xl border border-border" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           {t("owner.customize")}
-          <ChevronDown className="size-4 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <div className="border-t border-line p-4">
-          <p className="mb-4 text-xs text-muted">{t("owner.customizeHint")}</p>
+        <div className="border-t border-border p-4">
+          <p className="mb-4 text-xs text-muted-foreground">{t("owner.customizeHint")}</p>
           <BasicsFields control={control} onDetectUrl={() => setValue("baseUrl", location.origin, { shouldValidate: true })} />
         </div>
       </details>
@@ -68,11 +68,11 @@ export function OwnerScreen({ ownerHint }: { ownerHint: string | null }) {
         {busy ? t("owner.redirecting") : t("owner.cta")}
       </GoogleButton>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
         </p>
       )}
-      <p className="mt-4 text-center text-xs text-muted">{t("owner.fine")}</p>
+      <p className="mt-4 text-center text-xs text-muted-foreground">{t("owner.fine")}</p>
     </div>
   );
 }

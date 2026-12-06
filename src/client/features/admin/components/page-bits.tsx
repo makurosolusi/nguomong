@@ -9,7 +9,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="grid gap-1">
         <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        <p className="max-w-2xl text-sm text-muted">{subtitle}</p>
+        <p className="max-w-2xl text-sm text-muted-foreground">{subtitle}</p>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -30,7 +30,7 @@ export function Initial({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-[color:var(--grad-ink)]"
+      className="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-primary-foreground"
       style={{ backgroundImage: `linear-gradient(135deg, hsl(${hue} 85% 78%), hsl(${(hue + 60) % 360} 85% 68%))` }}
     >
       {name.trim().charAt(0).toUpperCase() || "?"}
@@ -42,9 +42,9 @@ export function Initial({ name }: { name: string }) {
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useTranslation("admin");
   return (
-    <div role="alert" className="grid justify-items-center gap-3 rounded-card border border-[color:var(--danger-edge)] bg-[color:var(--danger-soft)] p-8 text-center">
-      <p className="font-medium text-danger">{t("common.loadError")}</p>
-      <p className="max-w-md text-sm text-muted">{message}</p>
+    <div role="alert" className="grid justify-items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-8 text-center">
+      <p className="font-medium text-destructive">{t("common.loadError")}</p>
+      <p className="max-w-md text-sm text-muted-foreground">{message}</p>
       <Button variant="outline" onClick={onRetry}>
         {t("common.retry")}
       </Button>

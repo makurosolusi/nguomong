@@ -13,14 +13,14 @@ export function FieldLabel({ htmlFor, label, tip }: { htmlFor?: string; label: s
           type="button"
           aria-describedby={tipId}
           aria-label={`${label}: ${tip}`}
-          className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-fg"
+          className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
         >
           <Info className="size-3.5" aria-hidden="true" />
         </button>
         <span
           id={tipId}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 translate-y-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-normal tracking-normal text-fg normal-case opacity-0 shadow-xl transition duration-150 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 translate-y-1 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-normal tracking-normal text-foreground normal-case opacity-0 shadow-xl transition duration-150 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
         >
           {tip}
         </span>
@@ -40,13 +40,13 @@ interface SegmentedProps<T extends string> {
 /** Radio-group segmented control; native radios give arrow-key navigation for free. */
 export function Segmented<T extends string>({ name, label, value, options, onChange }: SegmentedProps<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col rounded-xl border border-line bg-surface-2/70 p-0.5">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col rounded-xl border border-border bg-secondary/70 p-0.5">
       {options.map((o) => (
         <label
           key={o.value}
           className={clsx(
-            "cursor-pointer rounded-[0.65rem] px-3 py-1.5 text-center text-sm transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
-            value === o.value ? "bg-surface font-semibold text-fg shadow-sm" : "text-muted hover:text-fg",
+            "cursor-pointer rounded-[0.65rem] px-3 py-1.5 text-center text-sm transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+            value === o.value ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >
           <input type="radio" className="sr-only" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
@@ -65,12 +65,12 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={clsx("relative h-6 w-11 shrink-0 rounded-full border border-line transition-colors duration-200", !checked && "bg-surface-2")}
-      style={checked ? { background: "var(--grad)" } : undefined}
+      className={clsx("relative h-6 w-11 shrink-0 rounded-full border border-border transition-colors duration-200", !checked && "bg-secondary")}
+      style={checked ? { background: "var(--primary)" } : undefined}
     >
       <span
         className={clsx(
-          "absolute top-0.5 left-0.5 size-5 rounded-full bg-fg shadow transition-transform duration-200 ease-out",
+          "absolute top-0.5 left-0.5 size-5 rounded-full bg-foreground shadow transition-transform duration-200 ease-out",
           checked && "translate-x-5",
         )}
       />

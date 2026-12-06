@@ -40,7 +40,7 @@ export function VoiceGrid({ voices, value, onChange, lang, preview, mutePreviews
         <h2 className="field-label" id="voice-title">
           {t("voices.title")}
         </h2>
-        <span className="text-xs text-muted">{t("voices.hint")}</span>
+        <span className="text-xs text-muted-foreground">{t("voices.hint")}</span>
       </div>
       <div role="radiogroup" aria-labelledby="voice-title" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
         {offered.map((v, i) => {
@@ -60,8 +60,8 @@ export function VoiceGrid({ voices, value, onChange, lang, preview, mutePreviews
                 if (preview.voice === v.id) preview.stop();
               }}
               className={clsx(
-                "rise group relative rounded-2xl border p-3 transition-[border-color,background,transform,box-shadow] duration-200 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
-                selected ? "border-accent bg-accent/10 shadow-[0_0_0_1px_var(--accent-a),0_12px_32px_-16px_var(--accent-a)]" : "border-line bg-surface-2/40 hover:-translate-y-0.5 hover:border-accent/50",
+                "rise group relative rounded-2xl border p-3 transition-[border-color,background,transform,box-shadow] duration-200 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                selected ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-secondary/40 hover:-translate-y-0.5 hover:border-primary/50",
               )}
             >
               <label className="flex cursor-pointer flex-col items-center gap-2 text-center">
@@ -77,7 +77,7 @@ export function VoiceGrid({ voices, value, onChange, lang, preview, mutePreviews
                   <Orb hues={v.hues} size={56} level={level} active={playing} floating={selected} />
                 </span>
                 <span className="text-sm font-semibold">{v.name}</span>
-                <span className="font-mono text-[0.7rem] text-muted">
+                <span className="font-mono text-[0.7rem] text-muted-foreground">
                   {v.id} · {v.gender === "female" ? t("voices.female") : t("voices.male")}
                 </span>
               </label>
