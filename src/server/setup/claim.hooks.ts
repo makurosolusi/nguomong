@@ -95,8 +95,9 @@ export function createClaimPort(deps: ClaimPortDeps): InstanceClaimPort {
     runServerClaim: (init, fn) => runWithClaim({ ...init }, fn),
 
     async beforeUserCreate(user: HookUser) {
-      if (isClaimed()) return { role: "user" };
       const store = currentClaim();
+      // A claim attempt that finds the instance already claimed is refused, never turned into a plain user.
+      if (isClaimed()) return store ? refuse(ALREADY_CLAIMED_MESSAGE) : { role: "user" };
       if (!store) return refuse("This instance has not been claimed yet.");
       const why = refusal(store, user);
       if (why) {
@@ -107,7 +108,7 @@ export function createClaimPort(deps: ClaimPortDeps): InstanceClaimPort {
         if (!holdsLease(db, store.leaseId)) return refuse(ALREADY_CLAIMED_MESSAGE);
       } else {
         store.leaseId = takeLease(db) ?? undefined;
-        if (!store.leaseId) return isClaimed() ? { role: "user" } : refuse(ALREADY_CLAIMED_MESSAGE);
+        if (!store.leaseId) return refuse(ALREADY_CLAIMED_MESSAGE);
       }
       return { role: SUPER_ADMIN };
     },
@@ -118,7 +119,7 @@ export function createClaimPort(deps: ClaimPortDeps): InstanceClaimPort {
       const { leaseId } = store;
       const userId = user.id;
       try {
-        db.transaction((tx) => finishClaim(tx, { userId, method: store.method, leaseId, ip: store.ip, ua: store.ua, wizardSettings: { ...wizardSettingsOf(db), ...store.wizardSettings } }));
+        db.transaction((tx) => finishClaim(tx, { userId, method: store.method, leaseId, ip: store.ip, ua: store.ua, wizardSettings: { ...wizardSettingsOf(db, logger), ...store.wizardSettings } }));
       } catch (e) {
         // The user row is already written: remove it and free the lease so the instance can be claimed again.
         releaseLease(db, leaseId);

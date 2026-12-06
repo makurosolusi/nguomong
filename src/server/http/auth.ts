@@ -3,7 +3,7 @@ import { ApiError } from "./errors";
 
 export interface AuthConfig {
   ttsApiKeys: string[];
-  trustProxy: boolean;
+  trustProxy: boolean | "cloudflare";
 }
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest();
@@ -12,12 +12,13 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest();
 const PROXY_HEADERS = ["forwarded", "x-forwarded-for", "cf-connecting-ip", "x-real-ip", "x-forwarded-host"] as const;
 
 /**
- * Client address for rate limiting. Under TRUST_PROXY: CF-Connecting-IP if present, else the rightmost X-Forwarded-For hop
- * (the one our trusted proxy appended; earlier hops are client-controlled), else the socket peer.
+ * Client address for rate limiting. Under TRUST_PROXY: the rightmost X-Forwarded-For hop (the one our trusted proxy appended;
+ * earlier hops are client-controlled), else the socket peer. CF-Connecting-IP is client-spoofable unless Cloudflare strips it,
+ * so it is honoured only when TRUST_PROXY=cloudflare.
  */
-export function clientIp(req: Request, socketIp: string | undefined, trustProxy: boolean): string | undefined {
+export function clientIp(req: Request, socketIp: string | undefined, trustProxy: boolean | "cloudflare"): string | undefined {
   if (trustProxy) {
-    const cf = req.headers.get("cf-connecting-ip")?.trim();
+    const cf = trustProxy === "cloudflare" ? req.headers.get("cf-connecting-ip")?.trim() : undefined;
     if (cf) return cf;
     const xff = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
     if (xff) return xff;

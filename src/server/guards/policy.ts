@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { hasRole, isRole, type Role } from "../../shared/roles";
 import type { AppDb } from "../db";
 import { user } from "../db/schema";
@@ -33,10 +33,15 @@ export function assertCanManage(actor: Subject, target: Subject, action: ManageA
   }
 }
 
-/** Throws 409 `last_super_admin` when `targetId` is the only super_admin (demoting, banning or deleting it would lock the instance). */
+/** Throws 409 `last_super_admin` when `targetId` is the only *active* super_admin (a banned one cannot sign in, so it does not count). */
 export function assertNotLastSuperAdmin(db: Pick<AppDb, "select">, targetId: string): void {
-  const target = db.select({ role: user.role }).from(user).where(eq(user.id, targetId)).get();
-  if (target?.role !== "super_admin") return;
-  const n = db.select({ n: sql<number>`count(*)` }).from(user).where(eq(user.role, "super_admin")).get()?.n ?? 0;
-  if (n <= 1) throw new ApiError(409, "invalid_request_error", "last_super_admin", "The last super_admin cannot be demoted, banned or deleted.");
+  const target = db.select({ role: user.role, banned: user.banned, banExpires: user.banExpires }).from(user).where(eq(user.id, targetId)).get();
+  if (target?.role !== "super_admin" || isBanActive(target)) return; // an already-banned target is not an active super_admin: removing it locks nobody out
+  const active = or(isNull(user.banned), eq(user.banned, false), lte(user.banExpires, new Date()));
+  const others = db.select({ n: sql<number>`count(*)` }).from(user).where(and(eq(user.role, "super_admin"), ne(user.id, targetId), active)).get()?.n ?? 0;
+  if (others < 1) throw new ApiError(409, "invalid_request_error", "last_super_admin", "The last super_admin cannot be demoted, banned or deleted.");
 }
+
+/** A ban counts until its expiry (no expiry = permanent). */
+const isBanActive = (u: { banned: boolean | null; banExpires: Date | null }): boolean =>
+  u.banned === true && (!u.banExpires || u.banExpires.getTime() > Date.now());

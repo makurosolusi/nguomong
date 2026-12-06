@@ -22,7 +22,8 @@ export interface AppConfig {
   logLevel: "trace" | "debug" | "info" | "warn" | "error" | "silent";
   logFormat: "pretty" | "json";
   baseUrl?: string;
-  trustProxy: boolean;
+  /** `"cloudflare"` also honours CF-Connecting-IP; plain `true` trusts only the rightmost X-Forwarded-For hop. */
+  trustProxy: boolean | "cloudflare";
   idleTimeoutSec: number;
   appName: string;
   defaultLocale: "en" | "id";

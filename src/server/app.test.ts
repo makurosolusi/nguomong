@@ -207,7 +207,9 @@ describe("auth", () => {
   test("clientIp uses CF-Connecting-IP, else the rightmost X-Forwarded-For hop, only under TRUST_PROXY", () => {
     const req = (h: Record<string, string>) => new Request("http://x/", { headers: h });
     expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1, 2.2.2.2, 3.3.3.3" }), "10.0.0.1", true)).toBe("3.3.3.3");
-    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1", "CF-Connecting-IP": "9.9.9.9" }), "10.0.0.1", true)).toBe("9.9.9.9");
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1", "CF-Connecting-IP": "9.9.9.9" }), "10.0.0.1", true)).toBe("1.1.1.1"); // spoofable unless Cloudflare is declared
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1", "CF-Connecting-IP": "9.9.9.9" }), "10.0.0.1", "cloudflare")).toBe("9.9.9.9");
+    expect(clientIp(req({ "CF-Connecting-IP": "9.9.9.9" }), "10.0.0.1", true)).toBe("10.0.0.1");
     expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1" }), "10.0.0.1", false)).toBe("10.0.0.1");
   });
 
