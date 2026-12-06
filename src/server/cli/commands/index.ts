@@ -2,3 +2,4 @@
 import "./assets";
 import "./builtin";
 import "./tts";
+import "./db";
