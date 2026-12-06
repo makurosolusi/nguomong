@@ -17,7 +17,7 @@ Base URL: `http://127.0.0.1:3000` (see [configuration](configuration.md) for `HO
 ## Authentication and rate limits
 
 - Send `Authorization: Bearer <key>`. Keys come from `TTS_API_KEYS` (comma-separated).
-- With no key configured, only loopback callers are accepted; everyone else gets 401. Behind a proxy, set `TRUST_PROXY=true` so the real client address is used.
+- With no key configured, only direct loopback callers are accepted: the socket peer must be loopback and the request must carry none of `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `CF-Connecting-IP`, `X-Real-IP`. Everyone else gets 401, so behind a proxy or tunnel set `TTS_API_KEYS`. `TRUST_PROXY=true` only changes which address the rate limit uses.
 - Rate limit on keyed endpoints: a token bucket of 30 requests, refilled at 1 per second, per key and per client IP. Exceeding it returns 429 `rate_limit_exceeded` with `Retry-After`. The bucket is in memory, per process.
 
 ## POST /v1/audio/speech
@@ -27,7 +27,7 @@ JSON body, at most 64 KiB.
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `model` | string, required | none | `supertonic-3` (steps from `TTS_DEFAULT_STEPS`), `tts-1` (8 steps), `tts-1-hd` (12 steps). |
-| `input` | string, required | none | 1-4096 characters. Must contain speakable text. |
+| `input` | string, required | none | 1-4096 characters. Must contain speakable text and split into at most 64 chunks (long digit runs split into many; otherwise 400 naming `input`). |
 | `voice` | string, required | none | `F1`-`F5`, `M1`-`M5` (any case), or an alias such as `alloy`. |
 | `response_format` | string | `wav` | `wav`, `pcm`, `opus`, `mp3`. Others return 400 `unsupported_format`. |
 | `speed` | number | `1` | 0.5-2. |
@@ -69,7 +69,7 @@ The body is streamed as each chunk is synthesized: text is cleaned, normalized a
 | `X-TTS-Engine` | `supertonic-3` |
 | `X-Request-Id` | Echoes your `X-Request-Id` request header if it matches `[A-Za-z0-9_.-]{1,64}`, else a generated UUID. Set on every response. |
 | `X-Queue-Ms` | Milliseconds the first chunk waited for a free worker. |
-| `X-Audio-Sample-Rate` | Sample rate of the body for `wav` (44100) and `pcm` (24000). |
+| `X-Audio-Sample-Rate` | Sample rate of the body: 44100 for `wav`, 24000 for `pcm`, `opus` and `mp3`. |
 
 There is no `Content-Length`.
 
@@ -136,7 +136,7 @@ Quick tunnels do not support SSE; see [cloudflare](cloudflare.md).
  "engine":{"state":"idle","workers":0,"warm":0,"queued":0,"active":0}}
 ```
 
-`assets.state` is `ready`, `downloading`, `missing` or `error` (with `error` text). `engine.state` is `idle`, `loading`, `ready` or `error`. `bytesTotal` above is illustrative.
+`assets.state` is `ready`, `downloading`, `missing` or `error` (with an `error` of the form `<code>: <message>`, for example `asset_download_failed: ...`; URLs and paths are only in the server log). `engine.state` is `idle`, `loading`, `ready` or `error`. `bytesTotal` above is illustrative.
 
 ## GET /api/meta
 
@@ -150,7 +150,7 @@ Quick tunnels do not support SSE; see [cloudflare](cloudflare.md).
  "auth":{"required":false}}
 ```
 
-`auth.required` is `false` only when no keys are configured and the caller is on loopback.
+`auth.required` is `false` only when no keys are configured and the caller is on a direct loopback connection.
 
 ## GET /api/assets/events
 
@@ -174,11 +174,12 @@ Every error uses the OpenAI shape. `param` is the offending field or `null`.
 | 400 | `unsupported_format` | `invalid_request_error` | `response_format` is not `wav`, `pcm`, `opus` or `mp3`. |
 | 401 | `invalid_api_key` | `invalid_request_error` | Missing or wrong key, or a non-loopback caller when no key is configured. |
 | 404 | `not_found` | `invalid_request_error` | Unknown route. |
-| 413 | `request_too_large` | `invalid_request_error` | `Content-Length` over 64 KiB. |
+| 413 | `request_too_large` | `invalid_request_error` | Body over 64 KiB, by `Content-Length` or counted while streaming (chunked). Bun also hard-cuts bodies over 256 KiB. |
 | 429 | `rate_limit_exceeded` | `rate_limit_error` | Rate limit hit. `Retry-After` is set. |
 | 429 | `server_busy` | `server_error` | The synthesis queue is full (`TTS_QUEUE_MAX`). `Retry-After: 2`. |
 | 500 | `internal_error` | `server_error` | Unexpected failure. |
-| 503 | `model_not_ready` | `server_error` | Assets are missing or the engine is still loading. `Retry-After: 5`. Check `/api/ready`. |
+| 503 | `model_not_ready` | `server_error` | Assets are missing, the engine is still loading, or no worker is running (crashed and not yet respawned). `/api/ready` then shows `engine.state: "error"`. `Retry-After: 5`. Check `/api/ready`. |
+| 503 | `too_many_streams` | `server_error` | `GET /api/assets/events` already has 32 open streams. `Retry-After: 5`. Streams close after 10 minutes. |
 | 504 | `timeout` | `server_error` | The first chunk was not ready within `TTS_REQUEST_TIMEOUT_MS`. |
 
 Errors are only possible before the response headers go out. If synthesis fails later, the body stops early under a `200`; the server logs `response stream failed`. If the client disconnects, the server stops the remaining work and logs `request cancelled`.

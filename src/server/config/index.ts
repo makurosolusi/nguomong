@@ -2,7 +2,7 @@ import { basename, dirname } from "node:path";
 import { parseArgs, type FlagSpec, type FlagValue } from "../cli/args";
 import { CONFIG_DEFS, type AppConfig, type ConfigContext, type ConfigDef } from "./schema";
 
-export { CONFIG_DEFS, DEFAULT_MODEL_BASE_URL, DEFAULT_VOICE_ALIASES, type AppConfig, type ConfigContext, type ConfigDef } from "./schema";
+export { CONFIG_DEFS, DEFAULT_VOICE_ALIASES, type AppConfig, type ConfigContext, type ConfigDef } from "./schema";
 export { envExample, formatValue, maskSecret } from "./format";
 
 export type ConfigSource = "flag" | "env" | "default";

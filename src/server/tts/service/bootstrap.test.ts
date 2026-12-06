@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { FakeEngine, createTestApp } from "../../app.fixtures";
 import { createLogger } from "../../logger";
 import type { AssetProgress, AssetStatus } from "../../assets";
+import { MAX_SSE_SUBSCRIBERS } from "../../routes/ops.route";
 import { startBackground, type AssetSource } from "./bootstrap";
 import { ServiceState, type AssetsView } from "./state";
 
@@ -79,7 +80,8 @@ test("download failure surfaces as assets.state=error and the server stays not-r
     }),
   });
   await s.done;
-  expect(state.assetsView()).toMatchObject({ state: "error", error: "HTTP 503 from mirror", ready: false });
+  expect(state.assetsView()).toMatchObject({ state: "error", error: expect.stringMatching(/^asset_download_failed: /), ready: false });
+  expect(JSON.stringify(state.assetsView())).not.toContain("mirror");
   expect(state.isReady()).toBe(false);
   await s.stop();
 });
@@ -93,7 +95,8 @@ test("engine start failure is reported in engine.state=error, not thrown", async
     },
   });
   await s.done;
-  expect(state.engineView()).toMatchObject({ state: "error", error: "bad model" });
+  expect(state.engineView()).toMatchObject({ state: "error", error: expect.stringMatching(/^engine_start_failed: /) });
+  expect(JSON.stringify(state.engineView())).not.toContain("bad model");
   expect(state.isReady()).toBe(false);
 });
 
@@ -111,4 +114,21 @@ test("GET /api/assets/events sends the current view and closes once ready", asyn
   t.state.setAssets({ ready: true, bytesDone: 10, bytesTotal: 10, bytesPerSec: 0, etaSec: null, state: "ready" });
   expect(JSON.parse(dec.decode((await reader.read()).value).slice(6))).toMatchObject({ ready: true });
   expect((await reader.read()).done).toBe(true);
+});
+
+test("GET /api/assets/events refuses subscriber 33 with 503 and frees the slot when a client leaves", async () => {
+  const t = createTestApp({ engine: null });
+  const ctls = Array.from({ length: MAX_SSE_SUBSCRIBERS }, () => new AbortController());
+  const open = await Promise.all(ctls.map((c) => t.app.handle(new Request("http://localhost/api/assets/events", { signal: c.signal }))));
+  expect(open.every((r) => r.status === 200)).toBe(true);
+  expect(t.state.subscriberCount).toBe(MAX_SSE_SUBSCRIBERS);
+  const refused = await t.call("/api/assets/events");
+  expect(refused.status).toBe(503);
+  expect(((await refused.json()) as { error: { code: string } }).error.code).toBe("too_many_streams");
+  ctls[0]?.abort();
+  expect(t.state.subscriberCount).toBe(MAX_SSE_SUBSCRIBERS - 1);
+  const again = await t.call("/api/assets/events");
+  expect(again.status).toBe(200);
+  for (const c of ctls) c.abort();
+  await again.body?.cancel();
 });

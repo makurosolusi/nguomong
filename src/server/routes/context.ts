@@ -29,9 +29,10 @@ export interface ApiContext {
 
 export const ipOf = (req: Request, ctx: ApiContext): string | undefined => clientIp(req, ctx.socketIp(req), ctx.config.trustProxy);
 
-/** Auth + rate limit (per key and per IP). Throws ApiError. */
+/** Rate limit (per IP, counted before auth so failed guesses are throttled) + auth + per-key limit. Throws ApiError. */
 export function guard(req: Request, ctx: ApiContext): Principal {
-  const principal = authenticate(req, ipOf(req, ctx), ctx.config);
-  ctx.limiter.check([...(principal.keyId ? [principal.keyId] : []), `ip:${principal.ip}`]);
+  ctx.limiter.check([`ip:${ipOf(req, ctx) ?? "unknown"}`]);
+  const principal = authenticate(req, ctx.socketIp(req), ctx.config);
+  if (principal.keyId) ctx.limiter.check([principal.keyId]);
   return principal;
 }

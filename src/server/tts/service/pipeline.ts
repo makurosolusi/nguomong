@@ -1,4 +1,4 @@
-import { ChunkJoiner, createEncoder, type AudioFormat, type Encoder } from "../audio";
+import { ChunkJoiner, createEncoder, OUTPUT_RATE, type AudioFormat, type Encoder } from "../audio";
 import type { SynthRequest, VoiceId } from "../engine";
 import { prepare, type Chunk, type NormalizeLevel } from "../text";
 import { chunkSpans, type Span } from "./offsets";
@@ -29,7 +29,14 @@ export interface Piece {
 
 export class EmptyInputError extends Error {}
 
-const PCM_OUT_RATE = 24000; // createEncoder's pcm output rate (OpenAI)
+/** Most chunks one request may synthesize; bounds the engine time a single 4096-char input can claim (digit runs split into ~125). */
+export const MAX_CHUNKS_PER_REQUEST = 64;
+
+export class TooManyChunksError extends Error {
+  constructor(readonly chunks: number) {
+    super(`input splits into ${chunks} chunks; the limit is ${MAX_CHUNKS_PER_REQUEST}`);
+  }
+}
 
 /**
  * Chunked synthesis with one chunk of look-ahead: chunk n+1 is submitted as soon as chunk n has been
@@ -60,7 +67,7 @@ export class SpeechPipeline {
     this.encoder = createEncoder(req.format, engine.sampleRate);
     this.joiner = new ChunkJoiner({ sampleRate: engine.sampleRate });
     this.contentType = this.encoder.contentType;
-    this.sampleRate = req.format === "pcm" ? PCM_OUT_RATE : engine.sampleRate;
+    this.sampleRate = req.format === "wav" ? engine.sampleRate : OUTPUT_RATE; // wav keeps the engine rate; every other encoder resamples to OUTPUT_RATE
     if (external?.aborted) this.ctl.abort(external.reason);
     else external?.addEventListener("abort", () => this.ctl.abort(external.reason), { once: true });
   }
@@ -69,6 +76,7 @@ export class SpeechPipeline {
   static async start(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal): Promise<{ pipeline: SpeechPipeline; firstMs: number; queueMs: number }> {
     const chunks = prepare(req.input, req.lang, req.normalize);
     if (chunks.length === 0) throw new EmptyInputError("input has no speakable text");
+    if (chunks.length > MAX_CHUNKS_PER_REQUEST) throw new TooManyChunksError(chunks.length);
     const p = new SpeechPipeline(engine, req, chunks, chunkSpans(req.input, req.lang, req.normalize, chunks), signal);
     const t0 = performance.now();
     p.pending = p.submit(0, () => (p.queueMs = Math.round(performance.now() - t0)));

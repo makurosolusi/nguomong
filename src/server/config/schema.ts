@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
 import { z } from "zod";
+import { STEPS_LIMITS } from "../../shared/tts.schema";
+import { DEFAULT_ASSET_BASE_URL } from "../assets/defaults";
 
 /** Resolved runtime configuration (Phase 1 keys). Phase 2 appends keys to `CONFIG_DEFS` and this interface. */
 export interface AppConfig {
@@ -56,8 +58,6 @@ export interface ConfigDef {
   /** Post-validation fix-up, e.g. resolving a path against cwd. */
   normalize?: (value: unknown, ctx: ConfigContext) => unknown;
 }
-
-export const DEFAULT_MODEL_BASE_URL = "https://github.com/makurosolusi/nguomong/releases/download/assets-supertonic3-v1";
 
 export const DEFAULT_VOICE_ALIASES: Record<string, string> = {
   alloy: "F1", echo: "M1", fable: "M2", onyx: "M3", nova: "F2", shimmer: "F3",
@@ -124,7 +124,7 @@ export const CONFIG_DEFS: ConfigDef[] = [
   {
     ...base, key: "modelBaseUrls", env: "MODEL_BASE_URL", flags: ["--model-base-url"], type: "list",
     schema: z.string().transform(csv).pipe(z.array(z.string().refine(isUrl)).min(1)), expect: "comma-separated list of URLs",
-    default: () => [DEFAULT_MODEL_BASE_URL], description: "Asset mirrors, tried in order.",
+    default: () => [DEFAULT_ASSET_BASE_URL], description: "Asset mirrors, tried in order.",
   },
   {
     ...base, key: "assetsAutoDownload", env: "ASSETS_AUTO_DOWNLOAD", flags: ["--auto-download"], type: "boolean",
@@ -140,7 +140,7 @@ export const CONFIG_DEFS: ConfigDef[] = [
   },
   {
     ...base, key: "ttsDefaultSteps", env: "TTS_DEFAULT_STEPS", flags: ["--tts-steps"], type: "integer",
-    schema: int(1, 64), expect: "integer 1-64", default: () => 8, description: "Default diffusion steps.",
+    schema: int(STEPS_LIMITS[0], STEPS_LIMITS[1]), expect: `integer ${STEPS_LIMITS.join("-")}`, default: () => 8, description: "Default diffusion steps.",
   },
   {
     ...base, key: "ttsQueueMax", env: "TTS_QUEUE_MAX", flags: ["--tts-queue-max"], type: "integer",

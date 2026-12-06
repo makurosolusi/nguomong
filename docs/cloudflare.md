@@ -27,8 +27,8 @@ There is also a timer in the server itself. Bun closes a connection when no byte
 
 ## Server settings behind a tunnel
 
-- `TTS_API_KEYS=...`: cloudflared connects from loopback, and with no keys configured loopback callers are accepted without a key (`src/server/http/auth.ts`). Without keys, and without `TRUST_PROXY`, anyone who knows the tunnel URL can use the server.
-- `TRUST_PROXY=true`: rate limits and the loopback check then use `CF-Connecting-IP` instead of the tunnel's loopback address.
+- `TTS_API_KEYS=...`: required behind a tunnel. With no keys, a request counts as local only if the socket peer is loopback and it carries none of `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `CF-Connecting-IP`, `X-Real-IP` (`src/server/http/auth.ts`), so tunnelled requests get 401. The server logs a warning at startup when keys are empty and the host is not loopback, or `TRUST_PROXY` is on without keys.
+- `TRUST_PROXY=true`: rate limits then key on `CF-Connecting-IP`, else the rightmost `X-Forwarded-For` hop (the one our proxy appended), instead of the tunnel's loopback address. It never makes a request "local".
 - `LOG_LEVEL=info` (the default) to see how each response ended.
 
 ## Telling who cut a stream

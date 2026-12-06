@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createTestApp, FakeEngine, VALID } from "./app.fixtures";
-import { RateLimiter } from "./http/rate-limit";
+import { authWarnings, clientIp } from "./http/auth";
+import { MAX_BUCKETS, PRUNE_EVERY, RateLimiter } from "./http/rate-limit";
 import { QueueFullError } from "./tts/engine";
 
 async function errorOf(res: Response) {
@@ -39,6 +40,17 @@ describe("POST /v1/audio/speech validation", () => {
     });
   }
 
+  test("input that splits into too many chunks -> 400 naming input, engine never called", async () => {
+    const engine = new FakeEngine();
+    const { speech } = createTestApp({ engine });
+    const res = await speech({ ...VALID, input: "9".repeat(4096) });
+    expect(res.status).toBe(400);
+    const err = await errorOf(res);
+    expect(err).toMatchObject({ code: "invalid_request_error", param: "input" });
+    expect(err.message).toContain("limit is 64");
+    expect(engine.calls).toHaveLength(0);
+  });
+
   test("malformed JSON -> 400 with the error shape", async () => {
     const { call } = createTestApp();
     const res = await call("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{nope" });
@@ -50,6 +62,22 @@ describe("POST /v1/audio/speech validation", () => {
     const { call } = createTestApp();
     const res = await call("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json", "Content-Length": "999999" }, body: "{}" });
     expect(res.status).toBe(413);
+  });
+
+  test("chunked body without Content-Length over the cap -> 413 request_too_large", async () => {
+    const { call } = createTestApp();
+    const piece = new TextEncoder().encode(`{"x":"${"a".repeat(1000)}"}`.slice(0, 1000));
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (sent >= 100) return c.close();
+        sent++;
+        c.enqueue(piece);
+      },
+    });
+    const res = await call("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body, duplex: "half" } as RequestInit);
+    expect(res.status).toBe(413);
+    expect((await errorOf(res)).code).toBe("request_too_large");
   });
 
   test("valid request: model alias sets steps, voice alias resolves, audio headers present", async () => {
@@ -67,6 +95,17 @@ describe("POST /v1/audio/speech validation", () => {
     expect(res.headers.get("x-queue-ms")).toBe("0");
     expect(res.headers.get("x-request-id")).toBeTruthy();
     expect(res.headers.get("content-encoding")).toBeNull();
+  });
+
+  test("X-Audio-Sample-Rate reports the encoder output rate: engine rate for wav, 24000 for pcm/opus/mp3", async () => {
+    const { speech } = createTestApp();
+    const rate = async (response_format: string) => {
+      const res = await speech({ ...VALID, response_format });
+      await res.arrayBuffer();
+      return res.headers.get("x-audio-sample-rate");
+    };
+    expect(await rate("wav")).toBe("44100");
+    for (const f of ["pcm", "opus", "mp3"]) expect(await rate(f)).toBe("24000");
   });
 
   test("native voice id, explicit steps and pcm at 24 kHz", async () => {
@@ -143,7 +182,40 @@ describe("auth", () => {
     const spoof = createTestApp({ ip: "203.0.113.9", trustProxy: false });
     expect((await spoof.speech(VALID, { "CF-Connecting-IP": "127.0.0.1" })).status).toBe(401);
     const xff = createTestApp({ ip: "203.0.113.9", trustProxy: true });
-    expect((await xff.speech(VALID, { "X-Forwarded-For": "127.0.0.1, 10.0.0.1" })).status).toBe(200);
+    expect((await xff.speech(VALID, { "X-Forwarded-For": "127.0.0.1, 10.0.0.1" })).status).toBe(401);
+  });
+
+  test("keyless mode: loopback socket with any proxy header is not local (spoof/tunnel bypass)", async () => {
+    const headers: Record<string, string>[] = [
+      { "X-Forwarded-For": "127.0.0.1" }, { "CF-Connecting-IP": "127.0.0.1" }, { "X-Real-IP": "127.0.0.1" },
+      { Forwarded: "for=127.0.0.1" }, { "X-Forwarded-Host": "example.com" },
+    ];
+    for (const trustProxy of [false, true]) {
+      for (const h of headers) {
+        const t = createTestApp({ ip: "127.0.0.1", trustProxy });
+        const res = await t.speech(VALID, h);
+        expect(res.status).toBe(401);
+        expect((await errorOf(res)).code).toBe("invalid_api_key");
+      }
+    }
+    const plain = createTestApp({ ip: "127.0.0.1" });
+    const ok = await plain.speech(VALID);
+    expect(ok.status).toBe(200);
+    await ok.arrayBuffer();
+  });
+
+  test("clientIp uses CF-Connecting-IP, else the rightmost X-Forwarded-For hop, only under TRUST_PROXY", () => {
+    const req = (h: Record<string, string>) => new Request("http://x/", { headers: h });
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1, 2.2.2.2, 3.3.3.3" }), "10.0.0.1", true)).toBe("3.3.3.3");
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1", "CF-Connecting-IP": "9.9.9.9" }), "10.0.0.1", true)).toBe("9.9.9.9");
+    expect(clientIp(req({ "X-Forwarded-For": "1.1.1.1" }), "10.0.0.1", false)).toBe("10.0.0.1");
+  });
+
+  test("startup warns when keyless on a non-loopback host or behind TRUST_PROXY", () => {
+    expect(authWarnings({ ttsApiKeys: [], host: "0.0.0.0", trustProxy: false })).toHaveLength(1);
+    expect(authWarnings({ ttsApiKeys: [], host: "127.0.0.1", trustProxy: true })).toHaveLength(1);
+    expect(authWarnings({ ttsApiKeys: [], host: "127.0.0.1", trustProxy: false })).toEqual([]);
+    expect(authWarnings({ ttsApiKeys: ["k"], host: "0.0.0.0", trustProxy: true })).toEqual([]);
   });
 
   test("/v1/models and /v1/audio/voices need auth too and have the OpenAI list shape", async () => {
@@ -169,6 +241,26 @@ describe("rate limit", () => {
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
     expect((await errorOf(limited)).code).toBe("rate_limit_exceeded");
+  });
+
+  test("failed auth attempts count against the per-IP limit (key guessing is throttled)", async () => {
+    const limiter = new RateLimiter(3, 0.001, () => 0);
+    const t = createTestApp({ keys: ["right"], limiter, ip: "203.0.113.9" });
+    const guess = (k: string) => t.call("/v1/models", { headers: { Authorization: `Bearer ${k}` } });
+    for (const k of ["a", "b", "c"]) expect((await guess(k)).status).toBe(401);
+    const blocked = await guess("d");
+    expect(blocked.status).toBe(429);
+    expect((await errorOf(await guess("right"))).code).toBe("rate_limit_exceeded"); // even the right key waits for the IP bucket
+  });
+
+  test("memory stays bounded under a flood of distinct ids, and idle buckets are dropped", () => {
+    let now = 0;
+    const l = new RateLimiter(1, 1, () => now);
+    for (let i = 0; i < MAX_BUCKETS * 3; i++) l.take(`ip:${i}`);
+    expect(l.size).toBeLessThanOrEqual(MAX_BUCKETS + PRUNE_EVERY);
+    now = 10_000; // every bucket has refilled
+    for (let i = 0; i < PRUNE_EVERY; i++) l.take(`new:${i}`);
+    expect(l.size).toBeLessThanOrEqual(PRUNE_EVERY + 1);
   });
 
   test("bucket refills over time", () => {

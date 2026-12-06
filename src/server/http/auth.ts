@@ -8,12 +8,18 @@ export interface AuthConfig {
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest();
 
-/** Real client address: the proxy header's first hop when TRUST_PROXY is on, else the socket peer. */
+/** Headers a reverse proxy or tunnel adds; any of them on a request means it did not come straight from a local client. */
+const PROXY_HEADERS = ["forwarded", "x-forwarded-for", "cf-connecting-ip", "x-real-ip", "x-forwarded-host"] as const;
+
+/**
+ * Client address for rate limiting. Under TRUST_PROXY: CF-Connecting-IP if present, else the rightmost X-Forwarded-For hop
+ * (the one our trusted proxy appended; earlier hops are client-controlled), else the socket peer.
+ */
 export function clientIp(req: Request, socketIp: string | undefined, trustProxy: boolean): string | undefined {
   if (trustProxy) {
     const cf = req.headers.get("cf-connecting-ip")?.trim();
     if (cf) return cf;
-    const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xff = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
     if (xff) return xff;
   }
   return socketIp;
@@ -22,6 +28,11 @@ export function clientIp(req: Request, socketIp: string | undefined, trustProxy:
 export function isLoopback(ip: string | undefined): boolean {
   if (!ip) return false;
   return ip === "::1" || ip === "localhost" || /^(::ffff:)?127\./.test(ip);
+}
+
+/** A same-host proxy or tunnel makes the socket peer loopback, so loopback also requires the absence of every proxy header. */
+export function isLocalRequest(req: Request, socketIp: string | undefined): boolean {
+  return isLoopback(socketIp) && !PROXY_HEADERS.some((h) => req.headers.has(h));
 }
 
 /** Index of the matching key (stable id for rate limiting), or -1. Compares every key: no early exit. */
@@ -41,10 +52,10 @@ export interface Principal {
 }
 
 /** Bearer-key auth. With no keys configured only loopback callers pass. Throws ApiError 401. */
-export function authenticate(req: Request, ip: string | undefined, cfg: AuthConfig): Principal {
-  const addr = ip ?? "unknown";
+export function authenticate(req: Request, socketIp: string | undefined, cfg: AuthConfig): Principal {
+  const addr = clientIp(req, socketIp, cfg.trustProxy) ?? "unknown";
   if (cfg.ttsApiKeys.length === 0) {
-    if (isLoopback(ip)) return { keyId: null, ip: addr };
+    if (isLocalRequest(req, socketIp)) return { keyId: null, ip: addr };
     throw ApiError.unauthorized("No API key is configured on this server, so only local requests are accepted.");
   }
   const header = req.headers.get("authorization") ?? "";
@@ -55,7 +66,16 @@ export function authenticate(req: Request, ip: string | undefined, cfg: AuthConf
   return { keyId: `key:${idx}`, ip: addr };
 }
 
-/** Whether a caller from `ip` would need to send a key (for /api/meta). */
-export function authRequired(ip: string | undefined, cfg: AuthConfig): boolean {
-  return cfg.ttsApiKeys.length > 0 || !isLoopback(ip);
+/** Whether this caller would need to send a key (for /api/meta). */
+export function authRequired(req: Request, socketIp: string | undefined, cfg: AuthConfig): boolean {
+  return cfg.ttsApiKeys.length > 0 || !isLocalRequest(req, socketIp);
+}
+
+/** Warnings for a configuration that exposes the API without keys. */
+export function authWarnings(cfg: AuthConfig & { host: string }): string[] {
+  if (cfg.ttsApiKeys.length > 0) return [];
+  const out: string[] = [];
+  if (!isLoopback(cfg.host)) out.push(`TTS_API_KEYS is empty and HOST=${cfg.host} is not loopback: remote callers are refused (401). Set TTS_API_KEYS to serve them.`);
+  if (cfg.trustProxy) out.push("TRUST_PROXY is on and TTS_API_KEYS is empty: proxied requests are refused; set TTS_API_KEYS.");
+  return out;
 }

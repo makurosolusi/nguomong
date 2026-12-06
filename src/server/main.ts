@@ -5,7 +5,9 @@ import { APP_VERSION } from "./cli/help";
 import "./cli/commands/assets";
 import "./cli/commands/tts";
 import type { AppConfig } from "./config";
+import { authWarnings } from "./http/auth";
 import { RateLimiter } from "./http/rate-limit";
+import { MAX_REQUEST_BODY_BYTES } from "./routes/speech.parse";
 import { createLogger, type Logger } from "./logger";
 import {
   createAssetManager, createEngine, startBackground,
@@ -40,15 +42,16 @@ export async function startServer(config: AppConfig, deps: ServerDeps = {}): Pro
   const assets = deps.assets ?? createAssetManager(config);
   const state = new ServiceState();
   const app = createApp({ config, state, logger, limiter: deps.limiter });
-  app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec });
+  app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec, maxRequestBodySize: MAX_REQUEST_BODY_BYTES });
   const bun = app.server ?? undefined;
   const url = `http://${displayHost(config.host)}:${bun?.port ?? config.port}`;
 
   const startup = startBackground({
     config, state, logger, assets,
-    makeEngine: deps.makeEngine ?? (() => createEngine(config, assets.modelDir())),
+    makeEngine: deps.makeEngine ?? (() => createEngine(config, assets.modelDir(), logger)),
   });
   logger.info(`nguomong ${APP_VERSION} listening`, { mode: config.nodeEnv, url, dataDir: config.dataDir, auth: config.ttsApiKeys.length ? "api-key" : "loopback-only" });
+  for (const w of authWarnings(config)) logger.warn(w);
   void startup.done.then(() => logger.info("startup finished", { assets: state.assetsView().state, engine: state.engineState }));
 
   let stopping: Promise<void> | undefined;
