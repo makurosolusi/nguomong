@@ -11,7 +11,7 @@ nguomong streams audio while it is still being synthesized: a 4000-character req
 | Concurrency | 200 in-flight requests, then 429 (same page) | Normal zone limits |
 | Stability | Free, best effort, no uptime promise | Production |
 
-In our own runs (`docs/benchmarks.md`, `bench/tunnel.ts`, cloudflared 2025.4.2) the 4015-character WAV stream through a quick tunnel was cut short in 3 of 4 runs, and SSE answered 502 or hung in 3 of 4. A later series (9 WAV runs, 1 SSE run) completed every time, so the failures come and go with no change on our side. The origin never logged an error in either series. Treat any quick-tunnel failure as expected: if a problem only shows through a quick tunnel and not on `http://localhost:3000`, move to a named tunnel before debugging the server. Use plain WAV (`response_format: "wav"` or `"pcm"`) through a quick tunnel, not SSE.
+In our own runs (`docs/benchmarks.md`, `bench/tunnel.ts`, cloudflared 2025.4.2) the 4015-character WAV stream through a quick tunnel was cut short in 3 of 4 runs, and SSE answered 502 or hung in 3 of 4. A later series (11 WAV runs, 1 SSE run) completed every time, so the failures come and go with no change on our side. The origin never logged an error in either series. Treat any quick-tunnel failure as expected: if a problem only shows through a quick tunnel and not on `http://localhost:3000`, move to a named tunnel before debugging the server. Use plain WAV (`response_format: "wav"` or `"pcm"`) through a quick tunnel, not SSE.
 
 ## Timeouts that matter
 
