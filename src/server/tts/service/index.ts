@@ -88,14 +88,14 @@ const sse = (payload: unknown) => enc.encode(`data: ${JSON.stringify(payload)}\n
 const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
 
 /**
- * OpenAI-style SSE: `nguomong.chunk` (extension, before each chunk's audio), `speech.audio.delta` (base64 audio;
+ * OpenAI-style SSE: `nguomong.chunk` (extension, before each chunk's audio; `char_start`/`char_end` locate it in the original input), `speech.audio.delta` (base64 audio;
  * the first delta carries the WAV header) and a final `speech.audio.done`.
  */
 export async function speakSse(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal, onCancel?: CancelHook): Promise<SpeakResult> {
   const { pipeline, first, queueMs } = await open(engine, req, signal);
   const emit: Emit = (p, isFirst) => {
     const out: Uint8Array[] = [];
-    if (p.meta) out.push(sse({ type: "nguomong.chunk", index: p.meta.index, text: p.meta.text, start_ms: p.meta.startMs, duration_ms: p.meta.durationMs }));
+    if (p.meta) out.push(sse({ type: "nguomong.chunk", index: p.meta.index, text: p.meta.text, start_ms: p.meta.startMs, duration_ms: p.meta.durationMs, char_start: p.meta.charStart, char_end: p.meta.charEnd }));
     const audio = isFirst ? concat(pipeline.header(), p.bytes) : p.bytes;
     if (audio.length > 0) out.push(sse({ type: "speech.audio.delta", audio: b64(audio) }));
     return out;

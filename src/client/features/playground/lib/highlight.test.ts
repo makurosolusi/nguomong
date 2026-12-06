@@ -25,6 +25,22 @@ describe("highlight", () => {
     expect(input.slice(r[2]!.from, r[2]!.to)).toBe("Bye!");
   });
 
+  test("locateSegments prefers server char offsets and trims edge whitespace", () => {
+    const r = locateSegments(input, [
+      { text: "unrelated spoken words", startSec: 0, charStart: 0, charEnd: 13 },
+      { text: "x", startSec: 1, charStart: 13, charEnd: 39 },
+      { text: "y", startSec: 3, charStart: 39, charEnd: input.length },
+    ]);
+    expect(input.slice(r[0]!.from, r[0]!.to)).toBe("Hello there.");
+    expect(input.slice(r[1]!.from, r[1]!.to)).toBe("It costs Rp 15.000 today.");
+    expect(input.slice(r[2]!.from, r[2]!.to)).toBe("Bye!");
+  });
+
+  test("locateSegments ignores offsets outside the input", () => {
+    const r = locateSegments(input, [{ text: "Hello there.", startSec: 0, charStart: 0, charEnd: 9999 }]);
+    expect(input.slice(r[0]!.from, r[0]!.to)).toBe("Hello there.");
+  });
+
   test("locateSegments falls back proportionally when normalization changed the wording", () => {
     const normalized = locateSegments(input, [
       { text: "Hello there.", startSec: 0 },
