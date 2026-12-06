@@ -11,6 +11,7 @@ interface Job {
   reject: (err: Error) => void;
   timer?: ReturnType<typeof setTimeout>;
   signal?: AbortSignal;
+  onStart?: () => void;
   onAbort?: () => void;
   settled: boolean;
 }
@@ -56,7 +57,8 @@ export class TtsEngine {
     };
   }
 
-  synth(req: SynthRequest, signal?: AbortSignal): Promise<Float32Array> {
+  /** `onStart` fires when the job leaves the queue and is handed to a worker (exact queue wait). */
+  synth(req: SynthRequest, signal?: AbortSignal, onStart?: () => void): Promise<Float32Array> {
     try {
       validateRequest(req);
     } catch (err) {
@@ -68,7 +70,7 @@ export class TtsEngine {
       return Promise.reject(new QueueFullError(`synth queue is full (queueMax=${this.opts.queueMax})`));
 
     return new Promise((resolve, reject) => {
-      const job: Job = { id: this.nextId++, req, resolve, reject, signal, settled: false };
+      const job: Job = { id: this.nextId++, req, resolve, reject, signal, onStart, settled: false };
       job.timer = setTimeout(() => {
         this.queue = this.queue.filter((j) => j !== job);
         this.settle(job, () => reject(new EngineTimeoutError(`synth timed out after ${this.opts.timeoutMs} ms (voice=${req.voice}, lang=${req.lang})`)));
@@ -110,6 +112,7 @@ export class TtsEngine {
       const job = this.queue.shift()!;
       slot.state = "busy";
       slot.job = job;
+      job.onStart?.();
       slot.worker!.postMessage({ type: "synth", id: job.id, req: job.req } satisfies WorkerIn);
     }
   }

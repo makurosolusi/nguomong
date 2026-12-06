@@ -127,3 +127,9 @@ All JSON. These shapes are fixed for Phase 1.
 - Response headers: `X-Request-Id`, `X-Queue-Ms` (sent once the first chunk starts), `X-Audio-Sample-Rate`.
 - With `stream_format: "sse"`, the server emits OpenAI's `speech.audio.delta` (`{type, audio: base64}`) and `speech.audio.done` (`{type, usage: {input_tokens: chars, output_tokens: 0, total_tokens}}`). Before each chunk's deltas it also emits the extension event `{type: "nguomong.chunk", index, text, start_ms, duration_ms}`, which OpenAI clients ignore. The playground uses it for sentence highlighting.
 - Errors: `{error: {message, type, param, code}}`. Codes: `invalid_request_error` (400), `invalid_api_key` (401), `rate_limit_exceeded` / `server_busy` (429 + `Retry-After`), `model_not_ready` (503).
+
+## Contract changes (engine/CLI follow-ups)
+
+- `TtsEngine.synth(req, signal?, onStart?)` (and `SpeechEngine.synth`): optional `onStart` fires when the job leaves the queue for a worker. `SpeechPipeline.start` now also returns `queueMs`, and `X-Queue-Ms` is that exact value (0 for engines that never call `onStart`); the moving-average estimate is removed.
+- `Encoder.flush(): Uint8Array`: pcm drains the resampler tail, wav returns empty. The pipeline calls it at stream end, so the final piece may carry extra bytes.
+- `tts say --steps <n>` (1..16, default `TTS_DEFAULT_STEPS`); the global `--tts-steps` keeps setting the default.

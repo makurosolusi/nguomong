@@ -6,6 +6,8 @@ export interface Encoder {
   contentType: string;
   header(): Uint8Array;
   encode(pcm: Float32Array): Uint8Array;
+  /** Bytes still buffered at end of stream (pcm: resampler tail; wav: empty). Call once, last. */
+  flush(): Uint8Array;
 }
 
 const PCM_RATE = 24000; // OpenAI's raw PCM rate
@@ -17,6 +19,7 @@ export function createEncoder(format: AudioFormat, inRate: number): Encoder {
       contentType: "audio/wav",
       header: () => wavHeader(inRate, 1, "stream"),
       encode: floatToS16le,
+      flush: () => new Uint8Array(0),
     };
   }
   const resampler = new Resampler(inRate, PCM_RATE);
@@ -24,5 +27,6 @@ export function createEncoder(format: AudioFormat, inRate: number): Encoder {
     contentType: "audio/pcm",
     header: () => new Uint8Array(0),
     encode: (pcm) => floatToS16le(resampler.process(pcm)),
+    flush: () => floatToS16le(resampler.flush()),
   };
 }
