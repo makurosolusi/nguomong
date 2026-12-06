@@ -57,7 +57,9 @@ export const ApiErrorBodySchema = z.object({
 
 /** `data:` payloads of POST /v1/audio/speech with `stream_format: "sse"`, discriminated by `type`. */
 export const SpeechEventSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("nguomong.chunk"), index: z.number().int(), text: z.string(), start_ms: z.number(), duration_ms: z.number() }),
+  z.object({ type: z.literal("nguomong.chunk"), index: z.number().int(), text: z.string(), start_ms: z.number(), duration_ms: z.number(),
+    /** Span of the original input (UTF-16, end exclusive). */
+    char_start: z.number().int().optional(), char_end: z.number().int().optional() }),
   z.object({ type: z.literal("speech.audio.delta"), audio: z.string() }),
   z.object({
     type: z.literal("speech.audio.done"),

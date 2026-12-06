@@ -2,6 +2,9 @@ export interface ChunkInfo {
   text: string;
   /** Seconds into the stream at which this chunk's audio starts. */
   startSec: number;
+  /** Server-provided span of the original input (UTF-16, end exclusive); preferred over text matching when present. */
+  charStart?: number;
+  charEnd?: number;
 }
 export interface TextRange {
   from: number;
@@ -45,7 +48,18 @@ function alignByWords(input: string, inputWords: Word[], chunkText: string, curs
   return { from: Math.min(from + (/^\s*/.exec(input.slice(from))?.[0].length ?? 0), to), to };
 }
 
-/** Maps each spoken chunk to a character range of the input: exact text, else word alignment, else proportional. */
+/** The server's span for a chunk, trimmed of edge whitespace, or null when absent or outside `input`. */
+function serverRange(input: string, c: ChunkInfo): TextRange | null {
+  if (c.charStart === undefined || c.charEnd === undefined) return null;
+  let from = c.charStart;
+  let to = c.charEnd;
+  if (!(from >= 0 && to <= input.length && from <= to)) return null;
+  while (from < to && /\s/.test(input.charAt(from))) from++;
+  while (to > from && /\s/.test(input.charAt(to - 1))) to--;
+  return { from, to };
+}
+
+/** Maps each spoken chunk to a character range of the input: server offsets, else exact text, else word alignment, else proportional. */
 export function locateSegments(input: string, chunks: ChunkInfo[]): TextRange[] {
   const totalSpoken = chunks.reduce((n, c) => n + c.text.length, 0) || 1;
   const inputWords = wordsOf(input);
@@ -54,7 +68,7 @@ export function locateSegments(input: string, chunks: ChunkInfo[]): TextRange[] 
   return chunks.map((c) => {
     const needle = c.text.trim();
     const at = needle ? input.indexOf(needle, cursor) : -1;
-    let range: TextRange | null = at !== -1 ? { from: at, to: at + needle.length } : alignByWords(input, inputWords, needle, cursor);
+    let range: TextRange | null = serverRange(input, c) ?? (at !== -1 ? { from: at, to: at + needle.length } : alignByWords(input, inputWords, needle, cursor));
     if (!range) {
       const from = Math.min(input.length, Math.max(cursor, Math.round((spokenSoFar / totalSpoken) * input.length)));
       const to = Math.min(input.length, Math.round(((spokenSoFar + c.text.length) / totalSpoken) * input.length));

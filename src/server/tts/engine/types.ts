@@ -37,14 +37,18 @@ export class EngineTimeoutError extends Error {
 /** Main thread -> worker. */
 export type WorkerIn =
   | { type: "init"; modelDir: string; threads: number }
-  | { type: "synth"; id: number; req: SynthRequest };
+  | { type: "synth"; id: number; req: SynthRequest }
+  /** Asks the worker to drop job `id` at its next checkpoint (between denoising steps). */
+  | { type: "cancel"; id: number };
 
 /** Worker -> main thread. */
 export type WorkerOut =
   | { type: "ready"; sampleRate: number }
   | { type: "initError"; message: string }
   | { type: "done"; id: number; pcm: Float32Array }
-  | { type: "fail"; id: number; message: string };
+  | { type: "fail"; id: number; message: string }
+  /** Job `id` stopped early on request; the worker is idle again. */
+  | { type: "cancelled"; id: number };
 
 /** Throws RangeError naming the offending field. */
 export function validateRequest(req: SynthRequest): void {

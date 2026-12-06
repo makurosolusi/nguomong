@@ -2,12 +2,13 @@ import type { AnyElysia } from "elysia";
 import { MODEL_STEPS, NATIVE_MODEL } from "../../shared/tts.schema";
 import { ApiError, jsonResponse } from "../http/errors";
 import { EngineTimeoutError, QueueFullError, VOICES } from "../tts/engine";
-import { EmptyInputError, speak, speakSse, type SpeakResult } from "../tts/service";
+import { EmptyInputError, isAbortError, speak, speakSse, type SpeakResult } from "../tts/service";
 import { guard, type ApiContext } from "./context";
 import { parseSpeech, readSpeechBody } from "./speech.parse";
 
 const RETRY_AFTER_BUSY_SEC = 2;
 const MODEL_CREATED = 1_765_000_000; // fixed: OpenAI clients only need a number
+const STATUS_CLIENT_CLOSED = 499; // nginx convention: the client left before we answered
 const GENDER = (id: string) => (id.startsWith("F") ? "female" : "male");
 
 /** Maps engine failures to API errors; anything else is rethrown with the request context. */
@@ -39,10 +40,16 @@ async function speech(req: Request, ctx: ApiContext): Promise<Response> {
   if (!ctx.state.isReady() || !engine) throw ApiError.notReady("The voice engine is not ready yet. Check /api/ready.");
   const meta = ctx.meta(req);
   meta.fields = { chars: request.input.length, voice: request.voice, lang: request.lang, steps: request.steps, format: request.format, sse };
+  const logCancel = (chunks: number, status?: number) =>
+    ctx.logger.info("request cancelled", { requestId: meta.id, chunks, ms: Math.round(performance.now() - meta.startedAt), ...(status && { status }) });
   let result: SpeakResult;
   try {
-    result = await (sse ? speakSse : speak)(engine, request, req.signal);
+    result = await (sse ? speakSse : speak)(engine, request, req.signal, (chunks) => logCancel(chunks, STATUS_CLIENT_CLOSED));
   } catch (err) {
+    if (isAbortError(err) && req.signal.aborted) {
+      logCancel(0);
+      return new Response(null, { status: STATUS_CLIENT_CLOSED }); // nobody is listening; only the access log reads this
+    }
     return mapEngineError(err);
   }
   meta.fields = { ...meta.fields, chunks: result.chunks, queueMs: result.queueMs };

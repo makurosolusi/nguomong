@@ -1,6 +1,7 @@
 import { ChunkJoiner, createEncoder, type AudioFormat, type Encoder } from "../audio";
 import type { SynthRequest, VoiceId } from "../engine";
 import { prepare, type Chunk, type NormalizeLevel } from "../text";
+import { chunkSpans, type Span } from "./offsets";
 
 /** The slice of TtsEngine the service needs; tests inject a fake. */
 export interface SpeechEngine {
@@ -23,7 +24,7 @@ export interface SpeakRequest {
 /** Output of one text chunk. `meta` is absent on the final flush piece. */
 export interface Piece {
   bytes: Uint8Array;
-  meta?: { index: number; text: string; startMs: number; durationMs: number };
+  meta?: { index: number; text: string; startMs: number; durationMs: number; charStart: number; charEnd: number };
 }
 
 export class EmptyInputError extends Error {}
@@ -53,6 +54,7 @@ export class SpeechPipeline {
     private readonly engine: SpeechEngine,
     private readonly req: SpeakRequest,
     private readonly chunks: Chunk[],
+    private readonly spans: Span[],
     external?: AbortSignal,
   ) {
     this.encoder = createEncoder(req.format, engine.sampleRate);
@@ -67,7 +69,7 @@ export class SpeechPipeline {
   static async start(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal): Promise<{ pipeline: SpeechPipeline; firstMs: number; queueMs: number }> {
     const chunks = prepare(req.input, req.lang, req.normalize);
     if (chunks.length === 0) throw new EmptyInputError("input has no speakable text");
-    const p = new SpeechPipeline(engine, req, chunks, signal);
+    const p = new SpeechPipeline(engine, req, chunks, chunkSpans(req.input, req.lang, req.normalize, chunks), signal);
     const t0 = performance.now();
     p.pending = p.submit(0, () => (p.queueMs = Math.round(performance.now() - t0)));
     try {
@@ -77,6 +79,11 @@ export class SpeechPipeline {
       throw err;
     }
     return { pipeline: p, firstMs: performance.now() - t0, queueMs: p.queueMs };
+  }
+
+  /** Chunks synthesized so far. */
+  get chunksDone(): number {
+    return this.index;
   }
 
   get chunkCount(): number {
@@ -125,12 +132,13 @@ export class SpeechPipeline {
   private consume(pcm: Float32Array): Piece {
     const i = this.index++;
     const chunk = this.chunks[i] as Chunk;
+    const span = this.spans[i] as Span;
     if (this.index < this.chunks.length) this.pending = this.submit(this.index);
     const rate = this.engine.sampleRate;
     const durationMs = (pcm.length / rate) * 1000;
     const startMs = this.cursorMs;
     this.cursorMs += durationMs + chunk.pauseAfterMs;
     const bytes = this.encoder.encode(this.joiner.push(pcm, chunk.pauseAfterMs));
-    return { bytes, meta: { index: i, text: chunk.text, startMs: Math.round(startMs), durationMs: Math.round(durationMs) } };
+    return { bytes, meta: { index: i, text: chunk.text, startMs: Math.round(startMs), durationMs: Math.round(durationMs), charStart: span.start, charEnd: span.end } };
   }
 }

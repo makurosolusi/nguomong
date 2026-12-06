@@ -99,12 +99,20 @@ export function createMockApp({ auth = false, busy = false, warm = false, now = 
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         let startMs = 0;
+        let charStart = 0;
+        let searchFrom = 0;
         try {
           await sleep(FIRST_AUDIO_MS);
-          for (const [index, sentence] of splitSentences(input).entries()) {
+          const sentences = splitSentences(input);
+          for (const [index, sentence] of sentences.entries()) {
+            // Contiguous spans over the input, like the real server: each ends after its sentence, the last at the end.
+            const found = input.indexOf(sentence, searchFrom);
+            searchFrom = found < 0 ? searchFrom : found + sentence.length;
+            const charEnd = index === sentences.length - 1 ? input.length : searchFrom;
             const pcm = toS16(synthesize(sentence, voice, speed, PCM_RATE, seed + index));
             const durationMs = Math.round((pcm.length / 2 / PCM_RATE) * 1000);
-            controller.enqueue(sse({ type: "nguomong.chunk", index, text: sentence, start_ms: startMs, duration_ms: durationMs }));
+            controller.enqueue(sse({ type: "nguomong.chunk", index, text: sentence, start_ms: startMs, duration_ms: durationMs, char_start: charStart, char_end: charEnd }));
+            charStart = charEnd;
             startMs += durationMs;
             const slice = SLICE_SEC * PCM_RATE * 2;
             for (let at = 0; at < pcm.length; at += slice) {
