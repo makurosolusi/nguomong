@@ -38,10 +38,13 @@ function requireUser(db: AppDb, email: string) {
 }
 
 async function readPassword(ctx: CommandContext, message: string): Promise<string> {
-  const value = ctx.flags.passwordStdin === true ? await readStdinSecret() : await password(message, { isTTY: ctx.io.isTTY });
+  const value = ctx.flags.passwordStdin === true ? await secretInput.readStdin() : await password(message, { isTTY: ctx.io.isTTY });
   if (value.length < MIN_PASSWORD_LENGTH) throw new CliError(`password must be at least ${MIN_PASSWORD_LENGTH} characters`, EXIT_USAGE);
   return value;
 }
+
+/** Test seam: where `--password-stdin` reads from. */
+export const secretInput = { readStdin: (): Promise<string> => readStdinSecret() };
 
 const say = (ctx: CommandContext, human: string, data: Record<string, unknown>) => ctx.io.out(ctx.json ? JSON.stringify(data) : human);
 
