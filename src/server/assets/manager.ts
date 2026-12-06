@@ -15,6 +15,9 @@ export interface AssetManagerOptions {
   concurrency?: number;
   /** Retry delays per base URL; tests inject small values. */
   backoffMs?: number[];
+  /** Per-request timeouts (see downloader.ts); tests inject small values. */
+  connectTimeoutMs?: number;
+  idleTimeoutMs?: number;
 }
 
 /** Keeps the model files under `dir` present and hash-verified, downloading what is missing. */
@@ -100,6 +103,8 @@ export class AssetManager {
         fetchImpl: this.opts.fetchImpl ?? fetch,
         backoffMs: this.opts.backoffMs ?? DEFAULT_BACKOFF_MS,
         signal,
+        connectTimeoutMs: this.opts.connectTimeoutMs,
+        idleTimeoutMs: this.opts.idleTimeoutMs,
         onBytes: (done) => {
           startBytes ??= done; // bytes already on disk from a resumed .part are not "speed"
           this.active.set(f.path, done);
