@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createTestApp, FakeEngine, VALID } from "./app.fixtures";
 import { authWarnings, clientIp } from "./http/auth";
-import { RateLimiter } from "./http/rate-limit";
+import { MAX_BUCKETS, PRUNE_EVERY, RateLimiter } from "./http/rate-limit";
 import { QueueFullError } from "./tts/engine";
 
 async function errorOf(res: Response) {
@@ -213,6 +213,16 @@ describe("rate limit", () => {
     const blocked = await guess("d");
     expect(blocked.status).toBe(429);
     expect((await errorOf(await guess("right"))).code).toBe("rate_limit_exceeded"); // even the right key waits for the IP bucket
+  });
+
+  test("memory stays bounded under a flood of distinct ids, and idle buckets are dropped", () => {
+    let now = 0;
+    const l = new RateLimiter(1, 1, () => now);
+    for (let i = 0; i < MAX_BUCKETS * 3; i++) l.take(`ip:${i}`);
+    expect(l.size).toBeLessThanOrEqual(MAX_BUCKETS + PRUNE_EVERY);
+    now = 10_000; // every bucket has refilled
+    for (let i = 0; i < PRUNE_EVERY; i++) l.take(`new:${i}`);
+    expect(l.size).toBeLessThanOrEqual(PRUNE_EVERY + 1);
   });
 
   test("bucket refills over time", () => {

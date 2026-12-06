@@ -2,13 +2,17 @@ import { ApiError } from "./errors";
 
 export const RATE_LIMIT_BURST = 30;
 export const RATE_LIMIT_REFILL_PER_SEC = 1;
-const PRUNE_AT = 10_000;
+/** Buckets kept after a prune; the map may exceed it by up to PRUNE_EVERY between prunes. */
+export const MAX_BUCKETS = 10_000;
+/** New buckets between prunes, so the O(n) sweep is amortised to O(n / PRUNE_EVERY) per new id. */
+export const PRUNE_EVERY = 1024;
 
 interface Bucket { tokens: number; at: number }
 
 /** In-memory token bucket per id. Single process only (ponytail: swap for a shared store when running several instances). */
 export class RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
+  private inserts = 0;
 
   constructor(
     private readonly burst = RATE_LIMIT_BURST,
@@ -19,11 +23,14 @@ export class RateLimiter {
   /** Takes one token, or returns the seconds to wait. */
   take(id: string): { ok: true } | { ok: false; retryAfterSec: number } {
     const t = this.now();
-    const b = this.buckets.get(id) ?? { tokens: this.burst, at: t };
+    let b = this.buckets.get(id);
+    if (!b) {
+      if (++this.inserts % PRUNE_EVERY === 0) this.prune(t);
+      b = { tokens: this.burst, at: t };
+    }
     b.tokens = Math.min(this.burst, b.tokens + ((t - b.at) / 1000) * this.refillPerSec);
     b.at = t;
     this.buckets.set(id, b);
-    if (this.buckets.size > PRUNE_AT) this.prune(t);
     if (b.tokens >= 1) {
       b.tokens -= 1;
       return { ok: true };
@@ -39,7 +46,16 @@ export class RateLimiter {
     }
   }
 
+  get size(): number {
+    return this.buckets.size;
+  }
+
+  /** Drops idle (fully refilled) buckets, then the oldest ones past MAX_BUCKETS (ponytail: an evicted active id restarts with a full burst). */
   private prune(t: number): void {
     for (const [id, b] of this.buckets) if (t - b.at > (this.burst / this.refillPerSec) * 1000) this.buckets.delete(id);
+    for (const id of this.buckets.keys()) {
+      if (this.buckets.size <= MAX_BUCKETS) break;
+      this.buckets.delete(id);
+    }
   }
 }
