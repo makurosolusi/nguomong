@@ -13,13 +13,13 @@ describe("loadConfig precedence", () => {
     expect(load([], { PORT: "4000" }).config.port).toBe(4000);
     const r = load(["-p", "5000"], { PORT: "4000" });
     expect(r.config.port).toBe(5000);
-    expect(r.sources.port).toBe("flag");
-    expect(load([], { PORT: "4000" }).sources.port).toBe("env");
-    expect(load([]).sources.port).toBe("default");
+    expect(r.sources.port.kind).toBe("flag");
+    expect(load([], { PORT: "4000" }).sources.port.kind).toBe("env");
+    expect(load([]).sources.port.kind).toBe("default");
   });
 
   test("empty env value counts as unset", () => {
-    expect(load([], { PORT: "" }).sources.port).toBe("default");
+    expect(load([], { PORT: "" }).sources.port.kind).toBe("default");
   });
 
   test("context-dependent defaults", () => {
