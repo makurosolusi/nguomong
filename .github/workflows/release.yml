@@ -1,0 +1,36 @@
+name: release
+
+# Publishes the binaries of a version tag. It never touches the `assets-supertonic3-v1` release (model and runtime files):
+# those are uploaded by hand, see docs/deploy.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - name: Tag matches package.json
+        run: |
+          version="$(bun -e 'console.log(require("./package.json").version)')"
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != package.json v${version}"; exit 1; }
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test
+      - run: bun run build:all
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum nguomong-* > SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/nguomong-* dist/SHA256SUMS --title "${GITHUB_REF_NAME}" --generate-notes --verify-tag

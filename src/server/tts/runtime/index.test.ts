@@ -4,7 +4,8 @@ import { loadOrt, runtimeLibName } from "./index";
 test("lib name per platform", () => {
   expect(runtimeLibName("darwin")).toBe("libonnxruntime.1.dylib");
   expect(runtimeLibName("linux")).toBe("libonnxruntime.so.1");
-  expect(runtimeLibName("win32")).toBeNull();
+  expect(runtimeLibName("win32")).toBe("onnxruntime.dll");
+  expect(runtimeLibName("freebsd")).toBeNull();
 });
 
 test("loadOrt from source works without runtimeDir", async () => {

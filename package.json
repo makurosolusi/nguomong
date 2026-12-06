@@ -8,6 +8,7 @@
     "start": "bun src/server/main.ts serve",
     "test": "bun test src scripts",
     "build:binary": "bun scripts/build.ts",
+    "build:all": "bun scripts/build.ts --target all",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "db:generate": "drizzle-kit generate && bun scripts/db-bundle.ts",

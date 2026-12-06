@@ -1,10 +1,11 @@
 import { dlopen } from "bun:ffi";
 import { join } from "node:path";
 
-/** File name of the ONNX Runtime shared lib shipped in onnxruntime-node for a platform (null = no preload needed). */
+/** File name of the ONNX Runtime shared lib shipped in onnxruntime-node for a platform (null = none known). */
 export function runtimeLibName(platform: string = process.platform): string | null {
   if (platform === "darwin") return "libonnxruntime.1.dylib";
   if (platform === "linux") return "libonnxruntime.so.1";
+  if (platform === "win32") return "onnxruntime.dll"; // LoadLibrary reuses an already-loaded module of the same name, like dyld/ld.so
   return null;
 }
 

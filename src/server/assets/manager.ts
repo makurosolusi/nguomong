@@ -15,6 +15,8 @@ export interface AssetManagerOptions {
   baseUrls: string[];
   fetchImpl?: typeof fetch;
   concurrency?: number;
+  /** Platform key (`process.platform-process.arch`) whose runtime-lib entries count; entries tagged with any other platform (or any, when this is unset) are ignored. */
+  platform?: string;
   /** Retry delays per base URL; tests inject small values. */
   backoffMs?: number[];
   /** Per-request timeouts (see downloader.ts); tests inject small values. */
@@ -27,9 +29,11 @@ export class AssetManager {
   private readonly verifier: Verifier;
   private readonly active = new Map<string, number>();
   private inflight?: Promise<AssetStatus>;
+  private readonly files: AssetFile[];
 
   constructor(private readonly opts: AssetManagerOptions) {
     mkdirSync(opts.dir, { recursive: true });
+    this.files = opts.manifest.files.filter((f) => !f.platform || f.platform === opts.platform);
     this.verifier = new Verifier(opts.dir, join(opts.dir, VERIFIED_FILE));
   }
 
@@ -68,7 +72,7 @@ export class AssetManager {
 
   private async runPull(onProgress?: (p: AssetProgress) => void, signal?: AbortSignal): Promise<AssetStatus> {
     const todo = new Set((await this.check()).files.filter((f) => f.state !== "ready").map((f) => f.path));
-    const queue = this.opts.manifest.files.filter((f) => todo.has(f.path));
+    const queue = this.files.filter((f) => todo.has(f.path));
     const ctl = new AbortController();
     const forward = () => ctl.abort(signal?.reason);
     if (signal?.aborted) forward();
@@ -97,7 +101,7 @@ export class AssetManager {
 
   /** Copies hash-verified files from an upstream-layout or flat-release-name directory. */
   async importFrom(srcDir: string): Promise<AssetStatus> {
-    for (const f of this.opts.manifest.files) {
+    for (const f of this.files) {
       if ((await this.verifier.inspect(f)) === "ready") continue;
       const rel = f.path.replace(/^model\//, "");
       const src = [join(srcDir, rel), join(srcDir, f.path), join(srcDir, f.releaseName)].find(
@@ -141,7 +145,7 @@ export class AssetManager {
 
   private async status(force: boolean): Promise<AssetStatus> {
     const files = await Promise.all(
-      this.opts.manifest.files.map(async (f) => {
+      this.files.map(async (f) => {
         const live = this.active.get(f.path);
         if (live !== undefined) return { path: f.path, state: "downloading" as AssetState, bytesDone: live, size: f.size };
         const state = await this.verifier.inspect(f, force);

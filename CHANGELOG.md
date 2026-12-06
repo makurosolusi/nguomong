@@ -19,7 +19,8 @@ First release: a self-hosted Supertonic 3 text-to-speech server with an OpenAI-c
 - Configuration by flag or environment variable, with `env list` and `env example`. See [docs/configuration.md](docs/configuration.md).
 - `TRUST_PROXY` for use behind nginx, Caddy or Cloudflare, and a guide in [docs/cloudflare.md](docs/cloudflare.md).
 - Benchmarks on an Apple M1 in [docs/benchmarks.md](docs/benchmarks.md).
-- `bun run build:binary` to compile a single executable.
+- `bun run build:binary` and `bun run build:all` compile single executables for linux x64/arm64, macOS arm64 and Windows x64, with the commit and build date shown in `/api/dev/info`. The binary downloads the ONNX Runtime lib for its platform together with the model.
+- A `Dockerfile` (non-root, `/data` volume, healthcheck on `/api/ready`), Compose, systemd, nginx, Caddy and cloudflared examples in `deploy/`, and the install, upgrade, backup and rollback guide in [docs/deploy.md](docs/deploy.md).
 
 ### Fixed
 

@@ -43,7 +43,7 @@ bun run build:binary          # writes dist/nguomong
 ./dist/nguomong serve
 ```
 
-The binary keeps its data in `./data` next to the executable (`DATA_DIR`) and downloads the model the same way. One limit today: the ONNX Runtime shared library cannot be loaded from inside the binary, and nothing downloads it yet (Phase 3 automates this). Before the first start, copy it into `<ASSETS_DIR>/runtime/`: `libonnxruntime.1.dylib` on macOS or `libonnxruntime.so.1` on Linux, taken from `node_modules/onnxruntime-node/bin/napi-v6/<platform>/<arch>/` or the matching official onnxruntime 1.31.1 release. Without it the engine fails to start and `/api/ready` reports `engine.state: "error"`. Windows is not covered yet.
+The binary keeps its data in `./data` next to the executable (`DATA_DIR`) and, on first start, downloads the model and the ONNX Runtime lib for its platform into `<ASSETS_DIR>`. `bun run build:all` cross-compiles every target into `dist/nguomong-<os>-<arch>`. Install per OS, Docker, systemd, reverse proxies, upgrade, backup and rollback are in [docs/deploy.md](docs/deploy.md).
 
 ## Use it with OpenAI SDKs
 

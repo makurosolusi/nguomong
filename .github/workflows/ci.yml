@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      # The real-engine tests skip themselves when the model is not on the machine (~/.wibu/tts/model), as it is not on a runner.
+      - run: bun run test
+      - name: Build the linux-x64 binary
+        run: bun run build:binary -- --target linux-x64
+      - name: Smoke test the binary
+        run: ./dist/nguomong-linux-x64 --version --json
