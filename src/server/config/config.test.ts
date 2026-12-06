@@ -37,6 +37,14 @@ describe("loadConfig precedence", () => {
     expect(load(["--trust-proxy"]).config.trustProxy).toBe(true);
   });
 
+  test("idle timeout outlasts one synthesis (a stream is cut when no byte moves for this long); 0 and flag/env override it", () => {
+    const { config } = load([]);
+    expect(config.idleTimeoutSec * 1000).toBeGreaterThan(config.ttsRequestTimeoutMs);
+    expect(load([], { HTTP_IDLE_TIMEOUT_SEC: "0" }).config.idleTimeoutSec).toBe(0);
+    expect(load(["--idle-timeout", "60"]).config.idleTimeoutSec).toBe(60);
+    expect(() => load([], { HTTP_IDLE_TIMEOUT_SEC: "256" })).toThrow(ConfigError);
+  });
+
   test("lists and voice aliases", () => {
     expect(load([], { TTS_API_KEYS: "a, b,,c" }).config.ttsApiKeys).toEqual(["a", "b", "c"]);
     expect(load([]).config.ttsVoiceAliases.alloy).toBe("F1");

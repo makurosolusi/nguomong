@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FakeEngine, FAKE_RATE } from "../../app.fixtures";
 import { prepare } from "../text";
-import { speak, speakSse, type SpeakRequest, type SpeechEngine } from "./index";
+import { speak, speakSse, type SpeakRequest, type SpeechEngine, type StreamEnd } from "./index";
 
 const TEXT = `Selamat pagi semuanya. ${"Hari ini cuaca sangat cerah sekali dan kita akan belajar bersama. ".repeat(14)}`;
 const req = (over: Partial<SpeakRequest> = {}): SpeakRequest => ({
@@ -105,6 +105,40 @@ describe("speak (raw audio)", () => {
     await tick();
     engine.calls[1]?.reject(new Error("boom"));
     await expect(readAll(r.stream)).rejects.toThrow("boom");
+  });
+
+  test("end hook: complete reports every body byte; a mid-stream failure reports the bytes sent before it", async () => {
+    const ends: StreamEnd[] = [];
+    const ok = await speak(new FakeEngine(), req(), undefined, undefined, (e) => ends.push(e));
+    const body = await readAll(ok.stream);
+    expect(ends).toEqual([{ outcome: "complete", chunks: NCHUNKS, bytes: body.length }]);
+
+    const engine = new FakeEngine(true);
+    const pending = speak(engine, req(), undefined, undefined, (e) => ends.push(e));
+    await tick();
+    engine.release(0);
+    const r = await pending;
+    await tick();
+    engine.calls[1]?.reject(new Error("boom"));
+    await expect(readAll(r.stream)).rejects.toThrow("boom");
+    expect(ends).toHaveLength(2);
+    expect(ends[1]).toMatchObject({ outcome: "error", chunks: 1, error: expect.objectContaining({ message: "boom" }) });
+    expect(ends[1]?.bytes).toBeGreaterThan(44);
+  });
+
+  test("cancel hook gets the chunks synthesized and the bytes already handed out; end hook stays silent", async () => {
+    const engine = new FakeEngine(true);
+    const seen: [number, number][] = [];
+    const ends: StreamEnd[] = [];
+    const pending = speak(engine, req(), undefined, (chunks, bytes) => seen.push([chunks, bytes]), (e) => ends.push(e));
+    await tick();
+    engine.release(0);
+    const r = await pending;
+    await r.stream.cancel();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.[0]).toBe(1);
+    expect(seen[0]?.[1]).toBeGreaterThan(44);
+    expect(ends).toHaveLength(0);
   });
 
   test("queueMs is 0 when a worker was free", async () => {
