@@ -35,6 +35,8 @@ describe("i18n dictionaries", () => {
     for await (const file of new Bun.Glob("src/client/**/*.{ts,tsx}").scan(".")) {
       if (file.endsWith(".test.ts")) continue;
       const src = await Bun.file(file).text();
+      // Files bound to a registerStrings() namespace resolve keys there; each namespace has its own parity test.
+      if (/useTranslation\(\s*["'`]/.test(src)) continue;
       for (const m of src.matchAll(/\bt\(\s*["'`]([a-zA-Z][\w.]*)["'`]/g)) used.add(m[1]!);
     }
     expect(used.size).toBeGreaterThan(20);
