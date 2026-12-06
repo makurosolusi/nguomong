@@ -16,7 +16,7 @@ const enc = new TextEncoder();
 const GENDER = (id: string): "female" | "male" => (id.startsWith("F") ? "female" : "male");
 
 /** SSE of the assets view: current value first, every change after, closes once ready. */
-function assetsEvents(ctx: ApiContext, signal: AbortSignal): Response {
+export function assetsEvents(ctx: ApiContext, signal: AbortSignal): Response {
   if (ctx.state.subscriberCount >= MAX_SSE_SUBSCRIBERS)
     throw new ApiError(503, "server_error", "too_many_streams", "Too many open event streams. Retry shortly.", null, { "Retry-After": "5" });
   let cleanup = () => {};

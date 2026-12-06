@@ -6,7 +6,7 @@ import { RateLimiter } from "./http/rate-limit";
 import type { Logger } from "./logger";
 import { registerOps } from "./routes/ops.route";
 import { registerV1 } from "./routes/v1.route";
-import { WEB_ROUTES } from "./web";
+import { WEB_ROUTES, type webRoutes } from "./web";
 import type { ApiConfig, ApiContext, RequestMeta } from "./routes/context";
 import type { ServiceState } from "./tts/service/state";
 import type { UsageBuffer } from "./usage";
@@ -23,6 +23,8 @@ export interface AppDeps {
   plugins?: AppPlugin[];
   /** Extension point: the instance-claim gate. */
   gate?: RequestGate;
+  /** SPA static routes; defaults to all of them. `main.ts` passes the claimed set (no `/setup`). */
+  routes?: ReturnType<typeof webRoutes>;
   state: ServiceState;
   logger: Logger;
   /** User-key and session lookup for `/v1`; without it only config keys and development loopback authenticate. */
@@ -49,7 +51,7 @@ const SAFE_REQUEST_ID = /^[\w.-]{1,64}$/;
 /** HTTP app: OpenAI-compatible API, ops endpoints, request id + one access-log line per request. */
 export function createApp(deps: AppDeps): AnyElysia {
   const metas = new WeakMap<Request, RequestMeta>();
-  const app: AnyElysia = new Elysia({ serve: { routes: WEB_ROUTES } });
+  const app: AnyElysia = new Elysia({ serve: { routes: deps.routes ?? WEB_ROUTES } });
   const limiter = deps.limiter ?? new RateLimiter();
 
   const meta = (req: Request): RequestMeta => {
