@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Badge } from "../../components/ui";
 import { SetupLayout } from "../../layouts/setup-layout";
+import { baseUrlOfRedirectUri, redirectToBaseOrigin } from "../../lib/base-url";
 import { queryClient } from "../../lib/api-client";
 import { safeRedirect } from "../../routes/access";
 import { SESSION_KEY } from "../../routes/session";
@@ -42,6 +43,8 @@ export function SetupRoot() {
   if (claimedHere || query.data === null) return <Framed body={{ kind: "claimed" }} keys={["done"]} current={0} />;
   if (query.isError) return <Framed body={{ kind: "error", retry: () => void query.refetch() }} keys={["signin"]} current={0} />;
   if (!query.data) return <Framed body={{ kind: "loading" }} keys={["signin"]} current={0} />;
+  // Before Ready mounts: the magic-link exchange must not set the claim cookie on a host Google will not return to.
+  if (redirectToBaseOrigin(baseUrlOfRedirectUri(query.data.google?.redirectUri ?? ""))) return <Framed body={{ kind: "loading" }} keys={["signin"]} current={0} />;
   return <Ready snapshot={query.data} refresh={() => query.refetch()} onClaimed={() => setClaimedHere(true)} />;
 }
 
@@ -56,7 +59,7 @@ function Framed({ body, keys, current }: { body: Body; keys: string[]; current: 
 
 function Ready({ snapshot, refresh, onClaimed }: { snapshot: SetupSnapshot; refresh: () => Promise<unknown>; onClaimed: () => void }) {
   const navigate = useNavigate();
-  const wizard = useWizard(snapshot);
+  const wizard = useWizard(snapshot, refresh);
   const magic = useMagicLink(refresh);
   const [redirect, setRedirect] = useState<string | null>(null);
   const screen = entryScreen(snapshot.claimMode, snapshot.claimSession);
@@ -124,7 +127,7 @@ function ReadyBody({ snapshot, wizard, magic, refresh, redirect, finish, markCla
         {wizard.step === "google" && <GoogleStep wizard={wizard} redirectUri={snapshot.google?.redirectUri ?? ""} />}
         {wizard.step === "engine" && <EngineStep wizard={wizard} />}
         {wizard.step === "review" && <ReviewStep wizard={wizard} snapshot={snapshot} />}
-        {wizard.step === "claim" && <ClaimStep wizard={wizard} onClaimed={finish} onAlreadyClaimed={markClaimed} />}
+        {wizard.step === "claim" && <ClaimStep wizard={wizard} baseUrl={baseUrlOfRedirectUri(snapshot.google?.redirectUri ?? "")} onClaimed={finish} onAlreadyClaimed={markClaimed} />}
       </div>
     </>
   );

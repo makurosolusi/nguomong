@@ -1,3 +1,4 @@
+import { effectiveBaseUrl, localUrl } from "./http/base-url";
 import { mkdirSync } from "node:fs";
 import { createApp } from "./app";
 import { authPlugin } from "./auth/auth.holder";
@@ -54,8 +55,6 @@ export interface ServerDeps {
   claim?: ClaimPort;
 }
 
-const displayHost = (h: string) => (h === "0.0.0.0" || h === "::" ? "localhost" : h);
-
 /** Starts HTTP immediately; assets download and engine load continue in the background. */
 export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Promise<RunningServer> {
   const logs = new LogRing();
@@ -78,9 +77,9 @@ export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Pr
     : undefined;
   const app = (live.app = createApp({
     config, state, logger, limiter: deps.limiter, auth: services.auth, usage: services.usage,
-    authFlags: () => {
+    authFlags: (req) => {
       const c = services.runtime?.config ?? config;
-      return { google: !!(c.googleClientId && c.googleClientSecret), signupDisabled: c.disableSignup };
+      return { google: !!(c.googleClientId && c.googleClientSecret), signupDisabled: c.disableSignup, baseUrl: effectiveBaseUrl(c, req) };
     },
     plugins: wiring?.plugins ?? [authPlugin(services.holder)], gate: wiring?.gate,
     routes: wiring && claimed() ? webRoutes({ setup: false }) : undefined,
@@ -88,7 +87,7 @@ export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Pr
   const tokenInfo = wiring && services.claim?.mode() === "token" ? ensureSetupToken(services.db, { dataDir: config.dataDir, preset: config.setupToken }) : null;
   app.listen({ hostname: config.host, port: config.port, idleTimeout: config.idleTimeoutSec, maxRequestBodySize: MAX_REQUEST_BODY_BYTES });
   const bun = app.server ?? undefined;
-  const url = `http://${displayHost(config.host)}:${bun?.port ?? config.port}`;
+  const url = localUrl(config.host, bun?.port ?? config.port);
 
   if (wiring && services.claim) {
     try {

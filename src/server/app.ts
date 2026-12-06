@@ -33,7 +33,7 @@ export interface AppDeps {
   usage?: UsageBuffer;
   limiter?: RateLimiter;
   /** Public sign-in options for /api/meta, read per request so a settings change shows without a restart. */
-  authFlags?: () => PublicAuthFlags;
+  authFlags?: (req: Request) => PublicAuthFlags;
   /** Socket peer address; defaults to Bun's `server.requestIP`. Tests inject it (no socket under `app.handle`). */
   socketIp?: (req: Request) => string | undefined;
 }

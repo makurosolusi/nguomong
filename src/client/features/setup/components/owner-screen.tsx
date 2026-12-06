@@ -1,3 +1,4 @@
+import { canonicalOrigin } from "../../../lib/base-url";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -22,7 +23,7 @@ export function OwnerScreen({ ownerHint }: { ownerHint: string | null }) {
   const schema = useMemo(() => basicsSchema((k) => t(k)), [t]);
   const { control, handleSubmit, setValue } = useForm<BasicsValues>({
     resolver: zodResolver(schema),
-    defaultValues: { appName: DEFAULT_APP_NAME, baseUrl: location.origin, defaultLocale: i18n.language.startsWith("id") ? "id" : "en" },
+    defaultValues: { appName: DEFAULT_APP_NAME, baseUrl: canonicalOrigin(location.origin), defaultLocale: i18n.language.startsWith("id") ? "id" : "en" },
     mode: "onTouched",
   });
 
@@ -60,7 +61,7 @@ export function OwnerScreen({ ownerHint }: { ownerHint: string | null }) {
         </summary>
         <div className="border-t border-border p-4">
           <p className="mb-4 text-xs text-muted-foreground">{t("owner.customizeHint")}</p>
-          <BasicsFields control={control} onDetectUrl={() => setValue("baseUrl", location.origin, { shouldValidate: true })} />
+          <BasicsFields control={control} onDetectUrl={() => setValue("baseUrl", canonicalOrigin(location.origin), { shouldValidate: true })} />
         </div>
       </details>
 

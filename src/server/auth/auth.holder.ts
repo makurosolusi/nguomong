@@ -3,6 +3,7 @@ import type { AppPlugin } from "../app";
 import type { AppConfig, ConfigRuntime } from "../config";
 import type { AppDb } from "../db";
 import type { Logger } from "../logger";
+import { canonicalOrigin, effectiveBaseUrl } from "../http/base-url";
 import { ipOf } from "../routes/context";
 import { buildAuth, CLIENT_IP_HEADER, type Auth, type AuthBuildConfig, type AuthBuildDeps } from "./auth.build";
 import { noClaimPort, type ClaimPort } from "./claim-port";
@@ -12,7 +13,7 @@ export const AUTH_BASE_PATH = "/api/auth";
 const ADMIN_PREFIX = `${AUTH_BASE_PATH}/admin/`;
 /** Config keys whose change needs a new better-auth instance (providers, origins, signup policy, mail transport, rate limit toggle). */
 export const AUTH_CONFIG_KEYS: ReadonlySet<keyof AppConfig> = new Set([
-  "googleClientId", "googleClientSecret", "baseUrl", "trustedOrigins", "disableSignup", "rateLimitEnabled",
+  "googleClientId", "googleClientSecret", "baseUrl", "trustProxy", "trustedOrigins", "disableSignup", "rateLimitEnabled",
   "smtpHost", "smtpPort", "smtpUser", "smtpPass", "smtpFrom",
 ]);
 /** Client-supplied address headers; better-auth would trust them, so none may reach it. */
@@ -32,7 +33,10 @@ export class AuthHolder {
   private mail: Mailer;
   private readonly claim: ClaimPort;
 
+  private cfg: AuthHolderConfig;
+
   constructor(cfg: AuthHolderConfig, private readonly deps: AuthHolderDeps) {
+    this.cfg = cfg;
     this.claim = deps.claim ?? noClaimPort;
     ({ auth: this.auth, mailer: this.mail } = this.build(cfg));
   }
@@ -47,6 +51,7 @@ export class AuthHolder {
   }
 
   rebuild(cfg: AuthHolderConfig): void {
+    this.cfg = cfg;
     ({ auth: this.auth, mailer: this.mail } = this.build(cfg));
     this.deps.logger.info("auth rebuilt after config change", { google: !!(cfg.googleClientId && cfg.googleClientSecret), smtp: this.mail.smtpConfigured });
   }
@@ -66,7 +71,12 @@ export class AuthHolder {
     const headers = new Headers(req.headers);
     for (const h of SPOOFABLE_HEADERS) headers.delete(h);
     headers.set(CLIENT_IP_HEADER, ip ?? "unknown");
-    const safe = new Request(req, { headers });
+    // Without BASE_URL better-auth derives its callback from the request URL: hand it the effective base so Google sees the redirect_uri we display.
+    const base = new URL(effectiveBaseUrl({ baseUrl: this.cfg.baseUrl, trustProxy: this.cfg.trustProxy ?? false }, req));
+    const origin = headers.get("origin");
+    if (origin && canonicalOrigin(origin) === canonicalOrigin(base.origin)) headers.set("origin", base.origin); // 127.0.0.1 and localhost count as one origin
+    const target = this.cfg.baseUrl ? req.url : new URL(`${new URL(req.url).pathname}${new URL(req.url).search}`, base);
+    const safe = new Request(target, new Request(req, { headers }));
     const auth = this.auth;
     return this.claim.runInClaimContext(safe, () => auth.handler(safe));
   }

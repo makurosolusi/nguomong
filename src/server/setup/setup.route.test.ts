@@ -24,7 +24,7 @@ afterEach(() => {
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
 });
 
-async function boot(env: Record<string, string> = {}, fetchImpl?: typeof fetch, socketIp = "10.0.0.9") {
+async function boot(env: Record<string, string | undefined> = {}, fetchImpl?: typeof fetch, socketIp = "10.0.0.9") {
   const dir = mkdtempSync(join(tmpdir(), "ngm-setup-route-"));
   dirs.push(dir);
   const db = openDb(join(dir, "app.db"));
@@ -43,8 +43,8 @@ async function boot(env: Record<string, string> = {}, fetchImpl?: typeof fetch, 
     plugins: [setupRoutes({ db, runtime, claim, holder, tokenLimiter: createTokenLimiter(), logger, fetch: fetchImpl })],
   });
   const token = ensureSetupToken(db, { dataDir: dir })?.token as string;
-  const call = (path: string, init: RequestInit & { cookie?: string; json?: unknown; headers?: Record<string, string> } = {}) =>
-    app.handle(new Request(`${BASE}${path}`, {
+  const call = (path: string, init: RequestInit & { cookie?: string; origin?: string; json?: unknown; headers?: Record<string, string> } = {}) =>
+    app.handle(new Request(`${init.origin ?? BASE}${path}`, {
       method: init.method ?? (init.json === undefined ? "GET" : "POST"),
       headers: { ...init.headers, ...(init.json === undefined ? {} : { "content-type": "application/json" }), ...(init.cookie ? { cookie: init.cookie } : {}) },
       body: init.json === undefined ? undefined : JSON.stringify(init.json),
@@ -91,6 +91,35 @@ describe("token exchange", () => {
   test("malformed body is a 400", async () => {
     const t = await boot();
     expect((await t.call("/api/setup/token", { json: { token: "short" } })).status).toBe(400);
+  });
+});
+
+describe("base URL", () => {
+  const stateUri = async (t: Awaited<ReturnType<typeof boot>>, cookie?: string, origin?: string) =>
+    SetupViewSchema.parse(await (await t.call("/api/setup/state", { cookie, origin })).json()).google.redirectUri;
+
+  test("without BASE_URL the shown redirect URI names localhost even when the browser used 127.0.0.1", async () => {
+    const t = await boot({ BASE_URL: undefined });
+    expect(await stateUri(t, undefined, "http://127.0.0.1:3000")).toBe("http://localhost:3000/api/auth/callback/google");
+    expect(await stateUri(t, undefined, "http://[::1]:3000")).toBe("http://localhost:3000/api/auth/callback/google");
+  });
+
+  test("saving the draft makes its base URL effective for auth at once and persists it as BASE_URL", async () => {
+    const t = await boot({ BASE_URL: undefined });
+    const cookie = await t.session();
+    const draft = { appName: "Demo", baseUrl: "http://localhost:3005", defaultLocale: "en", step: "google" };
+    expect((await t.call("/api/setup/wizard", { method: "PUT", json: draft, cookie })).status).toBe(200);
+    expect(t.runtime.config.baseUrl).toBe("http://localhost:3005");
+    expect(await stateUri(t, cookie, "http://127.0.0.1:3000")).toBe("http://localhost:3005/api/auth/callback/google");
+  });
+
+  test("an env-locked BASE_URL wins over the draft", async () => {
+    const t = await boot();
+    const cookie = await t.session();
+    const draft = { appName: "Demo", baseUrl: "http://localhost:3005", defaultLocale: "en", step: "google" };
+    await t.call("/api/setup/wizard", { method: "PUT", json: draft, cookie });
+    expect(t.runtime.config.baseUrl).toBe(BASE);
+    expect(await stateUri(t, cookie)).toBe(`${BASE}/api/auth/callback/google`);
   });
 });
 

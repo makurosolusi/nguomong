@@ -12,6 +12,7 @@ import { authErrorMessage, isUnverified, type AuthFailure } from "./auth.errors"
 import { afterAuthTarget, withRedirect } from "./auth.redirect";
 import { loginSchema, type LoginValues } from "./auth.schema";
 import "./auth.strings";
+import { redirectToBaseOrigin } from "../../lib/base-url";
 import { useAuthMeta } from "./use-auth-meta";
 import { useAuthT } from "./use-auth-t";
 
@@ -41,6 +42,7 @@ export function LoginPage() {
   });
 
   const google = async () => {
+    if (meta.baseUrl && redirectToBaseOrigin(meta.baseUrl)) return; // Google returns to the base URL host; start there so the state cookie matches
     setGoogleBusy(true);
     setFailure(null);
     const res = await callAuth(() => authClient.signIn.social({ provider: "google", callbackURL: target, errorCallbackURL: withRedirect("/login", search) }));
