@@ -110,9 +110,9 @@ describe("env commands", () => {
   test("env list --json masks secrets and reports sources", async () => {
     const r = await run(["env", "list", "--json", "-p", "81"], { TTS_API_KEYS: "sk-live-abcd1234" });
     expect(r.out).not.toContain("abcd1234");
-    const rows = JSON.parse(r.out) as { key: string; value: string; source: string }[];
-    expect(rows.find((x) => x.key === "TTS_API_KEYS")).toMatchObject({ value: "****", source: "env" });
-    expect(rows.find((x) => x.key === "PORT")).toMatchObject({ value: "81", source: "flag" });
+    const rows = JSON.parse(r.out) as { key: string; value: string; source: unknown }[];
+    expect(rows.find((x) => x.key === "TTS_API_KEYS")).toMatchObject({ value: "****", source: { kind: "env", detail: "env" } });
+    expect(rows.find((x) => x.key === "PORT")).toMatchObject({ value: "81", source: { kind: "flag", detail: "--port" } });
   });
 
   test("env example prints every key", async () => {

@@ -1,4 +1,4 @@
-import { ConfigError, configFlagSpecs, resolveConfig, type ConfigContext } from "../config";
+import { bindRuntime, ConfigError, ConfigRuntime, configFlagSpecs, type ConfigContext } from "../config";
 import { parseArgs, suggest, UsageError, type FlagSpec } from "./args";
 import { printVersion } from "./commands/builtin";
 import { APP_NAME, commandHelp, groupHelp, rootHelp } from "./help";
@@ -90,7 +90,9 @@ async function dispatch(argv: string[], env: Record<string, string | undefined>,
   }
   const handler = getHandler(target.path);
   if (!handler) throw new CliError(`command "${target.path.join(" ")}" is not available in this build`, 1);
-  const { config, sources } = resolveConfig(values, env, ctx);
+  const runtime = new ConfigRuntime({ flags: values, env, ctx });
+  bindRuntime(runtime);
+  const { config, sources } = runtime;
   const result = await handler({
     args, flags: values, config, sources, json, io, color,
     quiet: values.quiet === true, verbose: values.verbose === true,

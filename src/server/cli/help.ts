@@ -1,4 +1,4 @@
-import { CONFIG_DEFS, formatValue } from "../config";
+import { CONFIG_DEFS, defaultText } from "../config";
 import pkg from "../../../package.json";
 import { COMMANDS, type CommandDef } from "./registry";
 
@@ -12,6 +12,8 @@ export const GLOBAL_FLAG_HELP = [
   "--json            Machine-readable output",
   "-q, --quiet       Less output",
   "--verbose         More output",
+  "-e, --env <path>  Load an env file (repeatable; a later file wins)",
+  "--no-env-file     Do not auto-load .env, .env.local, .env.{mode}, .env.{mode}.local",
   "--no-color        Disable colors (also NO_COLOR; colors only on a TTY)",
 ];
 
@@ -19,9 +21,8 @@ const bold = (on: boolean, s: string) => (on ? `\x1b[1m${s}\x1b[22m` : s);
 
 function configLines(): string[] {
   return CONFIG_DEFS.map((d) => {
-    const flags = d.flags.join(", ") + (d.type === "boolean" ? ` (or --no-${d.flags.at(-1)?.slice(2)})` : " <v>");
-    const def = d.defaultHint ?? formatValue(d, d.default({ compiled: false, cwd: ".", execDir: ".", isTTY: false }, {}));
-    return `${flags.padEnd(34)} ${d.env.padEnd(24)} ${d.description} [default: ${def}]${d.secret ? " [secret]" : ""}`;
+    const flags = d.flags.length ? d.flags.join(", ") + (d.type === "boolean" ? ` (or --no-${d.flags.at(-1)?.slice(2)})` : " <v>") : "-";
+    return `${flags.padEnd(34)} ${d.env.padEnd(24)} ${d.description} [default: ${defaultText(d)}]${d.secret ? " [secret]" : ""}`;
   });
 }
 
@@ -38,7 +39,7 @@ export function rootHelp(color: boolean): string {
     bold(color, "Global options:"),
     ...GLOBAL_FLAG_HELP.map((l) => `  ${l}`),
     "",
-    bold(color, "Config options (flag > env > default):"),
+    bold(color, "Config options (flag > env > -e files > .env files > saved settings > default):"),
     ...configLines().map((l) => `  ${l}`),
     "",
     bold(color, "Examples:"),
