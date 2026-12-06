@@ -4,7 +4,7 @@ import type { Session } from "../../shared/session.schema";
 /** What a route area demands: anyone, signed-out only, the setup wizard, or a signed-in user of at least `min`. */
 export type AccessRule = { kind: "any" } | { kind: "public" } | { kind: "setup" } | { kind: "auth"; min: Role };
 
-export type Decision = { type: "allow" } | { type: "redirect"; to: string };
+export type Decision = { type: "allow" } | { type: "redirect"; to: string } | { type: "notFound" };
 
 export const LOGIN_PATH = "/login";
 export const SETUP_PATH = "/setup";
@@ -37,7 +37,7 @@ const isSetupPath = (p: string) => p === SETUP_PATH || p.startsWith(`${SETUP_PAT
 export function decideAccess(session: Session, pathname: string, search: string, rule: AccessRule): Decision {
   const { user, instance } = session;
   if (instance !== "claimed") return isSetupPath(pathname) ? allow : to(SETUP_PATH);
-  if (isSetupPath(pathname)) return to("/");
+  if (isSetupPath(pathname)) return { type: "notFound" }; // the server stops serving /setup after the claim; the SPA shows the same 404
   if (pathname === "/") return to(user ? ROLE_DEFAULT_PAGE[user.role] : LOGIN_PATH);
   switch (rule.kind) {
     case "any":

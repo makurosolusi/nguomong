@@ -78,6 +78,10 @@ export async function startServer(initial: AppConfig, deps: ServerDeps = {}): Pr
     : undefined;
   const app = (live.app = createApp({
     config, state, logger, limiter: deps.limiter, auth: services.auth, usage: services.usage,
+    authFlags: () => {
+      const c = services.runtime?.config ?? config;
+      return { google: !!(c.googleClientId && c.googleClientSecret), signupDisabled: c.disableSignup };
+    },
     plugins: wiring?.plugins ?? [authPlugin(services.holder)], gate: wiring?.gate,
     routes: wiring && claimed() ? webRoutes({ setup: false }) : undefined,
   }));

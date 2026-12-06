@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { hasSavedSettings, loadSettings, saveSettings, type Settings } from "../lib/settings";
 
-const TEXT_KEY = "nguomong.text";
+export const TEXT_KEY = "nguomong.text";
 
 /**
  * Text and fine-tune settings, restored from localStorage so a reload never loses work.

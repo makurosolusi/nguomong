@@ -1,7 +1,7 @@
 import type { AppPlugin, RequestGate } from "../app";
 import { authPlugin } from "../auth/auth.holder";
 import type { ConfigRuntime } from "../config";
-import { assertNotLastSuperAdmin, betterAuthSessions, requireRole } from "../guards";
+import { betterAuthSessions, requireRole } from "../guards";
 import type { LogRing } from "../logger/ring";
 import type { Logger } from "../logger";
 import { adminRoutes } from "../routes/admin.route";
@@ -34,7 +34,6 @@ export function wireServer(s: Services & { claim: NonNullable<Services["claim"]>
     devRoutes({
       db, runtime, store: new DbSettingsStore(db), auth: devAuthFromHolder(holder), logs: o.logs,
       requireSuperAdmin: (req) => requireRole("super_admin", req, ctx, sessions),
-      policy: { assertNotLastSuperAdmin: (id, next) => (next === "super_admin" ? undefined : assertNotLastSuperAdmin(db, id)) },
     })(app, ctx);
   return {
     plugins: [

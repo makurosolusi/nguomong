@@ -22,7 +22,7 @@ export interface AuthPluginOptions {
 export function authPlugins(opts: AuthPluginOptions) {
   return [
     // Our own admin routes enforce the real rules; better-auth only needs the role names to exist.
-    admin({ defaultRole: "user", adminRoles: ["admin", "super_admin"], roles: { user: userAc, admin: adminAc, super_admin: adminAc } }),
+    admin({ defaultRole: "user", adminRoles: ["admin", "super_admin"], allowImpersonatingAdmins: true, roles: { user: userAc, admin: adminAc, super_admin: adminAc } }),
     apiKey({
       defaultPrefix: API_KEY_PREFIX,
       enableMetadata: true,

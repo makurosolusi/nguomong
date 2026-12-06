@@ -189,3 +189,26 @@ describe("mail", () => {
     expect(holder.smtpConfigured).toBe(true);
   });
 });
+
+describe("delete account", () => {
+  const cookieOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const del = (holder: AuthHolder, cookie: string) => post(holder, "/delete-user", {}, "10.0.0.1", { cookie });
+
+  test("a user deletes their own account: row gone, audited", async () => {
+    const { db, holder } = setup();
+    const cookie = cookieOf(await signUp(holder, "gone@example.com"));
+    expect((await del(holder, cookie)).status).toBe(200);
+    expect(roleOf(db, "gone@example.com")).toBeUndefined();
+    const row = db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "user.delete")).get();
+    expect(JSON.parse(row?.dataJson ?? "{}")).toMatchObject({ method: "self", email: "gone@example.com" });
+  });
+
+  test("the last super_admin cannot delete itself", async () => {
+    const claim: ClaimPort = { ...noClaimPort, beforeUserCreate: async () => ({ role: "super_admin" }) };
+    const { db, holder } = setup({}, { claim });
+    const cookie = cookieOf(await signUp(holder, "boss@example.com"));
+    const res = await del(holder, cookie);
+    expect(res.status).toBe(409);
+    expect(roleOf(db, "boss@example.com")).toBe("super_admin");
+  });
+});

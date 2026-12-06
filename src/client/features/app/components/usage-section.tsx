@@ -56,30 +56,28 @@ export function UsageSection({ keyNames }: { keyNames: ReadonlyMap<string, strin
           <Select id="usage-range" className="w-44" value={range} onValueChange={pickRange} options={USAGE_RANGES.map((r) => ({ value: r, label: t(`usage.ranges.${r}`) }))} />
         </div>
       </div>
-      {/* ponytail: DataTable always renders a search box and /api/me/usage has no search param; hidden here until DataTable gets a `searchable={false}` prop. */}
-      <div className="[&_div:has(>input[type=search])]:hidden">
-        <DataTable
-          columns={columns}
-          rows={q.data?.items}
-          total={q.data?.total ?? 0}
-          state={state}
-          dispatch={dispatch}
-          rowKey={(r) => `${r.day}|${r.subject}`}
-          loading={q.isPending}
-          fetching={q.isFetching && !q.isPending}
-          error={q.isError ? t("usage.error") : null}
-          onRetry={() => void q.refetch()}
-          caption={t("usage.caption")}
-          pageSizes={PAGE_SIZES}
-          empty={
-            <div className="grid justify-items-center gap-2">
-              <BarChart3 className="size-7 text-muted" aria-hidden="true" />
-              <p className="font-medium">{t("usage.empty.title")}</p>
-              <p className="max-w-sm text-sm text-muted">{t("usage.empty.body")}</p>
-            </div>
-          }
-        />
-      </div>
+      <DataTable
+        columns={columns}
+        rows={q.data?.items}
+        total={q.data?.total ?? 0}
+        state={state}
+        dispatch={dispatch}
+        rowKey={(r) => `${r.day}|${r.subject}`}
+        loading={q.isPending}
+        fetching={q.isFetching && !q.isPending}
+        error={q.isError ? t("usage.error") : null}
+        onRetry={() => void q.refetch()}
+        caption={t("usage.caption")}
+        pageSizes={PAGE_SIZES}
+        searchable={false}
+        empty={
+          <div className="grid justify-items-center gap-2">
+            <BarChart3 className="size-7 text-muted" aria-hidden="true" />
+            <p className="font-medium">{t("usage.empty.title")}</p>
+            <p className="max-w-sm text-sm text-muted">{t("usage.empty.body")}</p>
+          </div>
+        }
+      />
     </section>
   );
 }

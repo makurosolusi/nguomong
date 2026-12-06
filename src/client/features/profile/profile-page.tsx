@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRouteLoaderData, useSearchParams } from "react-router";
 import type { Session } from "../../../shared/session.schema";
-import { Toaster } from "../../components/toaster";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui";
 import { SHELL_ROUTE_ID } from "../../routes/shell-route";
 import { AccountsTab } from "./accounts-tab";
@@ -53,7 +52,6 @@ export function ProfilePage() {
           <DangerTab user={user} />
         </TabsContent>
       </Tabs>
-      <Toaster />
     </div>
   );
 }

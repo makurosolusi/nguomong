@@ -7,7 +7,7 @@ import type { Logger } from "./logger";
 import { registerOps } from "./routes/ops.route";
 import { registerV1 } from "./routes/v1.route";
 import { WEB_ROUTES, type webRoutes } from "./web";
-import type { ApiConfig, ApiContext, RequestMeta } from "./routes/context";
+import type { ApiConfig, ApiContext, PublicAuthFlags, RequestMeta } from "./routes/context";
 import type { ServiceState } from "./tts/service/state";
 import type { UsageBuffer } from "./usage";
 
@@ -32,6 +32,8 @@ export interface AppDeps {
   /** Usage counters; without it usage is not recorded. */
   usage?: UsageBuffer;
   limiter?: RateLimiter;
+  /** Public sign-in options for /api/meta, read per request so a settings change shows without a restart. */
+  authFlags?: () => PublicAuthFlags;
   /** Socket peer address; defaults to Bun's `server.requestIP`. Tests inject it (no socket under `app.handle`). */
   socketIp?: (req: Request) => string | undefined;
 }
@@ -64,7 +66,7 @@ export function createApp(deps: AppDeps): AnyElysia {
     return m;
   };
   const ctx: ApiContext = {
-    config: deps.config, state: deps.state, logger: deps.logger, limiter, meta, auth: deps.auth, usage: deps.usage,
+    config: deps.config, state: deps.state, logger: deps.logger, limiter, meta, auth: deps.auth, usage: deps.usage, authFlags: deps.authFlags,
     socketIp: deps.socketIp ?? ((req) => app.server?.requestIP(req)?.address),
   };
 

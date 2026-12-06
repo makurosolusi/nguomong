@@ -1,7 +1,6 @@
 import { Eye, EyeOff, TriangleAlert } from "lucide-react";
 import { useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Toaster } from "../../components/toaster";
 import { Input } from "../../components/ui";
 import "./auth.css";
 import "./auth.strings";
@@ -30,7 +29,6 @@ export function AuthFrame({ title, subtitle, children }: { title: string; subtit
         {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
       </header>
       {children}
-      <Toaster />
     </div>
   );
 }

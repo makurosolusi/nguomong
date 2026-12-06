@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import { AppHeader } from "../../components/app-header";
 import { useTheme } from "../../lib/use-theme";
 import { ApiKeyBar } from "./components/api-key-bar";
@@ -31,7 +31,10 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
   const theme = useTheme();
   const meta = useMeta();
   const ready = useReady();
-  const [apiKey, setApiKey] = useApiKey();
+  const [storedKey, setApiKey] = useApiKey();
+  // Inside the shell the visitor is signed in: /v1 accepts the same-origin session, so no key is asked for or sent.
+  const apiKey = inShell ? null : storedKey;
+  const keyRequired = meta.auth.required && !inShell;
   const defaults = useMemo(() => (meta.loaded ? settingsFromMeta(meta.defaults) : null), [meta.loaded, meta.defaults]);
   const { settings, setSettings, text, setText } = useComposerState(defaults);
   const history = useHistory();
@@ -53,11 +56,11 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
   const generate = useCallback(() => {
     if (synth.generating) return;
     if (!text.trim()) return void toast.error(t("errors.empty"));
-    if (meta.auth.required && !apiKey) return void setKeyFocus((n) => n + 1);
+    if (keyRequired && !apiKey) return void setKeyFocus((n) => n + 1);
     preview.stop();
     setEditing(false);
     void synth.generate(text, settings);
-  }, [synth, text, settings, meta.auth.required, apiKey, preview, t]);
+  }, [synth, text, settings, keyRequired, apiKey, preview, t]);
 
   const togglePlay = useCallback(() => {
     const player = take?.player;
@@ -92,12 +95,7 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
   const pair = compared.length === 2 ? (compared as [HistoryEntry, HistoryEntry]) : null;
 
   if (ready.state && !ready.state.ready) {
-    return (
-      <>
-        <WarmingScreen info={ready} apiKey={apiKey} />
-        <Toaster theme={theme.resolved} />
-      </>
-    );
+    return <WarmingScreen info={ready} apiKey={apiKey} />;
   }
 
   const transcript =
@@ -112,7 +110,7 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
       </a>
       {!inShell && <AppHeader themePref={theme.pref} onTheme={theme.setPref} ready={ready.state?.ready ?? null} />}
       <Main className="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 pb-32 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-10">
-        {meta.auth.required && (
+        {keyRequired && (
           <div className={LEFT}>
             <ApiKeyBar apiKey={apiKey} onChange={setApiKey} focusSignal={keyFocus} />
           </div>
@@ -178,7 +176,6 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
         <GenerateButton generating={synth.generating} disabled={text.length > meta.limits.maxInput} onGenerate={generate} onStop={stop} className="flex-1 !py-3.5" />
         <MobileBar.Play enabled={!!take && clock.duration > 0} playing={clock.playing} ended={clock.ended} onToggle={togglePlay} />
       </MobileBar>
-      <Toaster theme={theme.resolved} position="top-center" />
     </>
   );
 }

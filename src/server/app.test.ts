@@ -301,7 +301,7 @@ describe("ops endpoints", () => {
       defaults: { voice: "F1", lang: "id", steps: 8, speed: 1, format: "wav" },
       limits: { maxInput: 4096, steps: [1, 16], speed: [0.5, 2] },
       aliases: { alloy: "F1", echo: "M1" },
-      auth: { required: false },
+      auth: { required: false, google: false, signupDisabled: false },
     });
     expect(typeof meta.version).toBe("string");
     expect((meta.voices as unknown[]).length).toBe(10);

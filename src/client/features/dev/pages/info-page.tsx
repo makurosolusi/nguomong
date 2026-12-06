@@ -1,9 +1,10 @@
 import { Activity, BookOpen, ExternalLink, Mail, MailCheck, Palette, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Skeleton } from "../../../components/ui";
+import { API_DOCS_PATH } from "../../../components/shell/nav.config";
+import { WelcomeChecklist } from "../../setup/welcome-checklist";
 import { BuildCard, EngineCard, InstanceCard, RuntimeCard, SourcesCard, StorageCard, useNow } from "../components/info-cards";
 import { ErrorState, Notice, PageHeader } from "../components/page-chrome";
-import { API_DOCS_HREF, WelcomeChecklist } from "../components/welcome-checklist";
 import { relativeTime } from "../dev.logic";
 import { useDevInfo, useReady } from "../dev.queries";
 import { useDevT } from "../dev.strings";
@@ -22,7 +23,7 @@ export function DevInfoPage() {
   const actions = (
     <>
       <Button asChild variant="outline" size="sm">
-        <a href={API_DOCS_HREF} target="_blank" rel="noreferrer">
+        <a href={API_DOCS_PATH} target="_blank" rel="noreferrer">
           <BookOpen className="size-4" aria-hidden="true" />
           {tr("info.apiDocs")}
           <ExternalLink className="size-3" aria-hidden="true" />
@@ -53,7 +54,7 @@ export function DevInfoPage() {
         </div>
       ) : (
         <div className="grid gap-4">
-          <WelcomeChecklist claimed={info.data.instance?.state === "claimed"} engineReady={ready.data?.ready ?? false} smtpConfigured={info.data.smtp.configured} />
+          <WelcomeChecklist autoDone={info.data.smtp.configured ? ["smtp"] : []} />
           {info.data.smtp.configured ? (
             <p className="inline-flex items-center gap-2 text-sm text-muted"><MailCheck className="size-4 text-ok" aria-hidden="true" />{tr("info.smtpOk")}</p>
           ) : (

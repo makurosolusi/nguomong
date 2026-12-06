@@ -6,15 +6,16 @@ import { Button, Checkbox, cn } from "../../components/ui";
 import { CHECKLIST_ITEMS, CHECKLIST_STORAGE_KEY, parseChecklist, toggleDone, type ChecklistId, type ChecklistState } from "./lib/checklist";
 import "./setup.strings";
 
-/** Welcome checklist shown on /dev after the claim. Progress and dismissal are remembered in this browser. */
-export function WelcomeChecklist({ className }: { className?: string }) {
+/** Welcome checklist shown on /dev after the claim. Progress and dismissal are remembered in this browser; `autoDone` items the server already knows are done count as ticked. */
+export function WelcomeChecklist({ className, autoDone = [] }: { className?: string; autoDone?: readonly ChecklistId[] }) {
   const { t } = useTranslation("setup");
   const [state, setState] = useState<ChecklistState>(() => parseChecklist(localStorage.getItem(CHECKLIST_STORAGE_KEY)));
   useEffect(() => localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(state)), [state]);
 
   if (state.dismissed) return null;
   const total = CHECKLIST_ITEMS.length;
-  const done = state.done.length;
+  const ticked = (id: ChecklistId) => state.done.includes(id) || autoDone.includes(id);
+  const done = CHECKLIST_ITEMS.filter((i) => ticked(i.id)).length;
   const complete = done === total;
   const toggle = (id: ChecklistId) => setState((s) => toggleDone(s, id));
 
@@ -46,7 +47,7 @@ export function WelcomeChecklist({ className }: { className?: string }) {
 
       <ul className="mt-4 grid gap-2">
         {CHECKLIST_ITEMS.map(({ id, href }) => {
-          const checked = state.done.includes(id);
+          const checked = ticked(id);
           const title = t(`welcome.${id}.title`);
           return (
             <li key={id} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/40 p-3">

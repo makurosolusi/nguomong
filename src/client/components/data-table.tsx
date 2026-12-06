@@ -63,13 +63,15 @@ export interface DataTableProps<T> {
   /** Accessible name of a row's actions button, e.g. "Actions for Ana". */
   rowActionsLabel?: (row: T) => string;
   pageSizes?: number[];
+  /** Show the search box (default true); turn off when the endpoint has no search parameter. */
+  searchable?: boolean;
   /** Extra controls placed beside the search box. */
   toolbar?: ReactNode;
 }
 
 /** Server-side paginated table: the caller owns `state` (see `tableReducer`) and fetches rows for it. */
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { columns, rows, total, state, dispatch, rowKey, loading, fetching, error, onRetry, caption, searchPlaceholder, empty, rowActions, rowActionsLabel, pageSizes = DEFAULT_PAGE_SIZES, toolbar } = props;
+  const { columns, rows, total, state, dispatch, rowKey, loading, fetching, error, onRetry, caption, searchPlaceholder, empty, rowActions, rowActionsLabel, pageSizes = DEFAULT_PAGE_SIZES, searchable = true, toolbar } = props;
   const tr = useUiT();
   const [query, setQuery] = useState(state.search);
   const pushSearch = useDebouncedCallback((search: string) => dispatch({ type: "search", search: search.trim() }), SEARCH_DEBOUNCE_MS);
@@ -94,20 +96,22 @@ export function DataTable<T>(props: DataTableProps<T>) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="relative min-w-52 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <Input
-            type="search"
-            value={query}
-            aria-label={tr("table.search")}
-            placeholder={searchPlaceholder ?? tr("table.search")}
-            className="pl-9"
-            onChange={(e) => {
-              setQuery(e.target.value);
-              pushSearch(e.target.value);
-            }}
-          />
-        </div>
+        {searchable && (
+          <div className="relative min-w-52 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <Input
+              type="search"
+              value={query}
+              aria-label={tr("table.search")}
+              placeholder={searchPlaceholder ?? tr("table.search")}
+              className="pl-9"
+              onChange={(e) => {
+                setQuery(e.target.value);
+                pushSearch(e.target.value);
+              }}
+            />
+          </div>
+        )}
         {filterable.map((c) => (
           <Select
             key={c.id}

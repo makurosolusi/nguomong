@@ -1,7 +1,6 @@
 import { useRouteLoaderData, Outlet } from "react-router";
 import type { Role } from "../../../../shared/roles";
 import type { Session } from "../../../../shared/session.schema";
-import { Toaster } from "../../../components/toaster";
 import { TooltipProvider } from "../../../components/ui";
 import { SHELL_ROUTE_ID } from "../../../routes/shell-route";
 import "../admin.strings";
@@ -18,7 +17,6 @@ export function AdminLayout() {
   return (
     <TooltipProvider delayDuration={150}>
       <Outlet />
-      <Toaster />
     </TooltipProvider>
   );
 }

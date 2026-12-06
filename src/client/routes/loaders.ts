@@ -10,6 +10,7 @@ export function guard(rule: AccessRule) {
     const url = new URL(request.url);
     const decision = decideAccess(session, url.pathname, url.search, rule);
     if (decision.type === "redirect") throw redirect(decision.to);
+    if (decision.type === "notFound") throw new Response("Not Found", { status: 404 });
     return session;
   };
 }

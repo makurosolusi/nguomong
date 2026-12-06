@@ -22,7 +22,7 @@ export const MetaSchema = z.object({
     speed: z.tuple([z.number(), z.number()]),
   }),
   aliases: z.record(z.string(), VoiceIdSchema),
-  auth: z.object({ required: z.boolean() }),
+  auth: z.object({ required: z.boolean(), google: z.boolean(), signupDisabled: z.boolean() }),
 });
 export type Meta = z.infer<typeof MetaSchema>;
 

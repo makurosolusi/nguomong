@@ -19,6 +19,12 @@ export interface RequestMeta {
   fields: Record<string, unknown>;
 }
 
+/** Sign-in options the login/register pages need before anyone is signed in; never secrets. */
+export interface PublicAuthFlags {
+  google: boolean;
+  signupDisabled: boolean;
+}
+
 export interface ApiContext {
   config: ApiConfig;
   state: ServiceState;
@@ -31,6 +37,8 @@ export interface ApiContext {
   auth?: AuthLookup;
   /** Batched usage counters; absent = usage is not recorded. */
   usage?: UsageBuffer;
+  /** Public sign-in options for /api/meta; absent = Google off, sign-up open. */
+  authFlags?: () => PublicAuthFlags;
 }
 
 export const ipOf = (req: Request, ctx: ApiContext): string | undefined => clientIp(req, ctx.socketIp(req), ctx.config.trustProxy);
