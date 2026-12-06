@@ -1,14 +1,26 @@
-import playground from "../client/index.html";
+import spa from "../client/index.html";
 
 /**
- * Playground SPA routes for `Bun.serve` (single origin, no Vite). They go in through Elysia's
- * `serve.routes` because Elysia only forwards HTML bundles registered as static routes, and it
- * disables those as soon as the app has an `onRequest` hook (createApp has one).
- * `/` redirects to `/playground`; deeper client routes return the SPA shell; Bun serves the
- * bundled JS/CSS itself under `/_bun/*`.
+ * Client route prefixes served as the SPA shell (PLAN/phase-2-design.md §4). Add a prefix here when a new
+ * top-level client route is added. A catch-all `/*` is not possible: it would hide `/api` and `/v1`.
+ */
+export const SPA_PREFIXES = [
+  "/login", "/register", "/forgot-password", "/reset-password",
+  "/setup",
+  "/app", "/playground", "/profile",
+  "/admin", "/dev",
+  "/403", "/500",
+] as const;
+
+/**
+ * SPA routes for `Bun.serve` (single origin, no Vite). They go in through Elysia's `serve.routes` because
+ * Elysia only forwards HTML bundles registered as static routes, and it disables those as soon as the app
+ * has an `onRequest` hook (createApp has one). Static routes bypass Elysia hooks, so page access is checked
+ * by client loaders (`GET /api/session`) and all data stays guarded on the server.
+ * `/` serves the shell too: the client sends the visitor to the role's default page or `/login`.
+ * Deeper client routes return the shell; Bun serves the bundled JS/CSS itself under `/_bun/*`.
  */
 export const WEB_ROUTES = {
-  "/": new Response(null, { status: 302, headers: { Location: "/playground" } }),
-  "/playground": playground,
-  "/playground/*": playground,
+  "/": spa,
+  ...Object.fromEntries(SPA_PREFIXES.flatMap((p) => [[p, spa], [`${p}/*`, spa]])),
 };

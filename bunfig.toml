@@ -1,7 +1,11 @@
+# Bun must not load .env* implicitly: config precedence (flag > env > -e files > .env files > DB > default) is resolved by our own loader.
+env = false
+
 # Bun's HTML-import bundler runs this plugin so `@import "tailwindcss"` works in src/client/styles.css.
 [serve.static]
 plugins = ["bun-plugin-tailwind"]
 
 [install]
 # bun-plugin-tailwind declares `bun` as a peer; auto-installing it puts a broken npm `bun` shim in node_modules/.bin that shadows the real runtime in package scripts.
+# Consequence: required peers of a package are not installed for us; add them to package.json explicitly (see @better-auth/core, @better-auth/utils, better-call).
 peer = false

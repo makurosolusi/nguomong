@@ -69,7 +69,7 @@ const voiceFlag: FlagSpec = { name: "voice", long: "voice", type: "string" };
 const stepsFlag: FlagSpec = { name: "steps", long: "steps", type: "string" };
 const langFlag: FlagSpec = { name: "lang", long: "lang", type: "string" };
 
-/** Phase 1 command table. Phase 2 appends entries (user, db, doctor, …). */
+/** Command table: Phase 1 commands below; later command files append theirs with `addCommand`. */
 export const COMMANDS: CommandDef[] = [
   { path: ["serve"], summary: "Start the server (default command)", examples: ["nguomong serve -p 8080 -H 0.0.0.0"] },
   { path: ["assets", "status"], summary: "Show each required asset as present, missing or corrupt", examples: ["nguomong assets status --json"] },
@@ -88,3 +88,13 @@ export const COMMANDS: CommandDef[] = [
   { path: ["env", "example"], summary: "Print a .env.example generated from the schema", examples: ["nguomong env example > .env.example"] },
   { path: ["version"], summary: "Print the version", noConfig: true, examples: ["nguomong version --json"] },
 ];
+
+/**
+ * Self-registration for a command file: appends the spec to `COMMANDS` (help, parsing, completion) and attaches its handler.
+ * Call at module top level; `cli/commands/index.ts` lists the files so they load. A duplicate path throws at load.
+ */
+export function addCommand(def: CommandDef, handler: CommandHandler): void {
+  if (COMMANDS.some((c) => key(c.path) === key(def.path))) throw new Error(`command "${key(def.path)}" is already registered`);
+  COMMANDS.push(def);
+  registerHandler(def.path, handler);
+}
