@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-06
+
+Accounts, roles and admin pages.
+
+### Added
+
+- First-run setup at `/setup`. A new instance is unclaimed until you claim it. Claim modes (`CLAIM_MODE`, default `auto`): `owner-email` (the first Google sign-in with an `OWNER_EMAIL` address claims it), `token`, and `first-login` (development only, from the same machine).
+- Token mode: the startup banner shows a one-time setup token and a claim link. Opening the link starts a 30-minute setup session for the wizard. The token is also saved in `DATA_DIR/setup-token.txt`; `nguomong setup-token [--regenerate]` prints it again. It expires after 24 hours. `SETUP_TOKEN` presets it.
+- Setup wizard: app name, base URL and language; a Google credentials guide with a test button (shown the exact redirect URI); the voice-engine download with progress; then the claim with a password or with Google.
+- Headless claim: set `SETUP_ADMIN_EMAIL` and `SETUP_ADMIN_PASSWORD` (optionally `SETUP_ADMIN_NAME`, `SETUP_APP_NAME`) and the first start creates the Developer account. `nguomong claim --email <email>` does the same from the server shell; `nguomong claim --google <email>` registers an owner Google email.
+- Sign-in with email and password, and with Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). `DISABLE_SIGNUP` turns off self-service sign-up. Password reset by email needs SMTP.
+- Profile page at `/profile`: language, theme, active sessions, linked accounts and account deletion.
+- Per-user API keys with the `ngm_` prefix, created at `/app/keys`, with usage per key. Send them as `Authorization: Bearer ngm_...` to `/v1`. `TTS_API_KEYS` still works.
+- Roles: user, admin and Developer (`super_admin` in the API and CLI). Admins get `/admin` (overview, users, usage). Developers also get `/dev`: system info, users with roles and impersonation, settings (a badge shows keys locked by a flag or env var), audit log and logs.
+- Interactive API docs at `/api/docs`.
+- Settings are stored in the database and edited in `/dev/settings`. Precedence: flag > env > env files > database > default.
+- CLI: `setup-token`, `claim`, `user list|create|delete|reset-password|set-role|ban|unban`, `secret rotate`, `config list|get|set|unset`, `db path|backup|restore|vacuum`, `migrate [status|up]`, `doctor`, `completion <bash|zsh|fish|powershell>`, `docs` and the global `--docs`. See [docs/configuration.md](docs/configuration.md) and [docs/deploy.md](docs/deploy.md).
+
+### Changed
+
+- `TRUST_PROXY=cloudflare` is now required to trust `CF-Connecting-IP`. Plain `true` uses the rightmost `X-Forwarded-For` hop. If you run behind Cloudflare, set `cloudflare`.
+- The macOS Intel (`darwin-x64`) binary is no longer built: `onnxruntime-node` has no x64 macOS runtime. See `PLAN/decisions.md` D25.
+
+### Security
+
+- Cookie-authenticated changes under `/api/admin`, `/api/dev`, `/api/setup`, `/api/session` and `/api/me` are refused when they come from another site (CSRF origin check).
+- The last active Developer cannot be demoted, banned or deleted.
+- After the claim, the setup routes answer 404 for good.
+
 ## [0.1.0] - 2026-12-06
 
 First release: a self-hosted Supertonic 3 text-to-speech server with an OpenAI-compatible API.

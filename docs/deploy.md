@@ -4,6 +4,18 @@ Two ways to run it: a single binary per OS, or a Docker image. Both keep everyth
 
 Before exposing the server, set `TTS_API_KEYS`. Without keys only same-machine requests are accepted.
 
+## Claim the instance
+
+A fresh install has no accounts. The first start prints a box with a one-time setup token and a claim link (`<BASE_URL>/setup?token=...`). Open the link, finish the wizard and create the first Developer account. The token expires after 24 hours and is also saved in `DATA_DIR/setup-token.txt`. Lost it? Run `nguomong setup-token` (add `--regenerate` for a new one).
+
+Set `BASE_URL` first: claim links and the Google redirect URI use it. Other ways to claim:
+
+- `OWNER_EMAIL=you@gmail.com`: the first Google sign-in with that address claims it (needs Google credentials).
+- No browser: set `SETUP_ADMIN_EMAIL` and `SETUP_ADMIN_PASSWORD` (optionally `SETUP_ADMIN_NAME`, `SETUP_APP_NAME`) and the first start creates the account. Or run `nguomong claim --email you@example.com` on the server.
+- `SETUP_TOKEN=<value>` presets the token for scripted deploys.
+
+After the claim, the `/setup` routes answer 404. If you lose every Developer password, run `nguomong user reset-password <email>` on the server.
+
 ## Binary
 
 Download `nguomong-<os>-<arch>` and `SHA256SUMS` from the release page, then check it:
