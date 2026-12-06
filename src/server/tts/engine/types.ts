@@ -1,3 +1,5 @@
+import { SPEED_LIMITS, STEPS_LIMITS } from "../../../shared/tts.schema";
+
 export const VOICES = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"] as const;
 export type VoiceId = (typeof VOICES)[number];
 
@@ -7,8 +9,9 @@ export const LANGS: readonly string[] = [
   "id", "it", "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi", "na",
 ];
 
-export const STEPS_RANGE = { min: 1, max: 16 } as const;
-export const SPEED_RANGE = { min: 0.5, max: 2.0 } as const;
+// Same limits the HTTP schema validates against (src/shared/tts.schema.ts), so the two cannot drift apart.
+export const STEPS_RANGE = { min: STEPS_LIMITS[0], max: STEPS_LIMITS[1] } as const;
+export const SPEED_RANGE = { min: SPEED_LIMITS[0], max: SPEED_LIMITS[1] } as const;
 
 export interface SynthRequest {
   text: string;

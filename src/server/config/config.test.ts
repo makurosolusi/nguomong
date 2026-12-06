@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { SPEED_LIMITS, STEPS_LIMITS } from "../../shared/tts.schema";
+import { DEFAULT_ASSET_BASE_URL } from "../assets";
+import { SPEED_RANGE, STEPS_RANGE } from "../tts/engine/types";
 import { CONFIG_DEFS, ConfigError, envExample, formatValue, loadConfig, maskSecret, type ConfigContext } from ".";
 
 const ctx: ConfigContext = { compiled: false, cwd: "/work", execDir: "/opt/app", isTTY: false };
@@ -90,5 +93,19 @@ describe("masking and generated docs", () => {
     const ex = envExample();
     for (const d of CONFIG_DEFS) expect(ex).toContain(`# ${d.env}=`);
     expect(ex).toContain("# PORT=3000");
+  });
+});
+
+describe("limits and defaults share one source", () => {
+  test("TTS_DEFAULT_STEPS accepts exactly the range requests accept (shared STEPS_LIMITS)", () => {
+    expect(load([], { TTS_DEFAULT_STEPS: "16" }).config.ttsDefaultSteps).toBe(16);
+    expect(() => load([], { TTS_DEFAULT_STEPS: "17" })).toThrow(ConfigError);
+    expect(() => load([], { TTS_DEFAULT_STEPS: "0" })).toThrow(ConfigError);
+  });
+
+  test("engine ranges and the default mirror URL come from the shared constants", () => {
+    expect([STEPS_RANGE.min, STEPS_RANGE.max]).toEqual([...STEPS_LIMITS]);
+    expect([SPEED_RANGE.min, SPEED_RANGE.max]).toEqual([...SPEED_LIMITS]);
+    expect(load([]).config.modelBaseUrls).toEqual([DEFAULT_ASSET_BASE_URL]);
   });
 });

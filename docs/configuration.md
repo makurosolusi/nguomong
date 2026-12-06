@@ -26,7 +26,7 @@ Booleans accept `--<flag>` and `--no-<flag>` (for example `--no-auto-download`) 
 | `ASSETS_AUTO_DOWNLOAD` | `--auto-download` / `--no-auto-download` | `true` | no | Download missing assets when `serve` starts. |
 | `TTS_WORKERS` | `--tts-workers` | `1` | no | Synthesis worker threads (1-64). Each uses about 0.55 GB of RAM. |
 | `TTS_THREADS` | `--tts-threads` | `2` | no | ONNX intra-op threads per worker (1-64). |
-| `TTS_DEFAULT_STEPS` | `--tts-steps` | `8` | no | Default diffusion steps (1-64). Requests accept 1-16. |
+| `TTS_DEFAULT_STEPS` | `--tts-steps` | `8` | no | Default diffusion steps (1-16, the same range requests accept). |
 | `TTS_QUEUE_MAX` | `--tts-queue-max` | `16` | no | Max queued requests before answering 429 `server_busy` (0-10000). |
 | `TTS_REQUEST_TIMEOUT_MS` | `--tts-timeout-ms` | `120000` | no | Per-request synthesis timeout (1000-3600000). |
 | `TTS_API_KEYS` | `--tts-api-keys` | empty | **yes** | Accepted Bearer keys, comma-separated. Empty means keyless access only for direct loopback requests (no proxy headers); a startup warning is logged if the host is not loopback. |
