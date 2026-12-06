@@ -34,7 +34,7 @@ export function ProfilePage() {
       <Tabs value={tab} onValueChange={(v) => setParams(v === "profile" ? {} : { tab: v }, { replace: true })}>
         <TabsList className="max-w-full overflow-x-auto">
           {TABS.map((id) => (
-            <TabsTrigger key={id} value={id}>
+            <TabsTrigger key={id} value={id} className="whitespace-nowrap">
               {t(`tabs.${id}`)}
             </TabsTrigger>
           ))}

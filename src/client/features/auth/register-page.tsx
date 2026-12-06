@@ -10,7 +10,7 @@ import { AuthFrame, FormAlert, GoogleMark, PasswordInput } from "./auth-ui";
 import { authClient, callAuth, refreshSession } from "./auth.client";
 import { authErrorMessage, isSignupDisabled, type AuthFailure } from "./auth.errors";
 import { afterAuthTarget, withRedirect } from "./auth.redirect";
-import { MIN_PASSWORD_LENGTH, registerSchema, type RegisterValues } from "./auth.schema";
+import { registerSchema, type RegisterValues } from "./auth.schema";
 import "./auth.strings";
 import { useAuthMeta } from "./use-auth-meta";
 import { useAuthT } from "./use-auth-t";
@@ -92,7 +92,7 @@ export function RegisterPage() {
         <RhfField control={form.control} name="email" label={t("register.email")} required>
           {(c, field) => <Input {...c} {...field} type="email" autoComplete="email" inputMode="email" />}
         </RhfField>
-        <RhfField control={form.control} name="password" label={t("register.password")} description={t("register.passwordHint", { min: MIN_PASSWORD_LENGTH })} required>
+        <RhfField control={form.control} name="password" label={t("register.password")} required>
           {(c, field) => <PasswordInput {...c} {...field} autoComplete="new-password" />}
         </RhfField>
         <PasswordStrength password={password} />

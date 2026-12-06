@@ -7,7 +7,7 @@ import { useRevalidator } from "react-router";
 import { toast } from "sonner";
 import type { SessionUser } from "../../../shared/session.schema";
 import { Segmented } from "../../components/form-controls";
-import { Avatar, AvatarFallback, AvatarImage, Button, Input, RhfField, Select } from "../../components/ui";
+import { Avatar, AvatarFallback, AvatarImage, Button, FormField, Input, RhfField, Select } from "../../components/ui";
 import { isLocale, LOCALES, setLocale, type Locale } from "../../i18n";
 import { useTheme, type ThemePref } from "../../lib/use-theme";
 import { authClient, callAuth, refreshSession } from "../auth/auth.client";
@@ -105,15 +105,9 @@ export function ProfileTab({ user }: { user: SessionUser }) {
         <RhfField control={form.control} name="name" label={t("profile.name")} required>
           {(c, field) => <Input {...c} {...field} autoComplete="name" />}
         </RhfField>
-        <div className="grid gap-1.5">
-          <label htmlFor="profile-email" className="text-sm font-medium">
-            {t("profile.email")}
-          </label>
-          <Input id="profile-email" value={user.email} readOnly aria-describedby="profile-email-hint" className="text-muted" />
-          <p id="profile-email-hint" className="text-xs text-muted">
-            {t("profile.emailHint")}
-          </p>
-        </div>
+        <FormField label={t("profile.email")} description={t("profile.emailHint")}>
+          {(c) => <Input {...c} value={user.email} readOnly className="text-muted" />}
+        </FormField>
         <RhfField control={form.control} name="image" label={t("profile.avatarUrl")} description={t("profile.avatarUrlHint")} className="sm:col-span-2">
           {(c, field) => <Input {...c} {...field} type="url" inputMode="url" placeholder="https://" spellCheck={false} value={field.value.startsWith("data:") ? "" : field.value} />}
         </RhfField>
