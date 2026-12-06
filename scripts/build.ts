@@ -12,7 +12,13 @@ type Target = (typeof TARGETS)[number];
 export const outfileFor = (t: Target) => `dist/nguomong-${t}${t.startsWith("windows") ? ".exe" : ""}`;
 
 async function build(target: Target | undefined, outfile: string): Promise<void> {
-  const git = (...a: string[]) => Bun.spawnSync(["git", ...a]).stdout.toString().trim();
+  const git = (...a: string[]) => {
+    try {
+      return Bun.spawnSync(["git", ...a]).stdout.toString().trim();
+    } catch {
+      return ""; // no git binary (Docker build stage) or not a checkout: the commit shows as "unknown"
+    }
+  };
   const dirty = git("status", "--porcelain") ? "-dirty" : "";
   const result = await Bun.build({
     // The engine spawns `new Worker(new URL("./worker.ts", import.meta.url))`, so the worker is a second entry named worker.ts.
