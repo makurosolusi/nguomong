@@ -40,6 +40,17 @@ describe("POST /v1/audio/speech validation", () => {
     });
   }
 
+  test("input that splits into too many chunks -> 400 naming input, engine never called", async () => {
+    const engine = new FakeEngine();
+    const { speech } = createTestApp({ engine });
+    const res = await speech({ ...VALID, input: "9".repeat(4096) });
+    expect(res.status).toBe(400);
+    const err = await errorOf(res);
+    expect(err).toMatchObject({ code: "invalid_request_error", param: "input" });
+    expect(err.message).toContain("limit is 64");
+    expect(engine.calls).toHaveLength(0);
+  });
+
   test("malformed JSON -> 400 with the error shape", async () => {
     const { call } = createTestApp();
     const res = await call("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{nope" });

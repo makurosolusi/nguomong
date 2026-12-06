@@ -1,6 +1,6 @@
 import { SpeechPipeline, type Piece, type SpeakRequest, type SpeechEngine } from "./pipeline";
 
-export { EmptyInputError, type SpeakRequest, type SpeechEngine } from "./pipeline";
+export { EmptyInputError, MAX_CHUNKS_PER_REQUEST, TooManyChunksError, type SpeakRequest, type SpeechEngine } from "./pipeline";
 
 /** Called once when the client goes away mid-stream, with the chunks already synthesized and the body bytes handed to the HTTP layer. */
 export type CancelHook = (chunksDone: number, bytes: number) => void;

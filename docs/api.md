@@ -27,7 +27,7 @@ JSON body, at most 64 KiB.
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `model` | string, required | none | `supertonic-3` (steps from `TTS_DEFAULT_STEPS`), `tts-1` (8 steps), `tts-1-hd` (12 steps). |
-| `input` | string, required | none | 1-4096 characters. Must contain speakable text. |
+| `input` | string, required | none | 1-4096 characters. Must contain speakable text and split into at most 64 chunks (long digit runs split into many; otherwise 400 naming `input`). |
 | `voice` | string, required | none | `F1`-`F5`, `M1`-`M5` (any case), or an alias such as `alloy`. |
 | `response_format` | string | `wav` | `wav`, `pcm`, `opus`, `mp3`. Others return 400 `unsupported_format`. |
 | `speed` | number | `1` | 0.5-2. |
