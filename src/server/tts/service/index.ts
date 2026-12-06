@@ -7,25 +7,12 @@ export interface SpeakResult {
   /** Sample rate of the bytes in the body (24000 for pcm). */
   sampleRate: number;
   stream: ReadableStream<Uint8Array>;
-  /** Estimated time the first chunk waited for a free worker. Known once the first chunk is synthesized. */
+  /** Exact time the first chunk waited for a free worker (0 if the engine does not report job starts). */
   queueMs: number;
   chunks: number;
 }
 
 const enc = new TextEncoder();
-const EMA_WEIGHT = 0.3;
-/** Per-engine moving average of first-chunk latency when no worker was busy: the baseline that queue wait is measured against. */
-const baseline = new WeakMap<object, number>();
-
-/** The engine does not report when a job leaves the queue, so queue wait = first-chunk latency above the idle baseline. */
-function estimateQueueMs(engine: SpeechEngine, busyAtSubmit: boolean, firstMs: number): number {
-  const base = baseline.get(engine);
-  if (!busyAtSubmit) {
-    baseline.set(engine, base === undefined ? firstMs : base + (firstMs - base) * EMA_WEIGHT);
-    return 0;
-  }
-  return Math.max(0, Math.round(firstMs - (base ?? firstMs)));
-}
 
 type Emit = (piece: Piece, first: boolean) => Uint8Array[];
 
@@ -70,11 +57,9 @@ function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
 const nonEmpty = (b: Uint8Array) => b.length > 0;
 
 async function open(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal) {
-  const s = engine.stats();
-  const busy = s.active >= s.workers || s.queued > 0;
-  const { pipeline, firstMs } = await SpeechPipeline.start(engine, req, signal);
+  const { pipeline, queueMs } = await SpeechPipeline.start(engine, req, signal);
   const first = (await pipeline.next()) as Piece;
-  return { pipeline, first, queueMs: estimateQueueMs(engine, busy, firstMs) };
+  return { pipeline, first, queueMs };
 }
 
 /** Raw audio stream: format header, then audio bytes as each chunk is synthesized. Abort/cancel stops outstanding synths. */

@@ -66,6 +66,7 @@ export function getHandler(path: string[]): CommandHandler | undefined {
 
 const outFlag: FlagSpec = { name: "out", long: "out", short: "o", type: "string" };
 const voiceFlag: FlagSpec = { name: "voice", long: "voice", type: "string" };
+const stepsFlag: FlagSpec = { name: "steps", long: "steps", type: "string" };
 const langFlag: FlagSpec = { name: "lang", long: "lang", type: "string" };
 
 /** Phase 1 command table. Phase 2 appends entries (user, db, doctor, …). */
@@ -80,7 +81,7 @@ export const COMMANDS: CommandDef[] = [
   { path: ["assets", "verify"], summary: "Rehash every asset", examples: ["nguomong assets verify"] },
   {
     path: ["tts", "say"], summary: "Synthesize text to a WAV file", usage: "<text>", minArgs: 1, maxArgs: 1,
-    flags: [outFlag, voiceFlag, langFlag], flagHelp: ["-o, --out <file>  Output file (default: out.wav)", "--voice <name>   Voice or alias", "--lang <code>    Language code"],
+    flags: [outFlag, voiceFlag, langFlag, stepsFlag], flagHelp: ["-o, --out <file>  Output file (default: out.wav)", "--voice <name>   Voice or alias", "--lang <code>    Language code", "--steps <n>      Diffusion steps (default: TTS_DEFAULT_STEPS)"],
     examples: ['nguomong tts say "Halo dunia" -o halo.wav --voice F1 --lang id'],
   },
   { path: ["env", "list"], summary: "Every supported variable with value, source and default (secrets masked)", examples: ["nguomong env list --json"] },

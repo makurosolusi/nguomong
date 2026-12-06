@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FakeEngine, FAKE_RATE } from "../../app.fixtures";
 import { prepare } from "../text";
-import { speak, speakSse, type SpeakRequest } from "./index";
+import { speak, speakSse, type SpeakRequest, type SpeechEngine } from "./index";
 
 const TEXT = `Selamat pagi semuanya. ${"Hari ini cuaca sangat cerah sekali dan kita akan belajar bersama. ".repeat(14)}`;
 const req = (over: Partial<SpeakRequest> = {}): SpeakRequest => ({
@@ -111,6 +111,36 @@ describe("speak (raw audio)", () => {
     const r = await speak(new FakeEngine(), req());
     expect(r.queueMs).toBe(0);
     await r.stream.cancel();
+  });
+});
+
+describe("exact queue time", () => {
+  /** One worker, FIFO; every synth takes SYNTH_MS. Reports `onStart` when a job is handed to the worker. */
+  const SYNTH_MS = 60;
+  function oneWorkerEngine(): SpeechEngine {
+    let tail: Promise<unknown> = Promise.resolve();
+    return {
+      sampleRate: FAKE_RATE,
+      stats: () => ({ workers: 1, warm: 1, queued: 0, active: 0 }),
+      synth(_req, _signal, onStart) {
+        const run = tail.then(async () => {
+          onStart?.();
+          await new Promise((r) => setTimeout(r, SYNTH_MS));
+          return new Float32Array(FAKE_RATE / 10);
+        });
+        tail = run;
+        return run;
+      },
+    };
+  }
+
+  test("with workers=1 the second concurrent request queues for about the first one's synth time", async () => {
+    const engine = oneWorkerEngine();
+    const one = req({ input: "Halo dunia." });
+    const [a, b] = await Promise.all([speak(engine, one), speak(engine, one)]);
+    expect(a.queueMs).toBeLessThan(SYNTH_MS * 0.5);
+    expect(b.queueMs).toBeGreaterThanOrEqual(SYNTH_MS * 0.8);
+    await Promise.all([a.stream.cancel(), b.stream.cancel()]);
   });
 });
 

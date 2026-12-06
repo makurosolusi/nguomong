@@ -90,6 +90,20 @@ describe("dispatch and exit codes", () => {
     registerHandler(["tts", "say"], (c) => (c.args[0] === "hi" && c.flags.voice === "F1" && c.flags.out === "a.wav" ? 0 : 3));
     expect((await run(["tts", "say", "hi", "--voice=F1", "-o", "a.wav"])).code).toBe(0);
   });
+
+  test("tts say accepts --steps; --tts-steps stays a global config flag", async () => {
+    let steps: unknown;
+    let defaultSteps: unknown;
+    registerHandler(["tts", "say"], (c) => {
+      steps = c.flags.steps;
+      defaultSteps = c.config.ttsDefaultSteps;
+    });
+    expect((await run(["tts", "say", "hi", "--steps", "4"])).code).toBe(0);
+    expect(steps).toBe("4");
+    expect((await run(["tts", "say", "hi", "--tts-steps", "6"])).code).toBe(0);
+    expect(steps).toBeUndefined();
+    expect(defaultSteps).toBe(6);
+  });
 });
 
 describe("env commands", () => {

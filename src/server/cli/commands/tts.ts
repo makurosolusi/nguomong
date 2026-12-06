@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { resolveVoice } from "../../routes/speech.parse";
-import { LANGS } from "../../tts/engine";
+import { LANGS, STEPS_RANGE } from "../../tts/engine";
 import { wavHeader } from "../../tts/audio";
 import { createAssetManager, createEngine } from "../../tts/service/bootstrap";
 import { EmptyInputError } from "../../tts/service";
@@ -19,6 +19,10 @@ registerHandler(["tts", "say"], async ({ args, flags, config, io }) => {
   const lang = String(flags.lang ?? config.defaultTtsLang);
   if (!LANGS.includes(lang)) throw new CliError(`unsupported language "${lang}"`, EXIT_USAGE);
 
+  const steps = flags.steps === undefined ? config.ttsDefaultSteps : Number(flags.steps); // --tts-steps (global) still sets the default
+  if (!Number.isInteger(steps) || steps < STEPS_RANGE.min || steps > STEPS_RANGE.max)
+    throw new CliError(`--steps must be an integer in ${STEPS_RANGE.min}..${STEPS_RANGE.max}: got "${String(flags.steps)}"`, EXIT_USAGE);
+
   const assets = createAssetManager(config);
   if (!(await assets.check()).ready) throw new CliError("model assets are missing: run 'assets pull' or 'assets import <dir>' first", EXIT_UNAVAILABLE);
 
@@ -27,7 +31,7 @@ registerHandler(["tts", "say"], async ({ args, flags, config, io }) => {
   try {
     const started = performance.now();
     const { pipeline } = await SpeechPipeline.start(engine, {
-      input: args[0] as string, voice, lang, steps: config.ttsDefaultSteps, speed: 1, normalize: "full", format: "wav",
+      input: args[0] as string, voice, lang, steps, speed: 1, normalize: "full", format: "wav",
     }).catch((e: unknown) => {
       if (e instanceof EmptyInputError) throw new CliError("the text has nothing speakable", EXIT_USAGE);
       throw e;

@@ -5,7 +5,7 @@ import { prepare, type Chunk, type NormalizeLevel } from "../text";
 /** The slice of TtsEngine the service needs; tests inject a fake. */
 export interface SpeechEngine {
   readonly sampleRate: number;
-  synth(req: SynthRequest, signal?: AbortSignal): Promise<Float32Array>;
+  synth(req: SynthRequest, signal?: AbortSignal, onStart?: () => void): Promise<Float32Array>;
   stats(): { workers: number; warm: number; queued: number; active: number };
 }
 
@@ -42,6 +42,7 @@ export class SpeechPipeline {
   private readonly joiner: ChunkJoiner;
   private readonly encoder: Encoder;
   private readonly ctl = new AbortController();
+  private queueMs = 0;
   private pending?: Promise<Float32Array>;
   private index = 0;
   private cursorMs = 0;
@@ -62,20 +63,20 @@ export class SpeechPipeline {
     else external?.addEventListener("abort", () => this.ctl.abort(external.reason), { once: true });
   }
 
-  /** Prepares the text, synthesizes chunk 0 and returns the pipeline plus how long chunk 0 took. */
-  static async start(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal): Promise<{ pipeline: SpeechPipeline; firstMs: number }> {
+  /** Prepares the text, synthesizes chunk 0 and returns the pipeline, how long chunk 0 took and how long it queued (0 if the engine does not report starts). */
+  static async start(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal): Promise<{ pipeline: SpeechPipeline; firstMs: number; queueMs: number }> {
     const chunks = prepare(req.input, req.lang, req.normalize);
     if (chunks.length === 0) throw new EmptyInputError("input has no speakable text");
     const p = new SpeechPipeline(engine, req, chunks, signal);
     const t0 = performance.now();
-    p.pending = p.submit(0);
+    p.pending = p.submit(0, () => (p.queueMs = Math.round(performance.now() - t0)));
     try {
       p.first = p.consume(await p.pending);
     } catch (err) {
       p.cancel();
       throw err;
     }
-    return { pipeline: p, firstMs: performance.now() - t0 };
+    return { pipeline: p, firstMs: performance.now() - t0, queueMs: p.queueMs };
   }
 
   get chunkCount(): number {
@@ -100,7 +101,12 @@ export class SpeechPipeline {
     }
     if (this.flushed) return null;
     this.flushed = true;
-    return { bytes: this.encoder.encode(this.joiner.end()) };
+    const tail = this.encoder.encode(this.joiner.end());
+    const rest = this.encoder.flush();
+    const bytes = new Uint8Array(tail.length + rest.length);
+    bytes.set(tail);
+    bytes.set(rest, tail.length);
+    return { bytes };
   }
 
   /** Aborts outstanding synthesis (client disconnect). */
@@ -108,9 +114,9 @@ export class SpeechPipeline {
     this.ctl.abort(new DOMException("client disconnected", "AbortError"));
   }
 
-  private submit(i: number): Promise<Float32Array> {
+  private submit(i: number, onStart?: () => void): Promise<Float32Array> {
     const { voice, lang, steps, speed, seed } = this.req;
-    const p = this.engine.synth({ text: (this.chunks[i] as Chunk).text, voice, lang, steps, speed, seed }, this.ctl.signal);
+    const p = this.engine.synth({ text: (this.chunks[i] as Chunk).text, voice, lang, steps, speed, seed }, this.ctl.signal, onStart);
     p.catch(() => undefined); // surfaced through next(); avoids an unhandled rejection after cancel
     return p;
   }

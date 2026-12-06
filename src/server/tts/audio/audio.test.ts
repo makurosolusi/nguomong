@@ -149,4 +149,15 @@ describe("createEncoder", () => {
     for (let p = 0; p < x.length; p += 4410) bytes += e.encode(x.slice(p, p + 4410)).length;
     expect(Math.abs(bytes / 2 - 24000)).toBeLessThan(40);
   });
+  test("pcm flush drains the resampler tail: total within 2 samples of n*24000/44100", () => {
+    const e = createEncoder("pcm", 44100);
+    const x = sine(1000, 44100, 44100);
+    let bytes = 0;
+    for (let p = 0; p < x.length; p += 4410) bytes += e.encode(x.slice(p, p + 4410)).length;
+    bytes += e.flush().length;
+    expect(Math.abs(bytes / 2 - (x.length * 24000) / 44100)).toBeLessThanOrEqual(2);
+  });
+  test("wav flush is empty", () => {
+    expect(createEncoder("wav", 44100).flush().length).toBe(0);
+  });
 });
