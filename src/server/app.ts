@@ -4,6 +4,7 @@ import { RateLimiter } from "./http/rate-limit";
 import type { Logger } from "./logger";
 import { registerOps } from "./routes/ops.route";
 import { registerV1 } from "./routes/v1.route";
+import { WEB_ROUTES } from "./web";
 import type { ApiConfig, ApiContext, RequestMeta } from "./routes/context";
 import type { ServiceState } from "./tts/service/state";
 
@@ -22,7 +23,7 @@ const SAFE_REQUEST_ID = /^[\w.-]{1,64}$/;
 /** HTTP app: OpenAI-compatible API, ops endpoints, request id + one access-log line per request. */
 export function createApp(deps: AppDeps): AnyElysia {
   const metas = new WeakMap<Request, RequestMeta>();
-  const app: AnyElysia = new Elysia();
+  const app: AnyElysia = new Elysia({ serve: { routes: WEB_ROUTES } });
   const limiter = deps.limiter ?? new RateLimiter();
 
   const meta = (req: Request): RequestMeta => {

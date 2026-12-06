@@ -6,7 +6,7 @@
  * Nothing here is imported by the production entry points.
  */
 import { Elysia } from "elysia";
-import { mountWeb } from "../../server/web";
+import { WEB_ROUTES } from "../../server/web";
 import { splitSentences, synthesize, toS16, wavFile } from "./mock-audio";
 
 const PORT = Number(process.env.MOCK_PORT ?? 3100);
@@ -122,7 +122,7 @@ function assetEvents(): Response {
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });
 }
 
-const app = mountWeb(new Elysia())
+const app = new Elysia({ serve: { routes: WEB_ROUTES } })
   .get("/api/meta", () => ({
     name: "nguomong-mock",
     version: "mock",
