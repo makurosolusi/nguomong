@@ -20,3 +20,4 @@ node_modules/
 # local tooling
 .claude/settings.local.json
 .DS_Store
+.claude/worktrees/
