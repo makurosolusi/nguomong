@@ -9,7 +9,8 @@ const result = await Bun.build({
   // The engine spawns `new Worker(new URL("./worker.ts", import.meta.url))`, so the worker is a second entry named worker.ts.
   entrypoints: ["src/server/main.ts", "src/server/tts/engine/worker.ts"],
   naming: { entry: "[name].[ext]" },
-  compile: { outfile },
+  // The binary must not read .env* from the cwd either: our own loader owns config precedence.
+  compile: { outfile, autoloadDotenv: false },
   minify: true,
   plugins: [tailwind],
 });
