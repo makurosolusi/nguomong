@@ -43,6 +43,9 @@ export const en = {
     generate: "Generate",
     stop: "Stop",
     working: "Generating…",
+    waking: "Waking up the voice engine…",
+    sentence: "sentence {{count}}",
+    stopHint: "Stop generating (Esc)",
   },
   samples: {
     news: "News bulletin",

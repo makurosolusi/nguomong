@@ -6,6 +6,7 @@ import { useTheme } from "../../lib/use-theme";
 import { ApiKeyBar } from "./components/api-key-bar";
 import { ComparePanel } from "./components/compare-panel";
 import { Composer, GenerateButton } from "./components/composer";
+import { GenerationStatus } from "./components/generation-status";
 import { FineTune } from "./components/fine-tune";
 import { HistoryRail } from "./components/history-rail";
 import { PlayerCard } from "./components/player-card";
@@ -126,6 +127,7 @@ export function PlaygroundPage({ inShell = false }: { inShell?: boolean }) {
             }}
             maxChars={meta.limits.maxInput}
             generating={synth.generating}
+            status={<GenerationStatus phase={synth.phase} chunkCount={take?.chunks.length ?? 0} retryIn={synth.retryIn} />}
             onGenerate={generate}
             onStop={stop}
             firstRun={!take && history.entries.length === 0}
