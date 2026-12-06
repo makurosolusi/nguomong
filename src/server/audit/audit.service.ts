@@ -4,6 +4,7 @@ import { auditLog } from "../db/schema";
 
 export type AuditAction =
   | "instance.claimed"
+  | "user.create" | "user.password_reset"
   | "user.role_change" | "user.ban" | "user.unban" | "user.delete"
   | "user.impersonate_start" | "user.impersonate_stop"
   | "settings.update" | "settings.unset"

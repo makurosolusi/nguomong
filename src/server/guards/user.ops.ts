@@ -18,11 +18,8 @@ export interface Actor {
   userAgent?: string;
 }
 
-// ponytail: audit's AuditAction union lacks these two; `action` is plain text in the table. Add them to audit.service.ts and drop the cast.
-type UserAction = AuditAction | "user.create" | "user.password_reset";
-
-function record(tx: Pick<AppDb, "insert">, by: Actor, action: UserAction, targetId: string, data: Record<string, unknown> = {}): void {
-  audit(tx, { action: action as AuditAction, actorUserId: by.userId, targetType: "user", targetId, ip: by.ip, userAgent: by.userAgent, data: { method: by.method, ...data } });
+function record(tx: Pick<AppDb, "insert">, by: Actor, action: AuditAction, targetId: string, data: Record<string, unknown> = {}): void {
+  audit(tx, { action, actorUserId: by.userId, targetType: "user", targetId, ip: by.ip, userAgent: by.userAgent, data: { method: by.method, ...data } });
 }
 
 const notFound = () => new ApiError(404, "invalid_request_error", "user_not_found", "No such user.");
