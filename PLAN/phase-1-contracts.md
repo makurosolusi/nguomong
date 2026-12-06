@@ -98,3 +98,32 @@ export class ConfigError extends Error { exitCode: 78 }
 ```
 
 - The CLI dispatches to command handlers, registered in `src/server/cli/commands/*.ts`. `serve` calls `startServer(config)`, which is exported from `src/server/main.ts` (P1-07/P1-08 own it).
+
+## P1-07/P1-08 ↔ P1-09: HTTP contract used by the playground
+
+All JSON. These shapes are fixed for Phase 1.
+
+```ts
+// GET /api/meta
+{ version: string; engine: "supertonic-3";
+  voices: { id: VoiceId; gender: "female" | "male" }[];
+  langs: string[];
+  defaults: { voice: VoiceId; lang: string; steps: number; speed: number; format: "wav" | "pcm" };
+  limits: { maxInput: 4096; steps: [1, 16]; speed: [0.5, 2] };
+  aliases: Record<string, VoiceId>;
+  auth: { required: boolean } }        // false when no TTS_API_KEYS and the request comes from loopback
+
+// GET /api/ready  (200 when ready, 503 otherwise, same body)
+{ ready: boolean;
+  assets: { ready: boolean; bytesDone: number; bytesTotal: number; bytesPerSec: number; etaSec: number | null;
+            state: "ready" | "downloading" | "missing" | "error"; error?: string };
+  engine: { state: "idle" | "loading" | "ready" | "error"; workers: number; warm: number; queued: number; active: number } }
+
+// GET /api/assets/events  → text/event-stream; each event `data: <the /api/ready "assets" object>`; ends when ready.
+// POST /api/assets/pull   → 202; starts a download if none is running (loopback or API key).
+```
+
+`POST /v1/audio/speech` follows SPEC §5.1. Extensions used by the playground:
+- Response headers: `X-Request-Id`, `X-Queue-Ms` (sent once the first chunk starts), `X-Audio-Sample-Rate`.
+- With `stream_format: "sse"`, the server emits OpenAI's `speech.audio.delta` (`{type, audio: base64}`) and `speech.audio.done` (`{type, usage: {input_tokens: chars, output_tokens: 0, total_tokens}}`). Before each chunk's deltas it also emits the extension event `{type: "nguomong.chunk", index, text, start_ms, duration_ms}`, which OpenAI clients ignore. The playground uses it for sentence highlighting.
+- Errors: `{error: {message, type, param, code}}`. Codes: `invalid_request_error` (400), `invalid_api_key` (401), `rate_limit_exceeded` / `server_busy` (429 + `Retry-After`), `model_not_ready` (503).
