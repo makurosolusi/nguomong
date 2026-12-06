@@ -24,7 +24,7 @@ afterEach(() => {
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
 });
 
-async function boot(env: Record<string, string> = {}, fetchImpl?: typeof fetch) {
+async function boot(env: Record<string, string> = {}, fetchImpl?: typeof fetch, socketIp = "10.0.0.9") {
   const dir = mkdtempSync(join(tmpdir(), "ngm-setup-route-"));
   dirs.push(dir);
   const db = openDb(join(dir, "app.db"));
@@ -39,14 +39,14 @@ async function boot(env: Record<string, string> = {}, fetchImpl?: typeof fetch) 
   const holder = new AuthHolder(runtime.config, { db, logger, secret: "x".repeat(40), claim });
   holder.watch(runtime);
   const app = createApp({
-    config: { ...runtime.config, ttsApiKeys: [] }, state: new ServiceState(), logger, socketIp: () => "10.0.0.9", gate: instanceGate(db),
+    config: { ...runtime.config, ttsApiKeys: [] }, state: new ServiceState(), logger, socketIp: () => socketIp, gate: instanceGate(db),
     plugins: [setupRoutes({ db, runtime, claim, holder, tokenLimiter: createTokenLimiter(), logger, fetch: fetchImpl })],
   });
   const token = ensureSetupToken(db, { dataDir: dir })?.token as string;
-  const call = (path: string, init: RequestInit & { cookie?: string; json?: unknown } = {}) =>
+  const call = (path: string, init: RequestInit & { cookie?: string; json?: unknown; headers?: Record<string, string> } = {}) =>
     app.handle(new Request(`${BASE}${path}`, {
       method: init.method ?? (init.json === undefined ? "GET" : "POST"),
-      headers: { ...(init.json === undefined ? {} : { "content-type": "application/json" }), ...(init.cookie ? { cookie: init.cookie } : {}) },
+      headers: { ...init.headers, ...(init.json === undefined ? {} : { "content-type": "application/json" }), ...(init.cookie ? { cookie: init.cookie } : {}) },
       body: init.json === undefined ? undefined : JSON.stringify(init.json),
     }));
   const session = async () => {
@@ -213,6 +213,27 @@ describe("claim", () => {
     expect(statuses[0]).toBe(200);
     expect([403, 404, 409]).toContain(statuses[1] as number); // never a second 200: a late sign-up is not the owner
     expect(t.db.$client.query("select count(*) as n from user where role = 'super_admin'").get()).toEqual({ n: 1 });
+  });
+});
+
+describe("first_login over a same-host tunnel", () => {
+  const dev = { NODE_ENV: "development", CLAIM_MODE: "first-login" };
+  const body = { name: "Owner", email: "owner@example.com", password: PASSWORD };
+  const tunnel = { "x-forwarded-for": "203.0.113.7" };
+
+  test("a direct loopback request has access; the same peer with any proxy header does not", async () => {
+    const t = await boot(dev, undefined, "127.0.0.1");
+    expect((await t.call("/api/setup/wizard")).status).toBe(200);
+    expect((await t.call("/api/setup/wizard", { headers: tunnel })).status).toBe(401);
+    expect((await t.call("/api/setup/wizard", { headers: { "cf-connecting-ip": "203.0.113.7" } })).status).toBe(401);
+  });
+
+  test("a tunnelled password claim is refused and does not claim the instance", async () => {
+    const t = await boot(dev, undefined, "127.0.0.1");
+    const res = await t.call("/api/setup/claim/password", { json: body, headers: tunnel });
+    expect(res.status).toBe(401);
+    expect(t.db.$client.query("select count(*) as n from user").get()).toEqual({ n: 0 });
+    expect((await t.call("/api/setup/claim/password", { json: body })).status).toBe(200);
   });
 });
 
