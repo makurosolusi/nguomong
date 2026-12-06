@@ -1,4 +1,5 @@
 import { statSync } from "node:fs";
+import { APIError } from "better-auth/api";
 import type { AnyElysia } from "elysia";
 import { asc, eq, gt } from "drizzle-orm";
 import type { z } from "zod";
@@ -8,6 +9,7 @@ import type { AppPlugin } from "../app";
 import { audit, listAudit, type AuditAction } from "../audit";
 import type { AuthHolder } from "../auth/auth.holder";
 import { APP_VERSION } from "../cli/help";
+import { setUserRole } from "../guards";
 import type { ConfigRuntime } from "../config";
 import { schema, type AppDb } from "../db";
 import { ApiError, jsonResponse } from "../http/errors";
@@ -21,7 +23,7 @@ const SETTINGS_STATUS: Record<SettingsErrorCode, number> = { unknown: 404, locke
 /** Resolves the caller or throws an ApiError (401/403); injected so this file does not depend on the guards module. */
 export type RequireSuperAdmin = (req: Request) => Promise<{ userId: string }>;
 
-/** Role rules owned by the guards module. Must throw an ApiError (e.g. 409) when the change is not allowed. */
+/** Superseded: `setUserRole` enforces the last-super_admin rule inside its own transaction. Kept only so existing wiring still type-checks. */
 export interface DevPolicy {
   assertNotLastSuperAdmin(targetUserId: string, nextRole: Role): void | Promise<void>;
 }
@@ -29,8 +31,6 @@ export interface DevPolicy {
 /** The slice of better-auth the dev routes drive; `devAuthFromHolder` builds it. */
 export interface DevAuth {
   smtpConfigured: boolean;
-  /** Sets the role through the admin plugin, as the calling session. */
-  setRole(req: Request, userId: string, role: Role): Promise<void>;
   /** Starts impersonation; the returned response carries the new session cookie. */
   impersonate(req: Request, userId: string): Promise<Response>;
 }
@@ -42,7 +42,7 @@ export interface DevRouteDeps {
   auth: DevAuth;
   logs: LogRing;
   requireSuperAdmin: RequireSuperAdmin;
-  policy: DevPolicy;
+  policy?: DevPolicy;
   /** Build metadata when the binary was built with it. */
   build?: { commit?: string; date?: string };
 }
@@ -50,9 +50,6 @@ export interface DevRouteDeps {
 export const devAuthFromHolder = (holder: AuthHolder): DevAuth => ({
   get smtpConfigured() {
     return holder.smtpConfigured;
-  },
-  async setRole(req, userId, role) {
-    await holder.current.api.setRole({ body: { userId, role: role as "admin" }, headers: req.headers });
   },
   impersonate: (req, userId) => holder.current.api.impersonateUser({ body: { userId }, headers: req.headers, asResponse: true }),
 });
@@ -75,7 +72,7 @@ const bodyOf = (req: Request): Promise<unknown> => req.json().catch(() => { thro
 
 /** `/api/dev/*`: system info, user roles and impersonation, settings, audit log and server log. All super_admin only. */
 export const devRoutes = (deps: DevRouteDeps): AppPlugin => (app: AnyElysia, ctx) => {
-  const { db, runtime, store, auth, logs, policy } = deps;
+  const { db, runtime, store, auth, logs } = deps;
   const actorOf = async (req: Request) => ({ db, userId: (await deps.requireSuperAdmin(req)).userId, ip: ipOf(req, ctx), userAgent: req.headers.get("user-agent") ?? undefined });
   const userRow = (id: string) => {
     const row = db.select({ id: schema.user.id, role: schema.user.role }).from(schema.user).where(eq(schema.user.id, id)).get();
@@ -122,16 +119,19 @@ export const devRoutes = (deps: DevRouteDeps): AppPlugin => (app: AnyElysia, ctx
       const actor = await actorOf(request);
       const { role } = parse(RoleChangeBodySchema, await bodyOf(request), "body");
       const target = userRow(params.id);
-      await policy.assertNotLastSuperAdmin(target.id, role);
-      await auth.setRole(request, target.id, role);
-      audit(db, { action: "user.role_change", actorUserId: actor.userId, targetType: "user", targetId: target.id, ip: actor.ip, userAgent: actor.userAgent, data: { from: target.role, to: role } });
+      // One transaction: last-super_admin check, role update and audit row.
+      setUserRole(db, { userId: actor.userId, method: "api", ip: actor.ip, userAgent: actor.userAgent }, target.id, role);
       return jsonResponse({ id: target.id, role });
     })
     .post("/api/dev/users/:id/impersonate", async ({ request, params }) => {
       const actor = await actorOf(request);
       const target = userRow(params.id);
       if (target.role === "super_admin") throw new ApiError(403, "invalid_request_error", "cannot_impersonate_super_admin", "A developer account cannot be impersonated.");
-      const res = await auth.impersonate(request, target.id);
+      // better-auth refusals (e.g. impersonating an admin) are client errors, not a 500.
+      const res = await auth.impersonate(request, target.id).catch((e: unknown) => {
+        if (e instanceof APIError) throw new ApiError(e.statusCode === 403 ? 403 : 400, "invalid_request_error", "impersonation_failed", e.message);
+        throw e;
+      });
       if (!res.ok) throw new ApiError(res.status, "invalid_request_error", "impersonation_failed", "Impersonation was refused.");
       audit(db, { action: "user.impersonate_start", actorUserId: actor.userId, targetType: "user", targetId: target.id, ip: actor.ip, userAgent: actor.userAgent });
       return res;
