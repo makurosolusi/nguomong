@@ -1,0 +1,3 @@
+# Bun's HTML-import bundler runs this plugin so `@import "tailwindcss"` works in src/client/styles.css.
+[serve.static]
+plugins = ["bun-plugin-tailwind"]

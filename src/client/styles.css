@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Dark is the default; `.dark` is set before first paint by the inline script in index.html. */
+:root {
+  --bg: #f4f4fb;
+  --surface: #ffffff;
+  --surface-2: #eeeef8;
+  --line: #d9d9ec;
+  --fg: #14142b;
+  --muted: #53536f;
+  --accent-a: #7c3aed;
+  --accent-b: #0891b2;
+  --accent-text: #6d28d9;
+  --glow-a: rgb(124 58 237 / 0.16);
+  --glow-b: rgb(8 145 178 / 0.14);
+  --danger: #b91c1c;
+  --ok: #047857;
+  --grad: linear-gradient(110deg, #a78bfa, #22d3ee);
+  --grad-ink: #0b0b14;
+  color-scheme: light;
+}
+
+:root.dark {
+  --bg: #0a0a13;
+  --surface: #12121f;
+  --surface-2: #1a1a2c;
+  --line: #2b2b44;
+  --fg: #ececf8;
+  --muted: #a0a0bd;
+  --accent-a: #a78bfa;
+  --accent-b: #22d3ee;
+  --accent-text: #b8a4ff;
+  --glow-a: rgb(139 92 246 / 0.22);
+  --glow-b: rgb(34 211 238 / 0.14);
+  --danger: #fca5a5;
+  --ok: #6ee7b7;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent-a);
+  --color-accent-b: var(--accent-b);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", "Nunito", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --radius-card: 1rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+
+/* Aurora backdrop + faint grain: depth without a heavy image. */
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(60rem 40rem at 8% -10%, var(--glow-a), transparent 60%),
+    radial-gradient(50rem 36rem at 105% 105%, var(--glow-b), transparent 60%), var(--bg);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent-a) 35%, transparent);
+}
+
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-surface/80 backdrop-blur-sm;
+  }
+  /* Glass is reserved for the player surface. */
+  .glass {
+    @apply rounded-card border border-line;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -30px rgb(0 0 0 / 0.55);
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-sm font-medium text-fg;
+    @apply transition-[background,transform,border-color,opacity] duration-200 ease-out hover:border-accent/60 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold;
+    background: var(--grad);
+    color: var(--grad-ink);
+    box-shadow: 0 8px 28px -10px var(--accent-a);
+    @apply transition-[transform,box-shadow,filter] duration-200 ease-out hover:brightness-110 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-stop {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-danger/60 bg-danger/15 px-5 py-2.5 text-sm font-semibold text-danger;
+    @apply transition-[transform,background] duration-200 ease-out hover:bg-danger/25 active:scale-[0.97];
+  }
+  .icon-btn {
+    @apply inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg;
+  }
+  .field-label {
+    @apply flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted uppercase;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface-2/70 px-3 py-2 text-sm text-fg transition-colors duration-150 placeholder:text-muted/80 hover:border-accent/50;
+  }
+  .kbd {
+    @apply rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.7rem] text-muted;
+  }
+}
+
+/* Range slider with a filled gradient track (`--pct` is set inline). */
+input[type="range"].range {
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-a) var(--pct, 50%), var(--line) var(--pct, 50%));
+  cursor: pointer;
+}
+input[type="range"].range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fg);
+  border: 3px solid var(--accent-a);
+  transition: transform 150ms var(--ease-out);
+}
+input[type="range"].range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fg);
+  border: 3px solid var(--accent-a);
+}
+input[type="range"].range:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-6px) scale(1.03);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scaleY(1.9);
+    opacity: 0.9;
+  }
+}
+@keyframes ring {
+  from {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes sheen {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.rise {
+  animation: rise 420ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.float {
+  animation: float 5s ease-in-out infinite;
+}
+.ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent-b);
+  animation: ring 1.4s ease-out infinite;
+}
+.sheen {
+  background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+
+/* Reduced motion turns every animation and transition into a static state. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
