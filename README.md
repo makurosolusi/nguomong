@@ -15,6 +15,14 @@ bun run dev
 
 The server listens on `http://127.0.0.1:3000`. On first start it downloads the model (about 383 MB) in the background; until that finishes, speech requests return `503 model_not_ready`. Check progress with `curl http://127.0.0.1:3000/api/ready`.
 
+A new instance is unclaimed. The startup banner shows a one-time setup token and a claim link (`/setup?token=...`). Open the link, follow the wizard and create the first Developer account. To see the token again:
+
+```sh
+bun src/server/main.ts setup-token
+```
+
+The token is also in `data/setup-token.txt` and expires after 24 hours. To skip the browser, set `SETUP_ADMIN_EMAIL` and `SETUP_ADMIN_PASSWORD` before the first start, or run `bun src/server/main.ts claim --email you@example.com`. Other claim modes (`OWNER_EMAIL`, `CLAIM_MODE`) are in [docs/deploy.md](docs/deploy.md#claim-the-instance) and [docs/configuration.md](docs/configuration.md).
+
 To install the model without network access, import a folder that holds the model files (`onnx/` and `voice_styles/`, or the flat release names), then start the server:
 
 ```sh
@@ -45,9 +53,38 @@ bun run build:binary          # writes dist/nguomong
 
 The binary keeps its data in `./data` next to the executable (`DATA_DIR`) and, on first start, downloads the model and the ONNX Runtime lib for its platform into `<ASSETS_DIR>`. `bun run build:all` cross-compiles every target into `dist/nguomong-<os>-<arch>`. Install per OS, Docker, systemd, reverse proxies, upgrade, backup and rollback are in [docs/deploy.md](docs/deploy.md).
 
+## Accounts and roles
+
+Sign in with email and password, or with Google when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (the wizard can save them). Each user creates API keys at `/app/keys` (prefix `ngm_`) and sends them as `Authorization: Bearer ngm_...` to `/v1`; `TTS_API_KEYS` still works. `DISABLE_SIGNUP=true` turns off self-service sign-up.
+
+| Role (API name) | Can |
+| --- | --- |
+| User (`user`) | Use the playground, own keys and usage, `/profile` |
+| Admin (`admin`) | Also `/admin`: overview, users, usage |
+| Developer (`super_admin`) | Also `/dev`: system info, users and roles, settings, audit log, logs |
+
+Interactive API docs are at `/api/docs`.
+
+## Command line
+
+Run `nguomong <command> --help` (from source: `bun src/server/main.ts <command> --help`). `nguomong --docs` prints the full documentation.
+
+| Command | Purpose |
+| --- | --- |
+| `serve` | Start the server |
+| `setup-token [--regenerate]` | Print the setup token and claim link |
+| `claim --email <e>` or `--google <e>` | Claim the instance from the server |
+| `user list\|create\|delete\|reset-password\|set-role\|ban\|unban` | Manage accounts |
+| `secret rotate` | Replace the session secret; everyone is signed out |
+| `config list\|get\|set\|unset` | Read and save settings in the database |
+| `db path\|backup\|restore\|vacuum`, `migrate [status\|up]` | Database tools |
+| `assets status\|pull\|import\|verify`, `tts say` | Model files and offline synthesis |
+| `doctor` | Check data dir, database, port, assets, OAuth, SMTP |
+| `completion <bash\|zsh\|fish\|powershell>` | Shell completion script |
+
 ## Use it with OpenAI SDKs
 
-Set the base URL to `http://127.0.0.1:3000/v1`. The API key can be any non-empty string unless you set `TTS_API_KEYS`.
+Set the base URL to `http://127.0.0.1:3000/v1` and use an API key: create a personal one (prefix `ngm_`) at `/app/keys`, or set server-wide keys with `TTS_API_KEYS`. In development, requests from the same machine work without a key.
 
 Python:
 
@@ -120,7 +157,7 @@ Audio streams, so a proxy or tunnel needs a few settings (`TRUST_PROXY`, API key
 
 ## Configuration
 
-Every setting is an environment variable and a flag; flags win over env, env wins over defaults. The common ones are `PORT`, `HOST`, `DATA_DIR`, `TTS_API_KEYS`, `TTS_WORKERS`, `TTS_THREADS` and `TTS_QUEUE_MAX`. The full table is in [docs/configuration.md](docs/configuration.md). Print it from the code with `bun src/server/main.ts env list`, or generate a template with `bun src/server/main.ts env example > .env.example`.
+Every setting is an environment variable and a flag. Precedence: flag > env > env files > settings saved in the database > default. The common ones are `PORT`, `HOST`, `DATA_DIR`, `TTS_API_KEYS`, `TTS_WORKERS`, `TTS_THREADS` and `TTS_QUEUE_MAX`. The full table is in [docs/configuration.md](docs/configuration.md). Print it from the code with `bun src/server/main.ts env list`, or generate a template with `bun src/server/main.ts env example > .env.example`.
 
 ## License
 
@@ -130,4 +167,4 @@ Every setting is an environment variable and a flag; flags win over env, env win
 
 ## Project status
 
-Phase 1 (TTS core, API, playground, config and CLI) is done. Phase 2 (accounts, per-user API keys, admin pages) and Phase 3 (cross-compiled binaries, Docker, systemd, CI releases) are planned. See [PLAN/](PLAN/README.md) and [SPEC.md](SPEC.md).
+Phase 1 (TTS core, API, playground, config and CLI) and Phase 2 (first-run setup, accounts, per-user API keys, admin and developer pages) are done. Phase 3 (cross-compiled binaries, Docker, systemd, CI releases) is built; Docker images and the release workflow have not run yet. See [PLAN/](PLAN/README.md) and [SPEC.md](SPEC.md).
