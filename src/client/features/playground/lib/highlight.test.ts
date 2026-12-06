@@ -35,6 +35,17 @@ describe("highlight", () => {
     expect(normalized[2]!.to).toBeLessThanOrEqual(input.length);
   });
 
+  test("locateSegments aligns normalized chunks through the words normalization kept", () => {
+    const text = "Rapat dimulai pukul 08.30 pada 17 Agustus 1945. Harga tiket Rp 15.000, diskon 3,5% untuk dr. Rina. Terima kasih sudah hadir.";
+    // Chunks exactly as the server sent them for this input (note chunk 0 ends mid-sentence).
+    const r = locateSegments(text, [
+      { text: "Rapat dimulai pukul delapan tiga puluh pada tujuh belas", startSec: 0 },
+      { text: "Agustus seribu sembilan ratus empat puluh lima. Harga tiket lima belas ribu rupiah, diskon tiga koma lima persen untuk dokter Rina. Terima kasih sudah hadir.", startSec: 4.7 },
+    ]);
+    expect(text.slice(r[0]!.from, r[0]!.to)).toBe("Rapat dimulai pukul 08.30 pada");
+    expect(text.slice(r[1]!.from, r[1]!.to)).toBe("17 Agustus 1945. Harga tiket Rp 15.000, diskon 3,5% untuk dr. Rina. Terima kasih sudah hadir.");
+  });
+
   test("sliceByRanges keeps every character exactly once", () => {
     const ranges = locateSegments(input, [
       { text: "Hello there.", startSec: 0 },

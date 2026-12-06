@@ -8,17 +8,54 @@ export interface TextRange {
   to: number;
 }
 
-/** Maps each spoken chunk to a character range of the input (text search, then proportional when normalization changed the wording). */
+const LOOKAHEAD_WORDS = 8;
+
+interface Word {
+  text: string;
+  from: number;
+  to: number;
+}
+
+const wordsOf = (s: string): Word[] => Array.from(s.matchAll(/\p{L}+/gu), (m) => ({ text: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
+
+/**
+ * The server speaks normalized text ("15.000" becomes "lima belas ribu"), so a chunk is rarely a substring of the input.
+ * Aligns it through the words normalization left alone, in order, tolerating a few inserted words between matches.
+ */
+function alignByWords(input: string, inputWords: Word[], chunkText: string, cursor: number): TextRange | null {
+  const start = inputWords.findIndex((w) => w.from >= cursor);
+  if (start < 0) return null;
+  let next = start;
+  let first = -1;
+  let last = -1;
+  for (const w of wordsOf(chunkText)) {
+    const hit = inputWords.slice(next, next + LOOKAHEAD_WORDS).findIndex((x) => x.text === w.text);
+    if (hit < 0) continue;
+    if (first < 0) first = next + hit;
+    last = next + hit;
+    next = last + 1;
+  }
+  if (first < 0) return null;
+  const end = (inputWords[last] as Word).to;
+  // A chunk that ends on punctuation also owns the digits and symbols up to the next word; otherwise only trailing punctuation.
+  const trail = /[.!?…;:,]\s*$/.test(chunkText) ? /^[^\p{L}]*/u : /^[^\p{L}\p{N}\s]*/u;
+  let to = end + (trail.exec(input.slice(end))?.[0].length ?? 0);
+  while (to > end && /\s/.test(input.charAt(to - 1))) to--;
+  const from = first === start ? cursor : (inputWords[first] as Word).from;
+  return { from: Math.min(from + (/^\s*/.exec(input.slice(from))?.[0].length ?? 0), to), to };
+}
+
+/** Maps each spoken chunk to a character range of the input: exact text, else word alignment, else proportional. */
 export function locateSegments(input: string, chunks: ChunkInfo[]): TextRange[] {
   const totalSpoken = chunks.reduce((n, c) => n + c.text.length, 0) || 1;
+  const inputWords = wordsOf(input);
   let cursor = 0;
   let spokenSoFar = 0;
   return chunks.map((c) => {
     const needle = c.text.trim();
-    let range: TextRange;
     const at = needle ? input.indexOf(needle, cursor) : -1;
-    if (at !== -1) range = { from: at, to: at + needle.length };
-    else {
+    let range: TextRange | null = at !== -1 ? { from: at, to: at + needle.length } : alignByWords(input, inputWords, needle, cursor);
+    if (!range) {
       const from = Math.min(input.length, Math.max(cursor, Math.round((spokenSoFar / totalSpoken) * input.length)));
       const to = Math.min(input.length, Math.round(((spokenSoFar + c.text.length) / totalSpoken) * input.length));
       range = { from, to: Math.max(from, to) };
