@@ -69,7 +69,7 @@ The body is streamed as each chunk is synthesized: text is cleaned, normalized a
 | `X-TTS-Engine` | `supertonic-3` |
 | `X-Request-Id` | Echoes your `X-Request-Id` request header if it matches `[A-Za-z0-9_.-]{1,64}`, else a generated UUID. Set on every response. |
 | `X-Queue-Ms` | Milliseconds the first chunk waited for a free worker. |
-| `X-Audio-Sample-Rate` | Sample rate of the body for `wav` (44100) and `pcm` (24000). |
+| `X-Audio-Sample-Rate` | Sample rate of the body: 44100 for `wav`, 24000 for `pcm`, `opus` and `mp3`. |
 
 There is no `Content-Length`.
 

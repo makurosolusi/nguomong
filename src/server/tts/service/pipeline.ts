@@ -1,4 +1,4 @@
-import { ChunkJoiner, createEncoder, type AudioFormat, type Encoder } from "../audio";
+import { ChunkJoiner, createEncoder, OUTPUT_RATE, type AudioFormat, type Encoder } from "../audio";
 import type { SynthRequest, VoiceId } from "../engine";
 import { prepare, type Chunk, type NormalizeLevel } from "../text";
 import { chunkSpans, type Span } from "./offsets";
@@ -29,8 +29,6 @@ export interface Piece {
 
 export class EmptyInputError extends Error {}
 
-const PCM_OUT_RATE = 24000; // createEncoder's pcm output rate (OpenAI)
-
 /**
  * Chunked synthesis with one chunk of look-ahead: chunk n+1 is submitted as soon as chunk n has been
  * synthesized, so the engine works on it while chunk n is being sent to the client.
@@ -60,7 +58,7 @@ export class SpeechPipeline {
     this.encoder = createEncoder(req.format, engine.sampleRate);
     this.joiner = new ChunkJoiner({ sampleRate: engine.sampleRate });
     this.contentType = this.encoder.contentType;
-    this.sampleRate = req.format === "pcm" ? PCM_OUT_RATE : engine.sampleRate;
+    this.sampleRate = req.format === "wav" ? engine.sampleRate : OUTPUT_RATE; // wav keeps the engine rate; every other encoder resamples to OUTPUT_RATE
     if (external?.aborted) this.ctl.abort(external.reason);
     else external?.addEventListener("abort", () => this.ctl.abort(external.reason), { once: true });
   }

@@ -86,6 +86,17 @@ describe("POST /v1/audio/speech validation", () => {
     expect(res.headers.get("content-encoding")).toBeNull();
   });
 
+  test("X-Audio-Sample-Rate reports the encoder output rate: engine rate for wav, 24000 for pcm/opus/mp3", async () => {
+    const { speech } = createTestApp();
+    const rate = async (response_format: string) => {
+      const res = await speech({ ...VALID, response_format });
+      await res.arrayBuffer();
+      return res.headers.get("x-audio-sample-rate");
+    };
+    expect(await rate("wav")).toBe("44100");
+    for (const f of ["pcm", "opus", "mp3"]) expect(await rate(f)).toBe("24000");
+  });
+
   test("native voice id, explicit steps and pcm at 24 kHz", async () => {
     const { speech, engine } = createTestApp();
     const res = await speech({ model: "supertonic-3", input: "Halo.", voice: "M3", steps: 5, response_format: "pcm", lang: "en", seed: 7 });
