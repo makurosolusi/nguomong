@@ -50,7 +50,6 @@ export async function startServer(config: AppConfig, deps: ServerDeps = {}): Pro
   });
   logger.info(`nguomong ${APP_VERSION} listening`, { mode: config.nodeEnv, url, dataDir: config.dataDir, auth: config.ttsApiKeys.length ? "api-key" : "loopback-only" });
   void startup.done.then(() => logger.info("startup finished", { assets: state.assetsView().state, engine: state.engineState }));
-  logger.info("assets", { state: state.assetsView().state });
 
   let stopping: Promise<void> | undefined;
   const stop = () =>
