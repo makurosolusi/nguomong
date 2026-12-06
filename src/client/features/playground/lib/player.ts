@@ -16,6 +16,7 @@ export class PcmPlayer {
   private started = false;
   private finished = false;
   private paused = false;
+  private closed = false;
   private totalSamples = 0;
   private windowPeak = 0;
   private windowFill = 0;
@@ -46,6 +47,7 @@ export class PcmPlayer {
   }
 
   push(samples: Float32Array<ArrayBuffer>): void {
+    if (this.closed) return;
     if (samples.length === 0) return;
     this.chunks.push(samples);
     this.totalSamples += samples.length;
@@ -68,17 +70,20 @@ export class PcmPlayer {
   }
 
   async pause(): Promise<void> {
+    if (this.closed) return;
     this.paused = true;
     await this.ctx.suspend();
   }
 
   async resume(): Promise<void> {
+    if (this.closed) return;
     if (this.hasEnded) this.seek(0);
     this.paused = false;
     await this.ctx.resume();
   }
 
   seek(sec: number): void {
+    if (this.closed) return;
     const target = Math.min(Math.max(sec, 0), this.duration);
     for (const s of this.sources) {
       s.onended = null;
@@ -104,6 +109,7 @@ export class PcmPlayer {
   }
 
   async close(): Promise<void> {
+    this.closed = true;
     for (const s of this.sources) s.onended = null;
     this.sources.clear();
     if (this.ctx.state !== "closed") await this.ctx.close();

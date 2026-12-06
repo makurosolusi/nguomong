@@ -46,8 +46,8 @@ export const en = {
   },
   samples: {
     news: "News bulletin",
-    story: "Cerita pendek",
-    numbers: "Angka & tanggal",
+    story: "Short story",
+    numbers: "Numbers & dates",
     newsText:
       "Good evening. Tonight's top story: engineers have switched on the city's new solar grid. It powers forty thousand homes. And it started on schedule.",
     storyText:

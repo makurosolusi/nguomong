@@ -64,8 +64,8 @@ export const id: Dictionary = {
     previewing: "Memutar cuplikan {{name}}",
     previewLoading: "Memuat cuplikan {{name}}",
     previewText: "Halo, saya {{name}}. Begini suara saya.",
-    female: "Perempuan",
-    male: "Laki-laki",
+    female: "Wanita",
+    male: "Pria",
     previewFailed: "Cuplikan gagal dimuat. Pastikan mesin sudah siap.",
   },
   fine: {

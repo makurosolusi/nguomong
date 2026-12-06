@@ -16,6 +16,9 @@
   --glow-a: rgb(124 58 237 / 0.16);
   --glow-b: rgb(8 145 178 / 0.14);
   --danger: #b91c1c;
+  --danger-edge: rgb(185 28 28 / 0.55);
+  --danger-soft: rgb(185 28 28 / 0.1);
+  --danger-soft-hover: rgb(185 28 28 / 0.18);
   --ok: #047857;
   --grad: linear-gradient(110deg, #a78bfa, #22d3ee);
   --grad-ink: #0b0b14;
@@ -35,6 +38,9 @@
   --glow-a: rgb(139 92 246 / 0.22);
   --glow-b: rgb(34 211 238 / 0.14);
   --danger: #fca5a5;
+  --danger-edge: rgb(252 165 165 / 0.55);
+  --danger-soft: rgb(252 165 165 / 0.14);
+  --danger-soft-hover: rgb(252 165 165 / 0.24);
   --ok: #6ee7b7;
   color-scheme: dark;
 }
@@ -89,7 +95,7 @@ body::after {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent-a) 35%, transparent);
+  background-color: color-mix(in srgb, var(--accent-a) 35%, transparent);
 }
 
 @layer components {
@@ -99,7 +105,7 @@ body::after {
   /* Glass is reserved for the player surface. */
   .glass {
     @apply rounded-card border border-line;
-    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    background-color: color-mix(in srgb, var(--surface) 62%, transparent);
     backdrop-filter: blur(18px) saturate(1.4);
     box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -30px rgb(0 0 0 / 0.55);
   }
@@ -115,8 +121,13 @@ body::after {
     @apply transition-[transform,box-shadow,filter] duration-200 ease-out hover:brightness-110 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-stop {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-danger/60 bg-danger/15 px-5 py-2.5 text-sm font-semibold text-danger;
-    @apply transition-[transform,background] duration-200 ease-out hover:bg-danger/25 active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-semibold text-danger;
+    @apply transition-[transform,background] duration-200 ease-out active:scale-[0.97];
+    border-color: var(--danger-edge);
+    background-color: var(--danger-soft);
+  }
+  .btn-stop:hover {
+    background-color: var(--danger-soft-hover);
   }
   .icon-btn {
     @apply inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg;
@@ -200,7 +211,7 @@ input[type="range"].range:active::-webkit-slider-thumb {
 .float {
   animation: float 5s ease-in-out infinite;
 }
-.ring::after {
+.pulse-ring::after {
   content: "";
   position: absolute;
   inset: 0;

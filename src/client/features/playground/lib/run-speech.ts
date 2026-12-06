@@ -14,6 +14,8 @@ export interface RunInput {
   /** Called synchronously (inside the user gesture) so the UI can bind to the player right away. */
   onPlayer: (player: PcmPlayer) => void;
   onChunk: (chunks: ChunkInfo[]) => void;
+  /** Fired when the first audio sample arrives. */
+  onFirstAudio: () => void;
 }
 
 export interface RunResult {
@@ -52,7 +54,10 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
         const name = ev.event !== "message" ? ev.event : isRecord(data) && typeof data.type === "string" ? data.type : "";
         if (!isRecord(data)) continue;
         if (name === "speech.audio.delta" && typeof data.audio === "string") {
-          if (ttfaMs === 0) ttfaMs = performance.now() - t0;
+          if (ttfaMs === 0) {
+            ttfaMs = performance.now() - t0;
+            input.onFirstAudio();
+          }
           const bytes = base64ToBytes(data.audio);
           parts.push(bytes);
           player.push(decoder.push(bytes));
@@ -68,6 +73,7 @@ export async function runSpeech(input: RunInput): Promise<RunResult> {
     } else {
       const bytes = new Uint8Array(await res.arrayBuffer());
       ttfaMs = performance.now() - t0;
+      input.onFirstAudio();
       const wav = settings.format === "wav" ? parseWav(bytes) : { sampleRate: PCM_RATE, pcm: bytes };
       sampleRate = wav.sampleRate;
       player.sampleRate = sampleRate;
