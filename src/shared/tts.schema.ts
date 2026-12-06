@@ -6,7 +6,7 @@ export const STEPS_LIMITS = [1, 16] as const;
 export const NATIVE_MODEL = "supertonic-3";
 /** Accepted `model` values; the number is the default diffusion steps (undefined = server default). */
 export const MODEL_STEPS: Record<string, number | undefined> = { [NATIVE_MODEL]: undefined, "tts-1": 8, "tts-1-hd": 12 };
-export const AUDIO_FORMATS = ["wav", "pcm"] as const;
+export const AUDIO_FORMATS = ["wav", "pcm", "opus", "mp3"] as const;
 export type SpeechFormat = (typeof AUDIO_FORMATS)[number];
 
 /** Body of POST /v1/audio/speech (OpenAI fields plus the lang/steps/seed/normalize extensions). */

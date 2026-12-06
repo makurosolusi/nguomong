@@ -134,6 +134,8 @@ export function FineTune({ settings: s, onChange, langs, limits, defaults: d }: 
               options={[
                 { value: "wav", label: "WAV" },
                 { value: "pcm", label: "PCM" },
+                { value: "opus", label: "Opus" },
+                { value: "mp3", label: "MP3" },
               ]}
             />
           </div>

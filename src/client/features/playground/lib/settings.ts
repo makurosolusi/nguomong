@@ -1,7 +1,9 @@
+import { AUDIO_FORMATS, type SpeechFormat } from "../../../../shared/tts.schema";
+
 export const VOICE_IDS = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"] as const;
 export type VoiceId = (typeof VOICE_IDS)[number];
 export type NormalizeLevel = "none" | "basic" | "full";
-export type AudioFormat = "wav" | "pcm";
+export type AudioFormat = SpeechFormat;
 
 export interface Settings {
   voice: VoiceId;
@@ -57,7 +59,7 @@ export function loadSettings(storage: Pick<Storage, "getItem">): Settings {
       steps: num(r.steps, STEPS_RANGE.min, STEPS_RANGE.max, d.steps),
       seed: typeof r.seed === "number" && Number.isInteger(r.seed) ? r.seed : null,
       normalize: r.normalize === "none" || r.normalize === "basic" || r.normalize === "full" ? r.normalize : d.normalize,
-      format: r.format === "pcm" ? "pcm" : "wav",
+      format: AUDIO_FORMATS.find((f) => f === r.format) ?? d.format,
       stream: typeof r.stream === "boolean" ? r.stream : d.stream,
     };
   } catch {

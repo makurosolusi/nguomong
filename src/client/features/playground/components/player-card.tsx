@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Clock } from "../hooks/use-player-clock";
 import type { Phase, Take } from "../hooks/use-synthesis";
-import { encodeTake, saveBlob, takeFileName } from "../lib/download";
+import { exportTake, saveBlob, takeFileName } from "../lib/download";
 import type { Settings } from "../lib/settings";
 import { CodePanel } from "./code-panel";
 import { MetricsTimeline } from "./metrics-timeline";
@@ -23,6 +23,7 @@ interface Props {
   text: string;
   settings: Settings;
   authRequired: boolean;
+  apiKey: string | null;
   onToggle: () => void;
   onCancelRetry: () => void;
 }
@@ -33,18 +34,22 @@ export function playbackStatus(phase: Phase, clock: Clock): string {
   return `player.status.${phase}`;
 }
 
-export function PlayerCard({ take, phase, clock, retryIn, themeKey, text, settings, authRequired, onToggle, onCancelRetry }: Props) {
+export function PlayerCard({ take, phase, clock, retryIn, themeKey, text, settings, authRequired, apiKey, onToggle, onCancelRetry }: Props) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>("listen");
   const busy = phase === "connecting" || phase === "streaming" || phase === "retrying";
   const statusKey = playbackStatus(phase, clock);
 
-  const download = () => {
+  const download = async () => {
     if (!take?.pcm) return;
-    const { blob, ext } = encodeTake({ pcm: take.pcm, sampleRate: take.sampleRate }, take.settings.format);
-    const name = takeFileName(take.settings.voice, ext);
-    saveBlob(blob, name);
-    toast.success(t("player.downloaded", { name }));
+    try {
+      const { blob, ext } = await exportTake({ pcm: take.pcm, sampleRate: take.sampleRate, text: take.text, settings: take.settings, apiKey });
+      const name = takeFileName(take.settings.voice, ext);
+      saveBlob(blob, name);
+      toast.success(t("player.downloaded", { name }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    }
   };
 
   return (
@@ -100,7 +105,7 @@ export function PlayerCard({ take, phase, clock, retryIn, themeKey, text, settin
             </div>
           )}
         </div>
-        <Transport clock={clock} enabled={!!take && clock.duration > 0} onToggle={onToggle} onDownload={download} downloadFormat={take?.settings.format ?? settings.format} downloadEnabled={!!take?.pcm} />
+        <Transport clock={clock} enabled={!!take && clock.duration > 0} onToggle={onToggle} onDownload={() => void download()} downloadFormat={take?.settings.format ?? settings.format} downloadEnabled={!!take?.pcm} />
         {take?.metrics && <MetricsTimeline metrics={take.metrics} />}
       </div>
 

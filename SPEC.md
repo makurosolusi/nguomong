@@ -104,7 +104,7 @@ An **embedded manifest** (`src/server/assets/manifest.ts`, generated at build ti
 | `model` | required | `supertonic-3`. Aliases `tts-1` and `tts-1-hd` (steps 8 / 12) for drop-in use |
 | `input` | ≤ 4096 chars | Same limit. Empty or too long → 400 |
 | `voice` | `alloy`… | `F1..F5`, `M1..M5`. OpenAI names map to ours through a config table (`alloy→F1`, `echo→M1`, …) |
-| `response_format` | mp3, opus, aac, flac, wav, pcm | Phase 1: `wav`, `pcm`. `mp3` and `opus` via a WASM encoder in Phase 1b, after a licence check. Others → 400 `unsupported_format` |
+| `response_format` | mp3, opus, aac, flac, wav, pcm | `wav`, `pcm` (Phase 1), `opus` (Ogg Opus, `audio/ogg`, 24 kHz, 32 kbps) and `mp3` (`audio/mpeg`, 24 kHz, 64 kbps CBR) (Phase 1b, WASM encoders, D15). Others → 400 `unsupported_format` |
 | `speed` | 0.25–4.0 | 0.5–2.0, the model's useful range. Outside → 400 |
 | `stream_format` | `audio` \| `sse` | Both. `sse` emits `speech.audio.delta` (base64) and `speech.audio.done`, like OpenAI |
 | extensions | — | `lang` (default `DEFAULT_TTS_LANG=id`), `steps` (1–16), `seed`, `normalize` |

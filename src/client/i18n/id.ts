@@ -89,7 +89,7 @@ export const id: Dictionary = {
     normalizeBasic: "Dasar",
     normalizeFull: "Penuh",
     format: "Format",
-    formatTip: "Jenis berkas untuk unduhan dan respons API. WAV 44,1 kHz, PCM mentah 24 kHz.",
+    formatTip: "Jenis berkas untuk unduhan dan respons API. WAV 44,1 kHz, PCM mentah 24 kHz, Opus (Ogg) dan MP3 berkas kecil 24 kHz. Pemutaran tidak berubah; unduhan Opus dan MP3 disintesis ulang oleh server, jadi isi seed agar hasilnya sama persis dengan yang didengar.",
     stream: "Streaming",
     streamTip: "Mulai memutar begitu kalimat pertama siap, tanpa menunggu semuanya.",
   },

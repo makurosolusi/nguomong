@@ -87,7 +87,7 @@ export const en = {
     normalizeBasic: "Basic",
     normalizeFull: "Full",
     format: "Format",
-    formatTip: "File type for downloads and API responses. WAV is 44.1 kHz, PCM is raw 24 kHz.",
+    formatTip: "File type for downloads and API responses. WAV is 44.1 kHz, PCM is raw 24 kHz, Opus (Ogg) and MP3 are small 24 kHz files. Playback is unchanged; Opus and MP3 downloads are rendered again by the server, so set a seed to get the exact take you heard.",
     stream: "Stream",
     streamTip: "Start playing as soon as the first sentence is ready instead of waiting for all of it.",
   },

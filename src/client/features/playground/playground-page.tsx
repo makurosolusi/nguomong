@@ -145,6 +145,7 @@ export function PlaygroundPage() {
             text={text}
             settings={settings}
             authRequired={meta.auth.required}
+            apiKey={apiKey}
             onToggle={togglePlay}
             onCancelRetry={synth.stop}
           />
@@ -160,6 +161,7 @@ export function PlaygroundPage() {
           <HistoryRail
             entries={history.entries}
             available={history.available}
+            apiKey={apiKey}
             activeId={null}
             compareIds={compareIds}
             onPlay={play}
