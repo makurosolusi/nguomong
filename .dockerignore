@@ -1,0 +1,17 @@
+# README.md and docs/*.md are embedded into the binary at build time, so they must stay in the context.
+.git
+.github
+.claude
+node_modules
+dist
+data
+*.db
+*.db-*
+.env*
+!.env.example
+*.pem
+*.key
+bench
+spike
+PLAN
+deploy

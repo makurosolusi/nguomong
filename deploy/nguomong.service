@@ -1,0 +1,38 @@
+# Install: sudo install -m 0755 nguomong-linux-x64 /usr/local/bin/nguomong
+#          sudo install -m 0644 deploy/nguomong.service /etc/systemd/system/
+#          sudo install -m 0600 /dev/null /etc/nguomong.env   # then put TTS_API_KEYS=... and other settings in it
+#          sudo systemctl daemon-reload && sudo systemctl enable --now nguomong
+[Unit]
+Description=nguomong text-to-speech server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# DynamicUser creates the account on start and owns /var/lib/nguomong through StateDirectory.
+DynamicUser=yes
+StateDirectory=nguomong
+Environment=DATA_DIR=/var/lib/nguomong HOST=127.0.0.1 PORT=3000 LOG_FORMAT=json
+EnvironmentFile=-/etc/nguomong.env
+ExecStart=/usr/local/bin/nguomong serve
+Restart=on-failure
+RestartSec=3
+# The server drains in-flight streams for up to 30 s after SIGTERM.
+TimeoutStopSec=40
+
+# Hardening. The binary extracts its native addon to a private /tmp, so PrivateTmp must stay on.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/nguomong
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+# No MemoryDenyWriteExecute: Bun's JIT needs writable+executable memory.
+
+[Install]
+WantedBy=multi-user.target

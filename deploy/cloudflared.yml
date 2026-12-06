@@ -1,0 +1,16 @@
+# Named tunnel config (quick tunnels cannot do SSE; see docs/cloudflare.md).
+#   cloudflared tunnel create nguomong
+#   cloudflared tunnel route dns nguomong tts.example.com
+#   cloudflared tunnel --config deploy/cloudflared.yml run nguomong
+# Server side: TRUST_PROXY=cloudflare, TTS_API_KEYS=<key>, BASE_URL=https://tts.example.com
+tunnel: nguomong
+credentials-file: /etc/cloudflared/nguomong.json # written by `tunnel create`; never commit it
+
+ingress:
+  - hostname: tts.example.com
+    service: http://127.0.0.1:3000
+    originRequest:
+      # Keep the origin connection open between audio chunks (HTTP_IDLE_TIMEOUT_SEC defaults to 255).
+      keepAliveTimeout: 300s
+      connectTimeout: 30s
+  - service: http_status:404

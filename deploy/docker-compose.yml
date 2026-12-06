@@ -1,0 +1,25 @@
+# Run: TTS_API_KEYS=<key> docker compose -f deploy/docker-compose.yml up -d
+# Build context is the repo root (the image is built from source); to use a published image, replace `build` with `image`.
+services:
+  nguomong:
+    build:
+      context: ..
+    restart: unless-stopped
+    ports:
+      # Loopback only: put nginx, Caddy or cloudflared in front (see deploy/). Drop "127.0.0.1:" to expose it directly.
+      - "127.0.0.1:3000:3000"
+    environment:
+      TTS_API_KEYS: ${TTS_API_KEYS:?set TTS_API_KEYS (comma-separated)}
+      BASE_URL: ${BASE_URL:-}
+      # TRUST_PROXY: "true" behind nginx/Caddy, "cloudflare" only when every request passes through Cloudflare.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      TTS_WORKERS: ${TTS_WORKERS:-1}
+    volumes:
+      - nguomong-data:/data # database, secrets and the downloaded model
+    # No read_only/tmpfs: the binary extracts its native addon to /tmp and dlopens it, which a noexec tmpfs (Docker's default) forbids.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s # the server drains streams for up to 30 s on SIGTERM
+
+volumes:
+  nguomong-data:

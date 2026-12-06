@@ -1,0 +1,12 @@
+# Caddy in front of nguomong on 127.0.0.1:3000; set TRUST_PROXY=true on the server. Caddy obtains the TLS certificate itself.
+tts.example.com {
+	reverse_proxy 127.0.0.1:3000 {
+		# Flush every write so WAV and SSE audio reaches the client while it is synthesized.
+		flush_interval -1
+		transport http {
+			# At least HTTP_IDLE_TIMEOUT_SEC (default 255).
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+}
