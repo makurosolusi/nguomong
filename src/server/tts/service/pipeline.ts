@@ -79,6 +79,11 @@ export class SpeechPipeline {
     return { pipeline: p, firstMs: performance.now() - t0, queueMs: p.queueMs };
   }
 
+  /** Chunks synthesized so far. */
+  get chunksDone(): number {
+    return this.index;
+  }
+
   get chunkCount(): number {
     return this.chunks.length;
   }

@@ -2,6 +2,12 @@ import { SpeechPipeline, type Piece, type SpeakRequest, type SpeechEngine } from
 
 export { EmptyInputError, type SpeakRequest, type SpeechEngine } from "./pipeline";
 
+/** Called once when the client goes away mid-stream, with the number of chunks already synthesized. */
+export type CancelHook = (chunksDone: number) => void;
+
+/** True for the AbortError the engine/pipeline raise when the client gave up. */
+export const isAbortError = (err: unknown): boolean => err instanceof DOMException && err.name === "AbortError";
+
 export interface SpeakResult {
   contentType: string;
   /** Sample rate of the bytes in the body (24000 for pcm). */
@@ -17,7 +23,14 @@ const enc = new TextEncoder();
 type Emit = (piece: Piece, first: boolean) => Uint8Array[];
 
 /** Pull-driven stream over the pipeline: the next chunk is only joined/encoded when the consumer wants more bytes. */
-function toStream(pipeline: SpeechPipeline, first: Piece, emit: Emit, tail: () => Uint8Array[]): ReadableStream<Uint8Array> {
+function toStream(pipeline: SpeechPipeline, first: Piece, emit: Emit, tail: () => Uint8Array[], onCancel?: CancelHook): ReadableStream<Uint8Array> {
+  let cancelled = false;
+  const gone = () => {
+    if (cancelled) return;
+    cancelled = true;
+    pipeline.cancel();
+    onCancel?.(pipeline.chunksDone);
+  };
   return new ReadableStream<Uint8Array>({
     start(c) {
       for (const b of emit(first, true)) c.enqueue(b);
@@ -37,13 +50,12 @@ function toStream(pipeline: SpeechPipeline, first: Piece, emit: Emit, tail: () =
           }
         }
       } catch (err) {
-        pipeline.cancel();
+        if (isAbortError(err)) gone();
+        else pipeline.cancel();
         c.error(err);
       }
     },
-    cancel() {
-      pipeline.cancel();
-    },
+    cancel: gone,
   });
 }
 
@@ -63,12 +75,12 @@ async function open(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSigna
 }
 
 /** Raw audio stream: format header, then audio bytes as each chunk is synthesized. Abort/cancel stops outstanding synths. */
-export async function speak(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal): Promise<SpeakResult> {
+export async function speak(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal, onCancel?: CancelHook): Promise<SpeakResult> {
   const { pipeline, first, queueMs } = await open(engine, req, signal);
   const emit: Emit = (p, isFirst) => (isFirst ? [pipeline.header(), p.bytes] : [p.bytes]).filter(nonEmpty);
   return {
     contentType: pipeline.contentType, sampleRate: pipeline.sampleRate, queueMs, chunks: pipeline.chunkCount,
-    stream: toStream(pipeline, first, emit, () => []),
+    stream: toStream(pipeline, first, emit, () => [], onCancel),
   };
 }
 
@@ -79,7 +91,7 @@ const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
  * OpenAI-style SSE: `nguomong.chunk` (extension, before each chunk's audio), `speech.audio.delta` (base64 audio;
  * the first delta carries the WAV header) and a final `speech.audio.done`.
  */
-export async function speakSse(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal): Promise<SpeakResult> {
+export async function speakSse(engine: SpeechEngine, req: SpeakRequest, signal?: AbortSignal, onCancel?: CancelHook): Promise<SpeakResult> {
   const { pipeline, first, queueMs } = await open(engine, req, signal);
   const emit: Emit = (p, isFirst) => {
     const out: Uint8Array[] = [];
@@ -93,6 +105,6 @@ export async function speakSse(engine: SpeechEngine, req: SpeakRequest, signal?:
     contentType: "text/event-stream", sampleRate: pipeline.sampleRate, queueMs, chunks: pipeline.chunkCount,
     stream: toStream(pipeline, first, emit, () => [
       sse({ type: "speech.audio.done", usage: { input_tokens: chars, output_tokens: 0, total_tokens: chars } }),
-    ]),
+    ], onCancel),
   };
 }
