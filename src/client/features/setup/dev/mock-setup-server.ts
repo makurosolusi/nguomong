@@ -12,7 +12,7 @@ import { createSetupMock } from "./mock-setup";
 const mock = createSetupMock({
   mode: ClaimModeSchema.catch("token").parse(process.env.MOCK_MODE),
   googleFromEnv: process.env.MOCK_ENV_GOOGLE === "1",
-  claimSession: process.env.MOCK_CLAIMED_SESSION === "1",
+  claimSession: process.env.MOCK_CLAIMED_SESSION === "1" ? true : undefined,
   downloadBps: process.env.MOCK_SLOW === "1" ? 3 * 1_048_576 : undefined,
 });
 

@@ -3,6 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { Toaster } from "../../components/toaster";
 import { Badge } from "../../components/ui";
 import { SetupLayout } from "../../layouts/setup-layout";
 import { queryClient } from "../../lib/api-client";
@@ -50,6 +51,7 @@ function Framed({ body, keys, current }: { body: Body; keys: string[]; current: 
   return (
     <BodyContext value={body}>
       <SetupLayout steps={keys.map((k) => t(`steps.${k}`))} current={current} />
+      <Toaster />
     </BodyContext>
   );
 }
