@@ -18,10 +18,10 @@ stack in [`../prompt.md`](../prompt.md). This folder holds the **how and when**.
 | Phase | State | Gate to start |
 |---|---|---|
 | Spike (in-process Bun) | ✅ Done: `spike/onnx-bun/` | — |
-| 0. Setup | ⏳ Next | Owner gives the GitHub repo name |
-| 1. TTS core | Planned | Phase 0 done; P1-01 runtime-loader gate passes |
-| 1b. mp3/opus | Planned | Phase 1 done |
-| 2. Starter | Planned | Phase 1 accepted by owner |
+| 0. Setup | ✅ Done 2026-12-06 | — |
+| 1. TTS core | ✅ Built 2026-12-06 (owner acceptance pending) | Phase 0 done; P1-01 runtime-loader gate passes |
+| 1b. mp3/opus | ✅ Built 2026-12-06 | Phase 1 done |
+| 2. Starter | ⏳ In design | Phase 1 accepted by owner |
 | 3. Shipping | Planned | Phase 2 done (Phase 1-only binaries may ship earlier on owner request) |
 
 ## Working rules for this plan
