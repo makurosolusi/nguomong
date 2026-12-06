@@ -1,10 +1,13 @@
 // Test-only helpers: a controllable fake engine and an app factory with injected deps.
 import { createApp } from "./app";
+import type { AuthLookup } from "./auth/principal";
+import { migrate, openDb, schema, type AppDb } from "./db";
 import { RateLimiter } from "./http/rate-limit";
 import { createLogger } from "./logger";
 import type { SynthRequest } from "./tts/engine";
 import type { SpeechEngine } from "./tts/service";
 import { ServiceState } from "./tts/service/state";
+import { UsageBuffer } from "./usage";
 
 export const FAKE_RATE = 44100;
 const CHUNK_SAMPLES = 4410; // 100 ms
@@ -60,7 +63,33 @@ export class FakeEngine implements SpeechEngine {
   }
 }
 
+/** Fake `AuthLookup`: user keys and session cookies are looked up in plain maps. */
+export class FakeAuth implements AuthLookup {
+  keys = new Map<string, Awaited<ReturnType<AuthLookup["verifyApiKey"]>>>();
+  /** cookie header value -> session */
+  sessions = new Map<string, { userId: string; role: string; banned: boolean }>();
+
+  async verifyApiKey(key: string) {
+    return this.keys.get(key) ?? null;
+  }
+  async sessionFromRequest(req: Request) {
+    return this.sessions.get(req.headers.get("cookie") ?? "") ?? null;
+  }
+}
+
+/** In-memory migrated database with the given user ids inserted (`api_usage_daily.user_id` is a foreign key). */
+export function tempDb(userIds: string[] = []): AppDb {
+  const db = openDb(":memory:");
+  migrate(db);
+  for (const id of userIds) db.insert(schema.user).values({ id, name: id, email: `${id}@example.test` }).run();
+  return db;
+}
+
 export interface TestAppOptions {
+  /** Defaults to "development" (keyless loopback allowed); set "production" to test D16. */
+  nodeEnv?: "development" | "production" | "test";
+  auth?: AuthLookup;
+  usage?: UsageBuffer;
   keys?: string[];
   ip?: string;
   trustProxy?: boolean;
@@ -79,10 +108,12 @@ export function createTestApp(opts: TestAppOptions = {}) {
     state.setAssets({ ready: true, bytesDone: 10, bytesTotal: 10, bytesPerSec: 0, etaSec: null, state: "ready" });
   }
   const config = {
-    ttsApiKeys: opts.keys ?? [], trustProxy: opts.trustProxy ?? false, defaultTtsLang: "id", ttsDefaultSteps: 8,
+    ttsApiKeys: opts.keys ?? [], nodeEnv: opts.nodeEnv ?? ("development" as const), trustProxy: opts.trustProxy ?? false, defaultTtsLang: "id", ttsDefaultSteps: 8,
     ttsVoiceAliases: { alloy: "F1", echo: "M1" } as Record<string, string>,
   };
-  const app = createApp({ config, state, logger, limiter: opts.limiter, socketIp: () => opts.ip ?? "127.0.0.1" });
+  // A plugin sets the optional context members the wire step sets in main.ts.
+  const attach = (_app: unknown, ctx: { auth?: AuthLookup; usage?: UsageBuffer }) => void Object.assign(ctx, { auth: opts.auth, usage: opts.usage });
+  const app = createApp({ config, state, logger, limiter: opts.limiter, socketIp: () => opts.ip ?? "127.0.0.1", plugins: [attach] });
   const call = (path: string, init?: RequestInit) => app.handle(new Request(`http://localhost${path}`, init));
   const speech = (body: unknown, headers: Record<string, string> = {}) =>
     call("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });

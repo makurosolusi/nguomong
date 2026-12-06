@@ -1,7 +1,7 @@
 import type { AnyElysia } from "elysia";
 import { AUDIO_FORMATS, MAX_INPUT_CHARS, NATIVE_MODEL, SPEED_LIMITS, STEPS_LIMITS } from "../../shared/tts.schema";
 import { APP_VERSION } from "../cli/help";
-import { authRequired } from "../http/auth";
+import { loopbackOpen } from "../auth/principal";
 import { ApiError, jsonResponse } from "../http/errors";
 import { LANGS, VOICES, type VoiceId } from "../tts/engine";
 import type { AssetsView } from "../tts/service/state";
@@ -78,12 +78,12 @@ export function registerOps(app: AnyElysia, ctx: ApiContext): AnyElysia {
         defaults: { voice: VOICES[0], lang: config.defaultTtsLang, steps: config.ttsDefaultSteps, speed: 1, format: AUDIO_FORMATS[0] },
         limits: { maxInput: MAX_INPUT_CHARS, steps: [...STEPS_LIMITS], speed: [...SPEED_LIMITS] },
         aliases,
-        auth: { required: authRequired(request, ctx.socketIp(request), config) },
+        auth: { required: !loopbackOpen(request, ctx) },
       });
     })
     .get("/api/assets/events", ({ request }) => assetsEvents(ctx, request.signal))
-    .post("/api/assets/pull", ({ request }) => {
-      guard(request, ctx);
+    .post("/api/assets/pull", async ({ request }) => {
+      await guard(request, ctx);
       return jsonResponse({ started: state.startPull?.() ?? false }, 202);
     });
 }

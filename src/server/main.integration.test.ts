@@ -13,7 +13,7 @@ const haveModel = existsSync(join(MODEL_DIR, "onnx"));
 
 test.skipIf(!haveModel)("real engine over HTTP: valid WAV, graceful stop lets the in-flight stream finish", async () => {
   const dataDir = mkdtempSync(join(tmpdir(), "nguomong-it-"));
-  const { config } = loadConfig([], { DATA_DIR: dataDir, TTS_WORKERS: "1" });
+  const { config } = loadConfig([], { DATA_DIR: dataDir, TTS_WORKERS: "1", NODE_ENV: "development" });
   const ready = { ready: true, files: [] };
   const server = await startServer({ ...config, port: 0, host: "127.0.0.1" }, {
     logger: createLogger({ level: "silent", format: "json" }),

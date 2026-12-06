@@ -1,12 +1,14 @@
 import type { AppConfig } from "../config";
-import { authenticate, clientIp, type Principal } from "../http/auth";
+import { resolvePrincipal, type AuthLookup, type Principal } from "../auth/principal";
+import { clientIp } from "../http/auth";
 import type { RateLimiter } from "../http/rate-limit";
 import type { Logger } from "../logger";
 import type { ServiceState } from "../tts/service/state";
+import type { UsageBuffer } from "../usage";
 
 export type ApiConfig = Pick<
   AppConfig,
-  "ttsApiKeys" | "trustProxy" | "ttsVoiceAliases" | "defaultTtsLang" | "ttsDefaultSteps"
+  "ttsApiKeys" | "nodeEnv" | "trustProxy" | "ttsVoiceAliases" | "defaultTtsLang" | "ttsDefaultSteps"
 >;
 
 /** Per-request facts the app hooks record so the access log line can carry them. */
@@ -25,14 +27,18 @@ export interface ApiContext {
   /** Socket peer address of the request. */
   socketIp(req: Request): string | undefined;
   meta(req: Request): RequestMeta;
+  /** User keys and sessions (better-auth); absent until the wire step sets it, and then only config keys and development loopback authenticate. */
+  auth?: AuthLookup;
+  /** Batched usage counters; absent = usage is not recorded. */
+  usage?: UsageBuffer;
 }
 
 export const ipOf = (req: Request, ctx: ApiContext): string | undefined => clientIp(req, ctx.socketIp(req), ctx.config.trustProxy);
 
-/** Rate limit (per IP, counted before auth so failed guesses are throttled) + auth + per-key limit. Throws ApiError. */
-export function guard(req: Request, ctx: ApiContext): Principal {
+/** Per-IP limit (counted before auth so failed guesses are throttled) + auth + per-subject limit. User keys are limited by the plugin. Throws ApiError. */
+export async function guard(req: Request, ctx: ApiContext): Promise<Principal> {
   ctx.limiter.check([`ip:${ipOf(req, ctx) ?? "unknown"}`]);
-  const principal = authenticate(req, ctx.socketIp(req), ctx.config);
-  if (principal.keyId) ctx.limiter.check([principal.keyId]);
+  const principal = await resolvePrincipal(req, ctx);
+  if (principal.kind === "config" || principal.kind === "session") ctx.limiter.check([principal.subject]);
   return principal;
 }
