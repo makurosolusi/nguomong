@@ -6,8 +6,8 @@ import { API_KEY_PREFIX } from "./auth.plugins";
 /** What `/v1` needs from better-auth; the wire step adapts the auth holder to this (keeps principal.ts free of better-auth). */
 export interface AuthLookup {
   /** `null` = unknown/expired/disabled key. `banned` = the key's owner is banned. */
-  verifyApiKey(key: string): Promise<{ userId: string; keyId: string; banned?: boolean } | null | { error: "rate_limited"; retryAfterSec: number }>;
-  sessionFromRequest(req: Request): Promise<{ userId: string; role: string; banned: boolean } | null>;
+  verifyApiKey(key: string): Promise<{ userId: string; keyId: string; banned?: boolean; pending?: boolean } | null | { error: "rate_limited"; retryAfterSec: number }>;
+  sessionFromRequest(req: Request): Promise<{ userId: string; role: string; banned: boolean; pending?: boolean } | null>;
 }
 
 export type PrincipalKind = "config" | "key" | "session" | "loopback";
@@ -58,12 +58,14 @@ export async function resolvePrincipal(req: Request, ctx: ApiContext): Promise<P
     if (!found) throw ApiError.unauthorized("Incorrect API key provided.");
     if ("error" in found) throw ApiError.rateLimited(found.retryAfterSec);
     if (found.banned) throw ApiError.unauthorized("Incorrect API key provided."); // same message as an unknown key: do not reveal the ban
+    if (found.pending) throw ApiError.accountPending();
     return { kind: "key", subject: `key:${found.keyId}`, userId: found.userId, ip };
   }
 
   if (ctx.auth && sameOrigin(req)) {
     const s = await ctx.auth.sessionFromRequest(req);
     if (s?.banned) throw new ApiError(403, "invalid_request_error", "account_banned", "This account is banned.");
+    if (s?.pending) throw ApiError.accountPending();
     if (s) return { kind: "session", subject: `session:${s.userId}`, userId: s.userId, ip };
   }
 

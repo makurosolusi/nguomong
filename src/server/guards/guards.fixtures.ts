@@ -1,5 +1,6 @@
 // Test-only: an app with the session/me/admin routes over an in-memory DB and cookie-keyed fake sessions.
 import { eq } from "drizzle-orm";
+import { approvalOrApproved } from "../../shared/approval";
 import { createApp } from "../app";
 import { migrate, openDb, schema, type AppDb } from "../db";
 import { createLogger } from "../logger";
@@ -29,7 +30,7 @@ export class FakeSessions implements SessionSource {
     if (!u) return null;
     return {
       userId: u.id, name: u.name, email: u.email, image: u.image, role: roleOrUser(u.role),
-      locale: u.locale, theme: u.theme, banned: u.banned === true, impersonatedBy: by ?? null,
+      locale: u.locale, theme: u.theme, banned: u.banned === true, approvalStatus: approvalOrApproved(u.approvalStatus), impersonatedBy: by ?? null,
     };
   }
   async stopImpersonating(): Promise<Response> {
@@ -38,7 +39,7 @@ export class FakeSessions implements SessionSource {
   }
 }
 
-export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED) {
+export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED, opts: { notify?: boolean } = {}) {
   const db = openDb(":memory:");
   migrate(db);
   for (const s of seed) db.insert(schema.user).values({ id: s.id, name: `Name ${s.id}`, email: `${s.id}@example.test`, role: s.role }).run();
@@ -47,10 +48,11 @@ export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED
   const config = {
     ttsApiKeys: [], nodeEnv: "production" as const, trustProxy: false, defaultTtsLang: "id", ttsDefaultSteps: 8, ttsVoiceAliases: {}, baseUrl: undefined,
   };
+  const notified: string[] = [];
   const deps = { db, sessions };
   const app = createApp({
     config, state: new ServiceState(), logger, socketIp: () => "127.0.0.1",
-    plugins: [sessionRoutes(deps), meRoutes(deps), adminRoutes(deps)],
+    plugins: [sessionRoutes(deps), meRoutes(deps), adminRoutes({ ...deps, notifyApproved: opts.notify ? async (u) => void notified.push(u.id) : undefined })],
   });
   /** `as` = cookie (user id); `body` is sent as JSON. */
   const call = (path: string, o: { as?: string; method?: string; body?: unknown } = {}) =>
@@ -61,5 +63,5 @@ export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED
     }));
   const audits = () => db.$client.query("SELECT action, actor_user_id, target_id, data_json FROM audit_log ORDER BY id").all() as
     { action: string; actor_user_id: string | null; target_id: string | null; data_json: string | null }[];
-  return { db, call, audits, sessions };
+  return { db, call, audits, sessions, notified };
 }

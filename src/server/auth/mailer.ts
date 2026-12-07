@@ -8,7 +8,7 @@ export interface MailMessage {
   to: string;
   subject: string;
   /** What the mail is for, shown in the log line when SMTP is absent. */
-  kind: "verify-email" | "reset-password";
+  kind: "verify-email" | "reset-password" | "account-approved";
   /** The one-time link; logged in full only when no SMTP transport exists (prompt.md §6). */
   url: string;
   userId?: string;

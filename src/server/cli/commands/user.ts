@@ -2,7 +2,9 @@ import { isRole, ROLES, type Role } from "../../../shared/roles";
 import { MIN_PASSWORD_LENGTH, type AdminUser } from "../../../shared/admin.schema";
 import { PAGE_LIMIT_MAX } from "../../../shared/page.schema";
 import { migrate, openDb, type AppDb } from "../../db";
-import { banUser, createUser, deleteUser, findUserByEmail, setUserPassword, setUserRole, unbanUser, type Actor } from "../../guards";
+import { approveUser, banUser, createUser, deleteUser, findUserByEmail, setUserPassword, setUserRole, unbanUser, type Actor } from "../../guards";
+import { createMailer } from "../../auth/mailer";
+import { createLogger } from "../../logger";
 import { listUsers } from "../../guards/admin.queries";
 import { ApiError } from "../../http/errors";
 import type { FlagSpec } from "../args";
@@ -48,16 +50,19 @@ export const secretInput = { readStdin: (): Promise<string> => readStdinSecret()
 
 const say = (ctx: CommandContext, human: string, data: Record<string, unknown>) => ctx.io.out(ctx.json ? JSON.stringify(data) : human);
 
-addCommand({ path: ["user", "list"], summary: "List accounts", examples: ["nguomong user list --json"] }, (ctx) =>
+addCommand({
+  path: ["user", "list"], summary: "List accounts", flags: [{ name: "pending", long: "pending", type: "bool" }],
+  flagHelp: ["--pending  Only accounts waiting for approval"], examples: ["nguomong user list --json", "nguomong user list --pending"],
+}, (ctx) =>
   withDb(ctx, (db) => {
     const users: AdminUser[] = [];
     for (let offset = 0; ; offset += PAGE_LIMIT_MAX) {
-      const page = listUsers(db, { limit: PAGE_LIMIT_MAX, offset, sort: "createdAt", order: "asc" });
+      const page = listUsers(db, { limit: PAGE_LIMIT_MAX, offset, sort: "createdAt", order: "asc", approval: ctx.flags.pending === true ? "pending" : undefined });
       users.push(...page.items);
       if (offset + PAGE_LIMIT_MAX >= page.total) break;
     }
-    if (ctx.json) return void ctx.io.out(JSON.stringify(users.map(({ id, email, name, role, banned }) => ({ id, email, name, role, banned }))));
-    for (const u of users) ctx.io.out(`${u.email}\t${u.role}${u.banned ? "\tbanned" : ""}\t${u.name}`);
+    if (ctx.json) return void ctx.io.out(JSON.stringify(users.map(({ id, email, name, role, banned, approvalStatus }) => ({ id, email, name, role, banned, approvalStatus }))));
+    for (const u of users) ctx.io.out(`${u.email}\t${u.role}${u.approvalStatus === "pending" ? "\tpending" : ""}${u.banned ? "\tbanned" : ""}\t${u.name}`);
   }),
 );
 
@@ -138,5 +143,18 @@ addCommand({ path: ["user", "unban"], summary: "Lift a ban", usage: EMAIL_USAGE,
     const u = requireUser(db, ctx.args[0] as string);
     unbanUser(db, CLI_ACTOR, u.id);
     say(ctx, `unbanned ${u.email}`, { unbanned: u.email });
+  }),
+);
+
+addCommand({ path: ["user", "approve"], summary: "Approve a pending account (emails the user when SMTP and BASE_URL are set)", usage: EMAIL_USAGE, minArgs: 1, maxArgs: 1, examples: ["nguomong user approve new@x.com"] }, (ctx) =>
+  withDb(ctx, async (db) => {
+    const u = requireUser(db, ctx.args[0] as string);
+    const res = approveUser(db, CLI_ACTOR, u.id);
+    const { smtpHost, baseUrl } = ctx.config;
+    if (res.changed && smtpHost && baseUrl) {
+      const logger = createLogger({ level: "error", format: "json", write: (line) => ctx.io.err(line) });
+      await createMailer(ctx.config, logger).send({ to: res.email, subject: "Your account was approved", kind: "account-approved", url: `${baseUrl.replace(/\/+$/, "")}/app`, userId: u.id });
+    }
+    say(ctx, res.changed ? `approved ${u.email}` : `${u.email} was already approved`, { approved: u.email, changed: res.changed });
   }),
 );

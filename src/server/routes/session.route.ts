@@ -24,12 +24,12 @@ export const sessionRoutes = ({ db, sessions }: SessionRouteDeps): AppPlugin => 
   app
     .get("/api/session", async ({ request }) => {
       const s = await sessions.current(request);
-      const user = s && !s.banned ? { id: s.userId, name: s.name, email: s.email, image: s.image, role: s.role, locale: s.locale, theme: s.theme } : null;
+      const user = s && !s.banned ? { id: s.userId, name: s.name, email: s.email, image: s.image, role: s.role, locale: s.locale, theme: s.theme, approvalStatus: s.approvalStatus } : null;
       const body: Session = { instance: instanceOf(db), user: user as Session["user"], impersonatedBy: user ? (s?.impersonatedBy ?? null) : null };
       return jsonResponse(body, 200, { "Cache-Control": "no-store" });
     })
     .post("/api/session/stop-impersonating", async ({ request }) => {
-      const me = await requireSession(request, ctx, sessions);
+      const me = await requireSession(request, ctx, sessions, { allowPending: true }); // an admin impersonating a pending account must be able to leave it
       if (!me.impersonatedBy) throw ApiError.invalid("This session is not impersonating anyone.", null, "not_impersonating");
       const res = await sessions.stopImpersonating(request);
       if (!res.ok) throw new ApiError(500, "server_error", "stop_impersonating_failed", "Could not end impersonation.");

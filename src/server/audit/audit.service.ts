@@ -6,6 +6,7 @@ export type AuditAction =
   | "instance.claimed"
   | "user.create" | "user.password_reset"
   | "user.role_change" | "user.ban" | "user.unban" | "user.delete"
+  | "user.approve" | "user.reject"
   | "user.impersonate_start" | "user.impersonate_stop"
   | "settings.update" | "settings.unset"
   | "secret.rotate"

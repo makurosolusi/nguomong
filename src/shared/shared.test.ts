@@ -51,7 +51,7 @@ describe("page schemas", () => {
 describe("session and setup schemas", () => {
   test("signed-out and signed-in sessions parse; unknown role does not", () => {
     expect(SessionSchema.safeParse({ instance: "claimed", user: null, impersonatedBy: null }).success).toBe(true);
-    const user = { id: "u1", name: "A", email: "a@example.com", role: "admin" };
+    const user = { id: "u1", name: "A", email: "a@example.com", role: "admin", approvalStatus: "approved" };
     expect(SessionSchema.safeParse({ instance: "claimed", user, impersonatedBy: "u0" }).success).toBe(true);
     expect(SessionSchema.safeParse({ instance: "claimed", user: { ...user, role: "root" }, impersonatedBy: null }).success).toBe(false);
     expect(SessionSchema.safeParse({ instance: "open", user: null, impersonatedBy: null }).success).toBe(false);

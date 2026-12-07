@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { approvalOrApproved } from "../../shared/approval";
 import { ROLES, type Role } from "../../shared/roles";
 import type { AdminStats, AdminUser, UsageQuery, UserListQuery } from "../../shared/admin.schema";
 import type { OffsetPage } from "../../shared/page.schema";
@@ -18,10 +19,11 @@ export function rangeOf(range: UsageQuery["range"], now = new Date()): DayRange 
 /** `%`, `_` and the escape char itself are literal in a LIKE pattern. */
 const likeLiteral = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
+const NOT_BANNED = sql`coalesce(${user.banned}, 0) = 0`;
 const SORT_COLUMNS = { createdAt: user.createdAt, name: user.name, email: user.email, role: user.role } as const;
 
 const toAdminUser = (u: typeof user.$inferSelect): AdminUser => ({
-  id: u.id, name: u.name, email: u.email, image: u.image, role: roleOrUser(u.role), emailVerified: u.emailVerified,
+  id: u.id, name: u.name, email: u.email, image: u.image, role: roleOrUser(u.role), approvalStatus: approvalOrApproved(u.approvalStatus), emailVerified: u.emailVerified,
   banned: u.banned === true, banReason: u.banReason, banExpires: u.banExpires?.getTime() ?? null, createdAt: u.createdAt.getTime(),
 });
 
@@ -33,7 +35,8 @@ export function listUsers(db: AppDb, q: UserListQuery): OffsetPage<AdminUser> {
     where.push(sql`(lower(${user.name}) like ${pattern} escape '\\' or lower(${user.email}) like ${pattern} escape '\\')`);
   }
   if (q.role) where.push(q.role === "user" ? sql`(${user.role} is null or ${user.role} = 'user')` : eq(user.role, q.role));
-  if (q.banned !== undefined) where.push(q.banned ? eq(user.banned, true) : sql`coalesce(${user.banned}, 0) = 0`);
+  if (q.banned !== undefined) where.push(q.banned ? eq(user.banned, true) : NOT_BANNED);
+  if (q.approval) where.push(q.approval === "pending" ? sql`${user.approvalStatus} = 'pending' and ${NOT_BANNED}` : eq(user.approvalStatus, "approved"));
   const cond = and(...where);
   const dir = q.order === "asc" ? asc : desc;
   const total = db.select({ n: sql<number>`count(*)` }).from(user).where(cond).get()?.n ?? 0;
@@ -52,6 +55,7 @@ export function adminStats(db: AppDb, now = new Date()): AdminStats {
     total += g.n;
     if (g.banned) banned += g.n;
   }
+  const pendingCount = db.select({ n: sql<number>`count(*)` }).from(user).where(and(eq(user.approvalStatus, "pending"), NOT_BANNED)).get()?.n ?? 0;
   const today = utcDay(now);
   const since = rangeOf("7d", now).from;
   const sums = (from: string) => ({
@@ -66,6 +70,7 @@ export function adminStats(db: AppDb, now = new Date()): AdminStats {
   }).from(apiUsageDaily).where(and(gte(apiUsageDaily.day, since), lte(apiUsageDaily.day, today))).get();
   return {
     users: { total, byRole, banned },
+    pendingCount,
     usage: {
       today: { requests: r?.tr ?? 0, chars: r?.tc ?? 0, audioMs: r?.ta ?? 0 },
       last7d: { requests: r?.wr ?? 0, chars: r?.wc ?? 0, audioMs: r?.wa ?? 0 },

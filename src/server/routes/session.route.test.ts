@@ -18,7 +18,7 @@ describe("GET /api/session", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual({
       instance: "unclaimed", impersonatedBy: null,
-      user: { id: "adm", name: "Name adm", email: "adm@example.test", image: null, role: "admin", locale: null, theme: null },
+      user: { id: "adm", name: "Name adm", email: "adm@example.test", image: null, role: "admin", approvalStatus: "approved", locale: null, theme: null },
     });
     t.db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, "adm")).run();
     expect(((await (await t.call("/api/session", { as: "adm" })).json()) as { user: unknown }).user).toBeNull();

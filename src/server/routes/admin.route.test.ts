@@ -13,6 +13,7 @@ const ADMIN_ROUTES: { method: string; path: string; body?: unknown }[] = [
   { method: "POST", path: "/api/admin/users", body: { email: "n@example.test", name: "N", password: "longenough1" } },
   { method: "POST", path: "/api/admin/users/usr2/ban" },
   { method: "POST", path: "/api/admin/users/usr2/unban" },
+  { method: "POST", path: "/api/admin/users/usr2/approve" },
   { method: "DELETE", path: "/api/admin/users/usr2" },
 ];
 

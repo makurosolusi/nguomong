@@ -14,8 +14,11 @@ import { setupRoutes } from "../setup/setup.route";
 import { createTokenLimiter } from "../setup/setup-token";
 import type { Services } from "./services";
 import { BUILD_INFO } from "./build-info";
+import { effectiveBaseUrl } from "../http/base-url";
 import { csrfGuard } from "./csrf";
 import { instanceGate } from "./gate";
+
+const APPROVED_SUBJECT = "Your account was approved";
 
 export interface Wiring {
   plugins: AppPlugin[];
@@ -42,7 +45,10 @@ export function wireServer(s: Services & { claim: NonNullable<Services["claim"]>
       setupRoutes({ db, runtime, claim: s.claim, holder, tokenLimiter: createTokenLimiter(), logger: o.logger }),
       sessionRoutes({ db, sessions }),
       meRoutes({ db, sessions }),
-      adminRoutes({ db, sessions }),
+      adminRoutes({
+        db, sessions,
+        notifyApproved: (u, req) => holder.mailer.send({ to: u.email, subject: APPROVED_SUBJECT, kind: "account-approved", url: `${effectiveBaseUrl(runtime.config, req)}/app`, userId: u.id }),
+      }),
       dev,
       docsRoute,
     ],

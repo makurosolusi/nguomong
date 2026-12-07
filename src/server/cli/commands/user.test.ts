@@ -93,3 +93,16 @@ test("usage errors: bad role, short password, unknown user, delete without --yes
   expect((await run(["user", "delete", "a@x.test"])).code).toBe(2);
   expect((await run(["user", "create", "a@x.test", "--password-stdin"], "longenough1")).code).toBe(1); // duplicate
 });
+
+test("user approve and user list --pending", async () => {
+  await run(["user", "create", "w@x.test", "--password-stdin"], "longenough1");
+  const db = openDb(join(dir, "app.db"));
+  db.$client.exec("UPDATE user SET approval_status = 'pending' WHERE email = 'w@x.test'");
+  db.$client.close();
+  const pendingEmails = async () => (JSON.parse((await run(["user", "list", "--pending", "--json"])).out) as { email: string }[]).map((u) => u.email);
+  expect(await pendingEmails()).toEqual(["w@x.test"]);
+  expect((await run(["user", "approve", "w@x.test"])).code).toBe(0);
+  expect(await pendingEmails()).toEqual([]);
+  expect(query<{ action: string }>("SELECT action FROM audit_log WHERE action = 'user.approve'")).toHaveLength(1);
+  expect((await run(["user", "approve", "w@x.test"])).out).toContain("already approved");
+});

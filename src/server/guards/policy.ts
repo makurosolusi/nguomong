@@ -5,7 +5,7 @@ import { user } from "../db/schema";
 import { ApiError } from "../http/errors";
 
 /** What an actor may do to another account. Role changes are `set_role` (T14's dev API). */
-export type ManageAction = "ban" | "unban" | "delete" | "set_role";
+export type ManageAction = "ban" | "unban" | "delete" | "set_role" | "approve" | "reject";
 
 export interface Subject {
   id: string;

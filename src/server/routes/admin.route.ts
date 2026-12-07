@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import type { AnyElysia } from "elysia";
-import { BanBodySchema, CreateUserBodySchema, UsageQuerySchema, UserListQuerySchema } from "../../shared/admin.schema";
+import { BanBodySchema, CreateUserBodySchema, RejectBodySchema, UsageQuerySchema, UserListQuerySchema } from "../../shared/admin.schema";
 import type { AppPlugin } from "../app";
 import type { AppDb } from "../db";
 import { user } from "../db/schema";
 import {
-  assertCanManage, banUser, createUser, deleteUser, requireRole, roleOrUser, unbanUser,
+  approveUser, assertCanManage, banUser, rejectUser, createUser, deleteUser, requireRole, roleOrUser, unbanUser,
   type Actor, type ManageAction, type SessionInfo, type SessionSource,
 } from "../guards";
 import { adminStats, adminUsage, listUsers } from "../guards/admin.queries";
@@ -13,8 +13,15 @@ import { parseBody, parseQuery } from "../guards/request.parse";
 import { ApiError, jsonResponse } from "../http/errors";
 import { ipOf, type ApiContext } from "./context";
 
-/** `/api/admin/*`: stats, user list, ban/unban/delete/create and usage. Admin role or above; policy in `guards/policy.ts`. */
-export const adminRoutes = ({ db, sessions }: { db: AppDb; sessions: SessionSource }): AppPlugin => (app: AnyElysia, ctx: ApiContext) => {
+/** `/api/admin/*`: stats, user list, ban/unban/approve/reject/delete/create and usage. Admin role or above; policy in `guards/policy.ts`. */
+export interface AdminRouteDeps {
+  db: AppDb;
+  sessions: SessionSource;
+  /** Tells a user their account was approved (a no-op or a logged link without SMTP). Never throws. */
+  notifyApproved?: (u: { id: string; email: string; name: string }, req: Request) => Promise<void>;
+}
+
+export const adminRoutes = ({ db, sessions, notifyApproved }: AdminRouteDeps): AppPlugin => (app: AnyElysia, ctx: ApiContext) => {
   const actorOf = (req: Request, me: SessionInfo): Actor => ({ userId: me.userId, method: "api", ip: ipOf(req, ctx), userAgent: req.headers.get("user-agent") ?? undefined });
 
   /** Authenticates an admin, loads the target and applies the policy; returns the audit actor. */
@@ -48,6 +55,17 @@ export const adminRoutes = ({ db, sessions }: { db: AppDb; sessions: SessionSour
     })
     .post("/api/admin/users/:id/unban", async ({ request, params }) => {
       unbanUser(db, await manage(request, params.id, "unban"), params.id);
+      return jsonResponse({ ok: true });
+    })
+    .post("/api/admin/users/:id/approve", async ({ request, params }) => {
+      const by = await manage(request, params.id, "approve");
+      const res = approveUser(db, by, params.id);
+      if (res.changed) await notifyApproved?.({ id: params.id, email: res.email, name: res.name }, request);
+      return jsonResponse({ ok: true });
+    })
+    .post("/api/admin/users/:id/reject", async ({ request, params }) => {
+      const by = await manage(request, params.id, "reject");
+      rejectUser(db, by, params.id, (await parseBody(request, RejectBodySchema, true)).reason);
       return jsonResponse({ ok: true });
     })
     .delete("/api/admin/users/:id", async ({ request, params }) => {

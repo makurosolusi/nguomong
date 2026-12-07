@@ -9,6 +9,8 @@ export const API_KEY_PREFIX = "ngm_";
 export const USER_ADDITIONAL_FIELDS = {
   locale: { type: "string", required: false, input: true },
   theme: { type: "string", required: false, input: true },
+  /** `pending` | `approved`. Set by the sign-up hook and the admin approve route, never by the client. */
+  approvalStatus: { type: "string", required: false, input: false, defaultValue: "approved" },
 } as const;
 
 export interface AuthPluginOptions {
