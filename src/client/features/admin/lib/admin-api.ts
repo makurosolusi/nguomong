@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   AdminStatsSchema, AdminUsagePageSchema, AdminUserPageSchema,
-  type BanBody, type CreateUserBody, type UsageQuery,
+  type BanBody, type CreateUserBody, type RejectBody, type UsageQuery,
 } from "../../../../shared/admin.schema";
 import { ApiErrorBodySchema } from "../../../../shared/ops.schema";
 import { ROLES } from "../../../../shared/roles";
@@ -46,6 +46,8 @@ export const adminApi = {
   usage: (q: UsageParams) => call("GET", withQuery("/api/admin/usage", { range: q.range, limit: String(q.limit), offset: String(q.offset) }), AdminUsagePageSchema),
   createUser: (body: CreateUserBody) => call("POST", "/api/admin/users", CreatedUserSchema, body),
   ban: (id: string, body: BanBody) => call("POST", `${userPath(id)}/ban`, OkSchema, body),
+  approve: (id: string) => call("POST", `${userPath(id)}/approve`, OkSchema, {}),
+  reject: (id: string, body: RejectBody) => call("POST", `${userPath(id)}/reject`, OkSchema, body),
   unban: (id: string) => call("POST", `${userPath(id)}/unban`, OkSchema, {}),
   remove: (id: string) => call("DELETE", userPath(id), OkSchema),
 };

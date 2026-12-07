@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { APPROVAL_STATUSES } from "./approval";
 import { ROLES } from "./roles";
 import { OffsetPageQuerySchema, offsetPageSchema } from "./page.schema";
 
@@ -19,6 +20,8 @@ export const UserListQuerySchema = OffsetPageQuerySchema.extend({
   search: z.string().trim().max(MAX_SEARCH_LENGTH).optional(),
   role: z.enum(ROLES).optional(),
   banned: bool.optional(),
+  /** `pending` = waiting for a decision (rejected accounts, which are banned, are not listed here). */
+  approval: z.enum(APPROVAL_STATUSES).optional(),
   sort: z.enum(USER_SORTS).default("createdAt"),
   order: z.enum(["asc", "desc"]).default("desc"),
 });
@@ -30,6 +33,7 @@ export const AdminUserSchema = z.object({
   email: z.string(),
   image: z.string().nullable(),
   role: z.enum(ROLES),
+  approvalStatus: z.enum(APPROVAL_STATUSES),
   emailVerified: z.boolean(),
   banned: z.boolean(),
   banReason: z.string().nullable(),
@@ -46,6 +50,10 @@ export const BanBodySchema = z.object({
 });
 export type BanBody = z.infer<typeof BanBodySchema>;
 
+/** `POST /api/admin/users/:id/reject` body. */
+export const RejectBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
+export type RejectBody = z.infer<typeof RejectBodySchema>;
+
 /** `POST /api/admin/users` body. `role` other than `user` needs a super_admin. */
 export const CreateUserBodySchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -60,6 +68,8 @@ const usageTotals = { requests: z.number(), chars: z.number(), audioMs: z.number
 /** `GET /api/admin/stats`. */
 export const AdminStatsSchema = z.object({
   users: z.object({ total: z.number(), byRole: z.record(z.enum(ROLES), z.number()), banned: z.number() }),
+  /** Accounts waiting for approval (pending and not rejected). */
+  pendingCount: z.number(),
   usage: z.object({ today: z.object(usageTotals), last7d: z.object(usageTotals) }),
 });
 export type AdminStats = z.infer<typeof AdminStatsSchema>;

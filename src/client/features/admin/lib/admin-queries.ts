@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { AdminUser, BanBody } from "../../../../shared/admin.schema";
+import type { AdminUser, BanBody, RejectBody } from "../../../../shared/admin.schema";
 import type { OffsetPage } from "../../../../shared/page.schema";
 import { adminApi, type UsageParams } from "./admin-api";
 import type { UserQueryParams } from "./user-query";
@@ -54,6 +54,17 @@ export const useBanUser = () =>
         banReason: body.reason ?? null,
         banExpires: body.expiresInDays ? Date.now() + body.expiresInDays * DAY_MS : null,
       })),
+  );
+
+/** Approve flips the badge at once; on the Pending tab the row leaves when the list refetches. */
+export const useApproveUser = () =>
+  useUserMutation<{ id: string }>(({ id }) => adminApi.approve(id), ({ id }) => mapUser(id, (u) => ({ ...u, approvalStatus: "approved" })));
+
+/** Reject bans the account with the reason, so the row shows as banned straight away. */
+export const useRejectUser = () =>
+  useUserMutation<{ id: string; body: RejectBody }>(
+    ({ id, body }) => adminApi.reject(id, body),
+    ({ id, body }) => mapUser(id, (u) => ({ ...u, banned: true, banReason: body.reason ?? null, banExpires: null })),
   );
 
 export const useUnbanUser = () =>

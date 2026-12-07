@@ -243,4 +243,12 @@ describe("/api/docs", () => {
     const spec = await (await call("/api/docs/json", { headers: as })).json();
     expect(Object.keys(spec.paths)).toContain("/api/dev/info");
   });
+
+  test("a pending account gets 403 account_pending", async () => {
+    const { call } = await boot();
+    sessions.sessions.set("sid=p", { userId: "u2", role: "user", banned: false, pending: true });
+    const res = await call("/api/docs", { headers: { "x-role": "", cookie: "sid=p" } });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("account_pending");
+  });
 });

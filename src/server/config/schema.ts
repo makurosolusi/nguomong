@@ -33,6 +33,7 @@ export interface AppConfig {
   corsOrigins: string[];
   trustedOrigins: string[];
   disableSignup: boolean;
+  requireApproval: boolean;
   rateLimitEnabled: boolean;
   smtpHost?: string;
   smtpPort?: number;

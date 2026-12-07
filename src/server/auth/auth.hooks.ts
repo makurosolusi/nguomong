@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { APIError } from "better-auth/api";
+import { hasRole } from "../../shared/roles";
 import { audit } from "../audit";
 import type { AppDb } from "../db";
 import { apikey } from "../db/schema";
@@ -13,6 +14,8 @@ const ADMIN_PATH = "/admin/";
 
 export interface ClaimHookOptions {
   disableSignup: boolean;
+  /** REQUIRE_APPROVAL: new self-service accounts start `pending`. Claimers, admins and admin-created accounts never do. */
+  requireApproval: boolean;
 }
 
 /**
@@ -28,7 +31,8 @@ export function claimHooks(claim: ClaimPort, opts: ClaimHookOptions) {
             const { role } = await claim.beforeUserCreate(user, ctx);
             const byAdmin = ctx?.path?.startsWith(ADMIN_PATH) ?? false;
             if (opts.disableSignup && role !== CLAIM_ROLE && !byAdmin) throw new APIError("FORBIDDEN", { message: "Sign-up is disabled on this server." });
-            return { data: { ...user, role } };
+            const pending = opts.requireApproval && !byAdmin && !hasRole(role, "admin");
+            return { data: { ...user, role, approvalStatus: pending ? "pending" : "approved" } };
           },
           after: (user: HookUser, ctx: HookContext | null) => claim.afterUserCreate(user, ctx),
         },

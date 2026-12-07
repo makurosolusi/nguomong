@@ -55,6 +55,7 @@ Booleans accept `--<flag>` and `--no-<flag>` (for example `--no-auto-download`) 
 | `SETUP_TOKEN` | none | generated on first run | **yes** | Preset the one-time setup token for automated deploys. It is never written to disk. |
 | `SETUP_ADMIN_EMAIL`, `SETUP_ADMIN_PASSWORD` | none | unset | password | Headless claim at first start: creates the Developer account. Optional: `SETUP_ADMIN_NAME`, `SETUP_APP_NAME`. |
 | `DISABLE_SIGNUP` | none | `false` | no | Refuse new self-service sign-ups. |
+| `REQUIRE_APPROVAL` | none | `true` | no | New sign-ups wait for an admin to approve them. Turning it off does not approve accounts already waiting. |
 | `CORS_ORIGINS`, `TRUSTED_ORIGINS` | none | the base URL | no | Comma-separated origins allowed to call the API from a browser, and origins trusted for sign-in and CSRF checks. |
 | `RATE_LIMIT_ENABLED` | none | `true` | no | Rate limit auth and `/v1` requests. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | none | unset | `SMTP_PASS` | Outgoing email (optional). Without SMTP no email is sent. |

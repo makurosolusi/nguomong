@@ -1,4 +1,5 @@
 import { Activity, BarChart3, BookOpen, Code2, KeyRound, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon } from "lucide-react";
+import type { ApprovalStatus } from "../../../shared/approval";
 import { hasRole, type Role } from "../../../shared/roles";
 
 export type NavGroupId = "workspace" | "admin" | "developer";
@@ -48,9 +49,13 @@ const GROUPS: readonly { id: NavGroupId; labelKey: string }[] = [
   { id: "developer", labelKey: "group.developer" },
 ];
 
-/** The nav a role sees: every item whose `minRole` the role meets, in groups, empty groups dropped. */
-export function navFor(role: string | null | undefined): NavGroup[] {
-  return GROUPS.map((g) => ({ ...g, items: NAV_ITEMS.filter((i) => i.group === g.id && hasRole(role, i.minRole)) })).filter((g) => g.items.length > 0);
+/** Id of the only nav item an account waiting for approval sees. */
+const PENDING_NAV_ID = "profile";
+
+/** The nav a role sees: every item whose `minRole` the role meets, in groups, empty groups dropped. A pending account sees Profile only. */
+export function navFor(role: string | null | undefined, approvalStatus: ApprovalStatus = "approved"): NavGroup[] {
+  const visible = (i: NavItem) => (approvalStatus === "pending" ? i.id === PENDING_NAV_ID : hasRole(role, i.minRole));
+  return GROUPS.map((g) => ({ ...g, items: NAV_ITEMS.filter((i) => i.group === g.id && visible(i)) })).filter((g) => g.items.length > 0);
 }
 
 /** The id of the item matching `pathname`; the longest matching route wins so `/app/keys` does not also light `/app`. */

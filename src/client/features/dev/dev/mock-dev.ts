@@ -50,6 +50,7 @@ const settings: DevSetting[] = [
   mk("ownerEmail", "OWNER_EMAIL", "string", "(unset)", "Who may claim this instance.", { scope: "boot", editable: false }),
   mk("betterAuthSecret", "BETTER_AUTH_SECRET", "string", "****", "Signs sessions. Rotating it signs everyone out.", { secret: true, lockedBy: src("env", "BETTER_AUTH_SECRET"), editable: false, source: src("env", "BETTER_AUTH_SECRET") }),
   mk("disableSignup", "DISABLE_SIGNUP", "boolean", "false", "Only admins can create accounts when true."),
+  mk("requireApproval", "REQUIRE_APPROVAL", "boolean", "true", "New sign-ups wait for an admin to approve them."),
   mk("rateLimitEnabled", "RATE_LIMIT_ENABLED", "boolean", "true", "Throttle sign-in and API calls."),
   mk("appName", "APP_NAME", "string", "Nguomong", "Name shown in the header and emails."),
   mk("defaultLocale", "DEFAULT_LOCALE", "string", "en", "Language for new visitors."),

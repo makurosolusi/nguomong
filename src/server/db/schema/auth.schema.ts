@@ -22,6 +22,10 @@ export const user = sqliteTable("user", {
   banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
   locale: text("locale"),
   theme: text("theme"),
+  // DEFAULT 'approved' backfills every row that existed before approval was introduced; sign-ups set 'pending' explicitly (auth.hooks.ts).
+  approvalStatus: text("approval_status").default("approved").notNull(),
+  approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
+  approvedBy: text("approved_by"),
 });
 
 export const session = sqliteTable(

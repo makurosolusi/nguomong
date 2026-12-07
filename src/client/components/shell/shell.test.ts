@@ -10,6 +10,12 @@ const ids = (role: string | null) => navFor(role).flatMap((g) => g.items.map((i)
 const flat = (obj: Strings, prefix = ""): string[] =>
   Object.entries(obj).flatMap(([k, v]) => (typeof v === "string" ? [`${prefix}${k}`] : flat(v, `${prefix}${k}.`)));
 
+describe("navFor for a pending account", () => {
+  test("shows Profile only, whatever the role", () => {
+    for (const role of ["user", "admin", "super_admin"]) expect(navFor(role, "pending").flatMap((g) => g.items.map((i) => i.id))).toEqual(["profile"]);
+  });
+});
+
 describe("navFor", () => {
   test("user sees the workspace group only", () => {
     expect(ids("user")).toEqual(["app", "playground", "keys", "profile"]);

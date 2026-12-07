@@ -1,4 +1,4 @@
-import { Ban, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
+import { Ban, Check, ShieldCheck, Trash2, UserX, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AdminUser } from "../../../../shared/admin.schema";
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from "../../../components/ui";
@@ -11,17 +11,19 @@ interface Props {
 }
 
 /**
- * Inline ban/unban + delete buttons. A forbidden action stays focusable (aria-disabled) so its tooltip
+ * Inline approve / reject (pending accounts), ban / unban and delete buttons. A forbidden action stays focusable (aria-disabled) so its tooltip
  * can say why it is unavailable; a native `disabled` button would swallow hover and focus.
  */
 export function UserRowActions({ user, actor, onAction }: Props) {
   const { t } = useTranslation("admin");
   const verdicts = rowVerdicts(actor, user);
+  const waiting = user.approvalStatus === "pending" && !user.banned;
   const toggle: RowAction = user.banned ? "unban" : "ban";
 
   const button = (action: RowAction, Icon: LucideIcon, danger: boolean) => {
     const verdict = verdicts[action];
-    const label = t("users.actions.for", { action: t(`users.actions.${action}`), name: user.name });
+    const actionKey = action === "approve" && user.banned ? "approveAnyway" : action; // a rejected account is re-admitted, which is a heavier step
+    const label = t("users.actions.for", { action: t(`users.actions.${actionKey}`), name: user.name });
     const reason = verdict.allowed ? null : t(`users.why.${verdict.reason}`);
     return (
       <Tooltip>
@@ -39,14 +41,15 @@ export function UserRowActions({ user, actor, onAction }: Props) {
             <Icon className="size-4" aria-hidden="true" />
           </button>
         </TooltipTrigger>
-        <TooltipContent>{reason ?? t(`users.actions.${action}`)}</TooltipContent>
+        <TooltipContent>{reason ?? t(`users.actions.${actionKey}`)}</TooltipContent>
       </Tooltip>
     );
   };
 
   return (
     <div className="flex items-center justify-end gap-0.5">
-      {button(toggle, toggle === "ban" ? Ban : ShieldCheck, toggle === "ban")}
+      {user.approvalStatus === "pending" && button("approve", Check, false)}
+      {waiting ? button("reject", UserX, true) : button(toggle, toggle === "ban" ? Ban : ShieldCheck, toggle === "ban")}
       {button("delete", Trash2, true)}
     </div>
   );

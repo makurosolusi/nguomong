@@ -4,7 +4,7 @@
  * State lives in memory; the policy is the server's own `canManage`. Nothing here is imported by production code.
  */
 import { Elysia } from "elysia";
-import { BanBodySchema, CreateUserBodySchema, UserListQuerySchema, type AdminUser } from "../../../../shared/admin.schema";
+import { BanBodySchema, CreateUserBodySchema, RejectBodySchema, UserListQuerySchema, type AdminUser } from "../../../../shared/admin.schema";
 import { ROLES, type Role } from "../../../../shared/roles";
 import { canManage } from "../../../../server/guards/policy";
 import { WEB_ROUTES } from "../../../../server/web";
@@ -22,13 +22,13 @@ function seed(selfRole: Role): AdminUser[] {
     [0, 1].map((n) => {
       const role: Role = i === 3 && n === 0 ? "admin" : "user";
       return {
-        id: `u-${i}-${n}`, name: n ? `${name} Jr` : name, email: `${name.split(" ")[0]?.toLowerCase()}${n || ""}@example.com`, image: null, role, emailVerified: true,
+        id: `u-${i}-${n}`, name: n ? `${name} Jr` : name, email: `${name.split(" ")[0]?.toLowerCase()}${n || ""}@example.com`, image: null, role, approvalStatus: i % 7 === 3 && n === 1 ? "pending" : "approved", emailVerified: true,
         banned: (i + n) % 9 === 0, banReason: (i + n) % 9 === 0 ? "Spam requests" : null, banExpires: (i + n) % 18 === 0 ? now + 7 * DAY_MS : null, createdAt: now - (i * 2 + n) * DAY_MS,
       };
     }),
   );
-  users.unshift({ id: SELF_ID, name: "Demo Admin", email: "demo@example.com", image: null, role: selfRole, emailVerified: true, banned: false, banReason: null, banExpires: null, createdAt: now - 90 * DAY_MS });
-  users.push({ id: "u-dev", name: "Platform Developer", email: "dev@example.com", image: null, role: "super_admin", emailVerified: true, banned: false, banReason: null, banExpires: null, createdAt: now - 120 * DAY_MS });
+  users.unshift({ id: SELF_ID, name: "Demo Admin", email: "demo@example.com", image: null, role: selfRole, approvalStatus: "approved", emailVerified: true, banned: false, banReason: null, banExpires: null, createdAt: now - 90 * DAY_MS });
+  users.push({ id: "u-dev", name: "Platform Developer", email: "dev@example.com", image: null, role: "super_admin", approvalStatus: "approved", emailVerified: true, banned: false, banReason: null, banExpires: null, createdAt: now - 120 * DAY_MS });
   return users;
 }
 
@@ -36,7 +36,7 @@ export function createMockAdminApp(selfRole: Role = "admin", opts: { failNext?: 
   let users = seed(selfRole);
   const self = { id: SELF_ID, role: selfRole };
   const find = (id: string) => users.find((u) => u.id === id);
-  const forbid = (id: string, action: "ban" | "unban" | "delete") => {
+  const forbid = (id: string, action: "ban" | "unban" | "delete" | "approve" | "reject") => {
     const target = find(id);
     if (!target) return fail(404, "user_not_found", "No such user.");
     if (!canManage(self, target, action)) return fail(403, "forbidden", `You may not ${action} this account.`);
@@ -46,16 +46,16 @@ export function createMockAdminApp(selfRole: Role = "admin", opts: { failNext?: 
 
   return new Elysia({ serve: { routes: WEB_ROUTES } })
     .get("/api/session", () =>
-      json({ instance: "claimed", impersonatedBy: null, user: { id: SELF_ID, name: "Demo Admin", email: "demo@example.com", role: selfRole, locale: null, theme: null } }),
+      json({ instance: "claimed", impersonatedBy: null, user: { id: SELF_ID, name: "Demo Admin", email: "demo@example.com", role: selfRole, approvalStatus: "approved", locale: null, theme: null } }),
     )
     .get("/api/admin/stats", () => {
       const byRole = Object.fromEntries(ROLES.map((r) => [r, users.filter((u) => u.role === r).length]));
-      return json({ users: { total: users.length, byRole, banned: users.filter((u) => u.banned).length }, usage: { today: { requests: 1840, chars: 912_400, audioMs: 5_220_000 }, last7d: { requests: 9120, chars: 6_100_000, audioMs: 41_800_000 } } });
+      return json({ users: { total: users.length, byRole, banned: users.filter((u) => u.banned).length }, pendingCount: users.filter((u) => u.approvalStatus === "pending" && !u.banned).length, usage: { today: { requests: 1840, chars: 912_400, audioMs: 5_220_000 }, last7d: { requests: 9120, chars: 6_100_000, audioMs: 41_800_000 } } });
     })
     .get("/api/admin/users", ({ request }) => {
       const q = UserListQuerySchema.parse(Object.fromEntries(new URL(request.url).searchParams));
       const needle = q.search?.toLowerCase();
-      let rows = users.filter((u) => (!needle || u.name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle)) && (!q.role || u.role === q.role) && (q.banned === undefined || u.banned === q.banned));
+      let rows = users.filter((u) => (!needle || u.name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle)) && (!q.role || u.role === q.role) && (q.banned === undefined || u.banned === q.banned) && (q.approval === undefined || (q.approval === "pending" ? u.approvalStatus === "pending" && !u.banned : u.approvalStatus === q.approval)));
       const dir = q.order === "asc" ? 1 : -1;
       rows = rows.sort((a, b) => (a[q.sort] < b[q.sort] ? -dir : a[q.sort] > b[q.sort] ? dir : 0));
       return json({ items: rows.slice(q.offset, q.offset + q.limit), total: rows.length, limit: q.limit, offset: q.offset });
@@ -65,7 +65,7 @@ export function createMockAdminApp(selfRole: Role = "admin", opts: { failNext?: 
       if (body.role !== "user" && selfRole !== "super_admin") return fail(403, "forbidden", "Only a super_admin can create elevated accounts.");
       if (users.some((u) => u.email === body.email)) return fail(409, "email_taken", "An account with this email already exists.");
       const id = crypto.randomUUID();
-      users.push({ id, name: body.name, email: body.email, image: null, role: body.role, emailVerified: true, banned: false, banReason: null, banExpires: null, createdAt: Date.now() });
+      users.push({ id, name: body.name, email: body.email, image: null, role: body.role, approvalStatus: "approved", emailVerified: true, banned: false, banReason: null, banExpires: null, createdAt: Date.now() });
       return json({ id, email: body.email, name: body.name, role: body.role }, 201);
     })
     .post("/api/admin/users/:id/ban", async ({ request, params }) => {
@@ -73,6 +73,20 @@ export function createMockAdminApp(selfRole: Role = "admin", opts: { failNext?: 
       if (t instanceof Response) return t;
       const body = BanBodySchema.parse(await request.json());
       Object.assign(t, { banned: true, banReason: body.reason ?? null, banExpires: body.expiresInDays ? Date.now() + body.expiresInDays * DAY_MS : null });
+      return json({ ok: true });
+    })
+    .post("/api/admin/users/:id/approve", ({ params }) => {
+      const t = forbid(params.id, "approve");
+      if (t instanceof Response) return t;
+      t.approvalStatus = "approved";
+      return json({ ok: true });
+    })
+    .post("/api/admin/users/:id/reject", async ({ request, params }) => {
+      const t = forbid(params.id, "reject");
+      if (t instanceof Response) return t;
+      if (t.approvalStatus !== "pending") return fail(409, "not_pending", "Only a pending account can be rejected.");
+      const body = RejectBodySchema.parse(await request.json());
+      Object.assign(t, { banned: true, banReason: body.reason ?? null, banExpires: null });
       return json({ ok: true });
     })
     .post("/api/admin/users/:id/unban", ({ params }) => {

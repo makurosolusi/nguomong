@@ -20,6 +20,7 @@ export function userListQuery(state: TableState): UserQueryParams {
   if (role && isRole(role)) q.role = role;
   const banned = state.filters.banned;
   if (banned === "true" || banned === "false") q.banned = banned;
+  if (state.filters.approval === "pending") q.approval = "pending";
   if (state.sort && isSort(state.sort.id)) {
     q.sort = state.sort.id;
     q.order = state.sort.dir;

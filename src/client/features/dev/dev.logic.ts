@@ -106,7 +106,7 @@ const GROUPS: ReadonlyArray<readonly [string, RegExp]> = [
   ["voice", /^(tts|assets|modelBaseUrls|defaultTtsLang)/],
   ["mail", /^smtp/],
   ["setup", /^(setup|claimMode|ownerEmail)/],
-  ["auth", /^(betterAuthSecret|google|disableSignup|rateLimitEnabled)/],
+  ["auth", /^(betterAuthSecret|google|disableSignup|requireApproval|rateLimitEnabled)/],
   ["app", /^(appName|defaultLocale)$/],
 ];
 export const GROUP_ORDER = [...GROUPS.map(([g]) => g), "other"] as const;
@@ -136,13 +136,13 @@ export function initials(name: string, email: string): string {
 
 /** Mirrors `AuditAction` in src/server/audit/audit.service.ts; unknown future actions still render, just unfiltered. */
 export const AUDIT_ACTIONS = [
-  "instance.claimed", "user.create", "user.password_reset", "user.role_change", "user.ban", "user.unban", "user.delete", "user.impersonate_start", "user.impersonate_stop",
+  "instance.claimed", "user.create", "user.password_reset", "user.role_change", "user.ban", "user.unban", "user.delete", "user.approve", "user.reject", "user.impersonate_start", "user.impersonate_stop",
   "settings.update", "settings.unset", "secret.rotate", "apikey.create", "apikey.revoke",
 ] as const;
 
 /** Badge tone of an audit action: destructive ones red, account ones accent, settings and secrets green, the rest neutral. */
 export function auditTone(action: string): "neutral" | "accent" | "success" | "danger" {
-  if (/\.(delete|ban|revoke)$/.test(action)) return "danger";
+  if (/\.(delete|ban|revoke|reject)$/.test(action)) return "danger";
   if (action.startsWith("user.") || action === "instance.claimed") return "accent";
   if (action.startsWith("settings.") || action === "secret.rotate") return "success";
   return "neutral";

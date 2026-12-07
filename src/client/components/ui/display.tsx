@@ -11,6 +11,7 @@ const badgeVariants = cva("inline-flex items-center gap-1 rounded-full border px
       accent: "border-primary/40 bg-primary/10 text-primary",
       success: "border-chart-2/40 bg-chart-2/10 text-chart-2",
       danger: "border-destructive/50 bg-destructive/10 text-destructive",
+      warning: "border-warning/50 bg-warning/15 text-foreground",
     },
   },
   defaultVariants: { variant: "neutral" },

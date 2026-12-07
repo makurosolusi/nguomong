@@ -10,6 +10,8 @@ export const LOGIN_PATH = "/login";
 export const SETUP_PATH = "/setup";
 export const FORBIDDEN_PATH = "/403";
 export const REDIRECT_PARAM = "redirect";
+/** The only signed-in page an account waiting for approval may open. */
+export const PENDING_PATH = "/profile";
 
 const allow: Decision = { type: "allow" };
 const to = (path: string): Decision => ({ type: "redirect", to: path });
@@ -28,6 +30,13 @@ export function loginUrl(target: string): string {
   return safe ? `${LOGIN_PATH}?${REDIRECT_PARAM}=${encodeURIComponent(safe)}` : LOGIN_PATH;
 }
 
+/** `/profile?redirect=<target>`: where a pending account lands, remembering where it wanted to go (dropped when unsafe or already /profile). */
+export function pendingUrl(target: string | null | undefined): string {
+  const safe = safeRedirect(target);
+  return safe && !isPendingPath(safe) ? `${PENDING_PATH}?${REDIRECT_PARAM}=${encodeURIComponent(safe)}` : PENDING_PATH;
+}
+
+const isPendingPath = (p: string) => p === PENDING_PATH || p.startsWith(`${PENDING_PATH}/`) || p.startsWith(`${PENDING_PATH}?`);
 const isSetupPath = (p: string) => p === SETUP_PATH || p.startsWith(`${SETUP_PATH}/`);
 
 /**
@@ -38,7 +47,8 @@ export function decideAccess(session: Session, pathname: string, search: string,
   const { user, instance } = session;
   if (instance !== "claimed") return isSetupPath(pathname) ? allow : to(SETUP_PATH);
   if (isSetupPath(pathname)) return { type: "notFound" }; // the server stops serving /setup after the claim; the SPA shows the same 404
-  if (pathname === "/") return to(user ? ROLE_DEFAULT_PAGE[user.role] : LOGIN_PATH);
+  const pending = user?.approvalStatus === "pending";
+  if (pathname === "/") return to(user ? (pending ? PENDING_PATH : ROLE_DEFAULT_PAGE[user.role]) : LOGIN_PATH);
   switch (rule.kind) {
     case "any":
     case "setup":
@@ -46,10 +56,12 @@ export function decideAccess(session: Session, pathname: string, search: string,
     case "public": {
       if (!user) return allow;
       const next = safeRedirect(new URLSearchParams(search).get(REDIRECT_PARAM));
+      if (pending) return to(pendingUrl(next));
       return to(next ?? ROLE_DEFAULT_PAGE[user.role]);
     }
     case "auth":
       if (!user) return to(loginUrl(pathname + search));
+      if (pending) return isPendingPath(pathname) ? allow : to(pendingUrl(pathname + search));
       return hasRole(user.role, rule.min) ? allow : to(FORBIDDEN_PATH);
   }
 }

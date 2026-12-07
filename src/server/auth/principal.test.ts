@@ -9,9 +9,11 @@ function setup(opts: Parameters<typeof createTestApp>[0] = {}) {
   const auth = new FakeAuth();
   auth.keys.set(KEY, { userId: "u1", keyId: "k1" });
   auth.keys.set("ngm_banned", { userId: "u2", keyId: "k2", banned: true });
+  auth.keys.set("ngm_pending", { userId: "u2", keyId: "k3", pending: true });
   auth.keys.set("ngm_slow", { error: "rate_limited", retryAfterSec: 7 });
   auth.sessions.set("sid=ok", { userId: "u1", role: "user", banned: false });
   auth.sessions.set("sid=bad", { userId: "u2", role: "user", banned: true });
+  auth.sessions.set("sid=pending", { userId: "u2", role: "user", banned: false, pending: true });
   const db = tempDb(["u1", "u2"]);
   const usage = new UsageBuffer(db);
   return { ...createTestApp({ auth, usage, ...opts }), auth, db, usage };
@@ -52,6 +54,20 @@ describe("resolvePrincipal", () => {
     expect(await errorCode(banned)).toBe("account_banned");
     for (const h of [{ "Sec-Fetch-Site": "cross-site", Cookie: "sid=ok" }, { "Sec-Fetch-Site": "same-site", Cookie: "sid=ok" }, { Cookie: "sid=ok" } as Record<string, string>, { ...same, Origin: "https://evil.example" }])
       expect((await t.call("/v1/models", { headers: h })).status).toBe(401);
+  });
+
+  test("pending account: key and session both get 403 account_pending on /v1, also in development", async () => {
+    for (const nodeEnv of ["production", "development"] as const) {
+      const t = setup({ nodeEnv, ip: "203.0.113.5" });
+      const byKey = await t.call("/v1/models", { headers: bearer("ngm_pending") });
+      expect(byKey.status).toBe(403);
+      expect(await errorCode(byKey)).toBe("account_pending");
+      const bySession = await t.call("/v1/models", { headers: { ...same, Cookie: "sid=pending" } });
+      expect(bySession.status).toBe(403);
+      expect(await errorCode(bySession)).toBe("account_pending");
+      const speech = await t.speech(VALID, { ...same, Cookie: "sid=pending" });
+      expect(speech.status).toBe(403);
+    }
   });
 
   test("loopback without a key: development only (D16), never with config keys", async () => {
