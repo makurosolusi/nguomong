@@ -39,7 +39,7 @@ export class FakeSessions implements SessionSource {
   }
 }
 
-export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED, opts: { notify?: boolean } = {}) {
+export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED, opts: { notify?: boolean | ((id: string) => Promise<void>) } = {}) {
   const db = openDb(":memory:");
   migrate(db);
   for (const s of seed) db.insert(schema.user).values({ id: s.id, name: `Name ${s.id}`, email: `${s.id}@example.test`, role: s.role }).run();
@@ -49,10 +49,11 @@ export function makeApp(seed: ReadonlyArray<{ id: string; role: string }> = SEED
     ttsApiKeys: [], nodeEnv: "production" as const, trustProxy: false, defaultTtsLang: "id", ttsDefaultSteps: 8, ttsVoiceAliases: {}, baseUrl: undefined,
   };
   const notified: string[] = [];
+  const custom = typeof opts.notify === "function" ? opts.notify : undefined;
   const deps = { db, sessions };
   const app = createApp({
     config, state: new ServiceState(), logger, socketIp: () => "127.0.0.1",
-    plugins: [sessionRoutes(deps), meRoutes(deps), adminRoutes({ ...deps, notifyApproved: opts.notify ? async (u) => void notified.push(u.id) : undefined })],
+    plugins: [sessionRoutes(deps), meRoutes(deps), adminRoutes({ ...deps, notifyApproved: custom ? (u) => custom(u.id) : opts.notify ? async (u) => void notified.push(u.id) : undefined })],
   });
   /** `as` = cookie (user id); `body` is sent as JSON. */
   const call = (path: string, o: { as?: string; method?: string; body?: unknown } = {}) =>

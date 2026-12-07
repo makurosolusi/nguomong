@@ -89,7 +89,7 @@ export function UsersPage() {
         ),
     },
     { id: "createdAt", header: t("users.columns.joined"), sortable: true, className: "hidden lg:table-cell", cell: (u) => <span className="text-muted-foreground tabular-nums">{date.format(u.createdAt)}</span> },
-    { id: "actions", header: t("users.columns.actions"), className: "w-32 text-right", cell: (u) => <UserRowActions user={u} actor={actor} onAction={(action, user) => (action === "approve" ? void approveNow(user) : setPending({ action, user }))} /> },
+    { id: "actions", header: t("users.columns.actions"), className: "w-32 text-right", cell: (u) => <UserRowActions user={u} actor={actor} onAction={(action, user) => (action === "approve" && !user.banned ? void approveNow(user) : setPending({ action, user }))} /> },
   ];
 
   const done = (key: "banned" | "unbanned" | "deleted" | "approved" | "rejected", name: string) => toast.success(t(`users.toast.${key}`, { name }));
@@ -98,6 +98,7 @@ export function UsersPage() {
     throw e;
   };
   const target = pending?.user;
+  /** Approving a pending (not rejected) account needs no confirmation. */
   const approveNow = async (user: AdminUser) => {
     try {
       await approve.mutateAsync({ id: user.id });
@@ -172,6 +173,18 @@ export function UsersPage() {
           if (!target) return;
           await reject.mutateAsync({ id: target.id, body }).catch(fail);
           done("rejected", target.name);
+        }}
+      />
+      <ConfirmDialog
+        open={pending?.action === "approve"}
+        onOpenChange={(open) => !open && setPending(null)}
+        title={t("users.approveAnyway.title", { name: target?.name })}
+        description={t("users.approveAnyway.description")}
+        confirmLabel={t("users.approveAnyway.confirm")}
+        onConfirm={async () => {
+          if (!target) return;
+          await approve.mutateAsync({ id: target.id }).catch(fail);
+          done("approved", target.name);
         }}
       />
       <ConfirmDialog

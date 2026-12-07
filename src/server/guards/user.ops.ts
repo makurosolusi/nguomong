@@ -88,14 +88,19 @@ export function unbanUser(db: AppDb, by: Actor, userId: string): void {
   });
 }
 
-/** Approves a pending account. Idempotent: returns `changed: false` (and writes no audit row) when it was already approved. */
+/**
+ * Approves a pending account. A rejected account (pending and banned) is re-admitted: the ban is lifted in the same transaction.
+ * Idempotent: returns `changed: false` (and writes no audit row) when it was already approved.
+ */
 export function approveUser(db: AppDb, by: Actor, userId: string): { email: string; name: string; changed: boolean } {
   return db.transaction((tx) => {
-    const target = tx.select({ email: user.email, name: user.name, approvalStatus: user.approvalStatus }).from(user).where(eq(user.id, userId)).get();
+    const target = tx.select({ email: user.email, name: user.name, approvalStatus: user.approvalStatus, banned: user.banned }).from(user).where(eq(user.id, userId)).get();
     if (!target) throw notFound();
     if (target.approvalStatus !== "pending") return { email: target.email, name: target.name, changed: false };
-    tx.update(user).set({ approvalStatus: "approved", approvedAt: new Date(), approvedBy: by.userId }).where(eq(user.id, userId)).run();
-    record(tx, by, "user.approve", userId);
+    const wasRejected = target.banned === true;
+    const lift = wasRejected ? { banned: false, banReason: null, banExpires: null } : {};
+    tx.update(user).set({ approvalStatus: "approved", approvedAt: new Date(), approvedBy: by.userId, ...lift }).where(eq(user.id, userId)).run();
+    record(tx, by, "user.approve", userId, wasRejected ? { wasRejected: true } : {});
     return { email: target.email, name: target.name, changed: true };
   });
 }
@@ -103,8 +108,9 @@ export function approveUser(db: AppDb, by: Actor, userId: string): { email: stri
 /** Rejects a pending account: bans it with the reason (shown to admins) and revokes its sessions; it stays `pending`. */
 export function rejectUser(db: AppDb, by: Actor, userId: string, reason?: string): void {
   db.transaction((tx) => {
-    const target = tx.select({ approvalStatus: user.approvalStatus }).from(user).where(eq(user.id, userId)).get();
+    const target = tx.select({ approvalStatus: user.approvalStatus, banned: user.banned }).from(user).where(eq(user.id, userId)).get();
     if (!target) throw notFound();
+    if (target.approvalStatus === "pending" && target.banned === true) throw new ApiError(409, "invalid_request_error", "already_rejected", "This account was already rejected.");
     if (target.approvalStatus !== "pending") throw new ApiError(409, "invalid_request_error", "not_pending", "Only a pending account can be rejected.");
     tx.update(user).set({ banned: true, banReason: reason ?? null, banExpires: null }).where(eq(user.id, userId)).run();
     tx.delete(session).where(eq(session.userId, userId)).run();

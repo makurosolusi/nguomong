@@ -60,7 +60,8 @@ export const adminRoutes = ({ db, sessions, notifyApproved }: AdminRouteDeps): A
     .post("/api/admin/users/:id/approve", async ({ request, params }) => {
       const by = await manage(request, params.id, "approve");
       const res = approveUser(db, by, params.id);
-      if (res.changed) await notifyApproved?.({ id: params.id, email: res.email, name: res.name }, request);
+      // Fire and forget: a slow SMTP server must not hold the admin's request. Mailer.send never throws; the catch covers the notifier's own setup.
+      if (res.changed) void Promise.resolve(notifyApproved?.({ id: params.id, email: res.email, name: res.name }, request)).catch((e: unknown) => ctx.logger.error("approval notification failed", { userId: params.id, error: e instanceof Error ? e.name : "unknown" }));
       return jsonResponse({ ok: true });
     })
     .post("/api/admin/users/:id/reject", async ({ request, params }) => {

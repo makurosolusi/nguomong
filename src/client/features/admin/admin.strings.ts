@@ -49,7 +49,7 @@ registerStrings("admin", {
       filters: { role: "Role", status: "Status", banned: "Banned", active: "Active" },
       tabs: { all: "All users", pending: "Pending approval", pendingCount: "{{count}} waiting for approval" },
       status: { pending: "Pending approval", rejected: "Rejected", active: "Active", banned: "Banned", until: "Banned until {{date}}", forever: "Banned, no end date", reason: "Reason: {{reason}}" },
-      actions: { approve: "Approve", reject: "Reject", ban: "Ban", unban: "Unban", delete: "Delete", for: "{{action}}: {{name}}" },
+      actions: { approve: "Approve", approveAnyway: "Approve anyway", reject: "Reject", ban: "Ban", unban: "Unban", delete: "Delete", for: "{{action}}: {{name}}" },
       why: {
         self: "You cannot do this to your own account.",
         elevated: "Admins can only manage regular users. Ask a Developer.",
@@ -58,6 +58,11 @@ registerStrings("admin", {
         notPending: "This account is not waiting for approval.",
       },
       empty: { title: "No users yet", hint: "Create the first account to get started.", pendingTitle: "Nobody is waiting", pendingHint: "New sign-ups that need approval show up here." },
+      approveAnyway: {
+        title: "Approve {{name}} anyway?",
+        description: "This account was rejected. Approving it lifts the ban and lets them use the app.",
+        confirm: "Approve anyway",
+      },
       reject: {
         title: "Reject {{name}}?",
         description: "They are signed out and cannot use the account. You can still approve or unban them later.",
@@ -167,7 +172,7 @@ registerStrings("admin", {
       filters: { role: "Peran", status: "Status", banned: "Diblokir", active: "Aktif" },
       tabs: { all: "Semua pengguna", pending: "Menunggu persetujuan", pendingCount: "{{count}} menunggu persetujuan" },
       status: { pending: "Menunggu persetujuan", rejected: "Ditolak", active: "Aktif", banned: "Diblokir", until: "Diblokir sampai {{date}}", forever: "Diblokir, tanpa batas waktu", reason: "Alasan: {{reason}}" },
-      actions: { approve: "Setujui", reject: "Tolak", ban: "Blokir", unban: "Buka blokir", delete: "Hapus", for: "{{action}}: {{name}}" },
+      actions: { approve: "Setujui", approveAnyway: "Tetap setujui", reject: "Tolak", ban: "Blokir", unban: "Buka blokir", delete: "Hapus", for: "{{action}}: {{name}}" },
       why: {
         self: "Kamu tidak bisa melakukan ini pada akunmu sendiri.",
         elevated: "Admin hanya bisa mengelola pengguna biasa. Minta bantuan Developer.",
@@ -176,6 +181,11 @@ registerStrings("admin", {
         notPending: "Akun ini tidak sedang menunggu persetujuan.",
       },
       empty: { title: "Belum ada pengguna", hint: "Buat akun pertama untuk memulai.", pendingTitle: "Tidak ada yang menunggu", pendingHint: "Pendaftar baru yang perlu disetujui muncul di sini." },
+      approveAnyway: {
+        title: "Tetap setujui {{name}}?",
+        description: "Akun ini sudah ditolak. Menyetujuinya mencabut blokir dan mengizinkannya memakai aplikasi.",
+        confirm: "Tetap setujui",
+      },
       reject: {
         title: "Tolak {{name}}?",
         description: "Pengguna dikeluarkan dan tidak bisa memakai akun ini. Kamu masih bisa menyetujui atau membuka blokirnya nanti.",

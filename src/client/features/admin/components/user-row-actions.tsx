@@ -22,7 +22,8 @@ export function UserRowActions({ user, actor, onAction }: Props) {
 
   const button = (action: RowAction, Icon: LucideIcon, danger: boolean) => {
     const verdict = verdicts[action];
-    const label = t("users.actions.for", { action: t(`users.actions.${action}`), name: user.name });
+    const actionKey = action === "approve" && user.banned ? "approveAnyway" : action; // a rejected account is re-admitted, which is a heavier step
+    const label = t("users.actions.for", { action: t(`users.actions.${actionKey}`), name: user.name });
     const reason = verdict.allowed ? null : t(`users.why.${verdict.reason}`);
     return (
       <Tooltip>
@@ -40,7 +41,7 @@ export function UserRowActions({ user, actor, onAction }: Props) {
             <Icon className="size-4" aria-hidden="true" />
           </button>
         </TooltipTrigger>
-        <TooltipContent>{reason ?? t(`users.actions.${action}`)}</TooltipContent>
+        <TooltipContent>{reason ?? t(`users.actions.${actionKey}`)}</TooltipContent>
       </Tooltip>
     );
   };

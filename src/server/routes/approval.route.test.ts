@@ -63,6 +63,33 @@ describe("approve and reject", () => {
     expect(t.notified).toEqual(["usr"]);
   });
 
+  test("the approval email never blocks the response", async () => {
+    const t = makeApp(undefined, { notify: () => new Promise<void>(() => {}) });
+    hold(t, "usr");
+    expect((await post(t, "/api/admin/users/usr/approve", "adm")).status).toBe(200);
+  });
+
+  test("approving a rejected account re-admits it: ban lifted, audit says wasRejected", async () => {
+    const t = makeApp();
+    hold(t, "usr");
+    await post(t, "/api/admin/users/usr/reject", "adm", { reason: "nope" });
+    expect((await post(t, "/api/admin/users/usr/approve", "adm")).status).toBe(200);
+    expect(row(t, "usr")).toMatchObject({ approvalStatus: "approved", banned: false, banReason: null, banExpires: null });
+    expect(t.audits().map((a) => a.action)).toEqual(["user.reject", "user.approve"]);
+    expect(JSON.parse(t.audits()[1]?.data_json ?? "{}")).toMatchObject({ wasRejected: true });
+  });
+
+  test("rejecting twice is 409 already_rejected with no overwrite and no extra audit row", async () => {
+    const t = makeApp();
+    hold(t, "usr");
+    await post(t, "/api/admin/users/usr/reject", "adm", { reason: "first" });
+    const again = await post(t, "/api/admin/users/usr/reject", "adm", { reason: "second" });
+    expect(again.status).toBe(409);
+    expect(await code(again)).toBe("already_rejected");
+    expect(row(t, "usr")?.banReason).toBe("first");
+    expect(t.audits()).toHaveLength(1);
+  });
+
   test("reject bans with the reason, keeps the account pending and audits user.reject", async () => {
     const t = makeApp();
     hold(t, "usr");

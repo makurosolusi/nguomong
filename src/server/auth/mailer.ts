@@ -43,7 +43,9 @@ export function createMailer(cfg: SmtpConfig, logger: Logger, createTransport: (
       try {
         await transport.sendMail({ from, to: m.to, subject: m.subject, text: `${m.subject}\n\n${m.url}\n` });
       } catch (e) {
-        logger.error("failed to send email", { kind: m.kind, userId: m.userId, error: e instanceof Error ? e.message : String(e) });
+        // Only codes: an SMTP error message can echo the recipient address.
+        const { code, responseCode } = e as { code?: unknown; responseCode?: unknown };
+        logger.error("failed to send email", { kind: m.kind, userId: m.userId, code, responseCode });
       }
     },
   };

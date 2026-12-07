@@ -37,6 +37,7 @@ describe("pending approval", () => {
     expect(rowVerdicts(admin, waiting).approve).toEqual({ allowed: true });
     expect(rowVerdicts(admin, waiting).reject).toEqual({ allowed: true });
     expect(rowVerdicts(admin, { ...waiting, approvalStatus: "approved" }).approve).toEqual({ allowed: false, reason: "notPending" });
+    expect(rowVerdicts(admin, { ...waiting, banned: true }).approve).toEqual({ allowed: true }); // re-admits a rejected account
     expect(rowVerdicts(admin, { ...waiting, banned: true }).reject).toEqual({ allowed: false, reason: "alreadyBanned" });
   });
 
