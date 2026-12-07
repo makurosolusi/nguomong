@@ -54,7 +54,7 @@ describe("redirect handling", () => {
   });
 
   test("a signed-in visitor of a public page is sent to the safe target", () => {
-    const session: Session = { instance: "claimed", user: { id: "u", name: "A", email: "a@b.co", role: "user" }, impersonatedBy: null };
+    const session: Session = { instance: "claimed", user: { id: "u", name: "A", email: "a@b.co", role: "user", approvalStatus: "approved" }, impersonatedBy: null };
     expect(decideAccess(session, "/login", "?redirect=%2Fkeys", { kind: "public" })).toEqual({ type: "redirect", to: "/keys" });
     expect(decideAccess(session, "/login", "?redirect=%2F%2Fevil.com", { kind: "public" }).type).toBe("redirect");
   });

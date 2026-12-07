@@ -24,6 +24,14 @@ export function RoleBadge({ role }: { role: Role }) {
   return <Badge variant={ROLE_VARIANT[role]}>{t(`role.${role}`)}</Badge>;
 }
 
+/** Account state chip: active, waiting for approval, rejected (banned while pending) or banned. */
+export function StatusBadge({ user, className }: { user: { banned: boolean; approvalStatus: "pending" | "approved" }; className?: string }) {
+  const { t } = useTranslation("admin");
+  if (user.banned) return <Badge variant="danger" className={className}>{t(user.approvalStatus === "pending" ? "users.status.rejected" : "users.status.banned")}</Badge>;
+  if (user.approvalStatus === "pending") return <Badge variant="warning" className={className}>{t("users.status.pending")}</Badge>;
+  return <Badge variant="success" className={className}>{t("users.status.active")}</Badge>;
+}
+
 /** Round initial avatar with a gradient seeded by the name, so rows are scannable. */
 export function Initial({ name }: { name: string }) {
   const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);

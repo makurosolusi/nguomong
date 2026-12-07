@@ -29,6 +29,33 @@ describe("userListQuery", () => {
   });
 });
 
+describe("pending approval", () => {
+  const admin = { id: "adm", role: "admin" as const };
+  const waiting = { id: "u", role: "user" as const, banned: false, approvalStatus: "pending" as const };
+
+  test("approve and reject are open for a waiting user, closed once approved or rejected", () => {
+    expect(rowVerdicts(admin, waiting).approve).toEqual({ allowed: true });
+    expect(rowVerdicts(admin, waiting).reject).toEqual({ allowed: true });
+    expect(rowVerdicts(admin, { ...waiting, approvalStatus: "approved" }).approve).toEqual({ allowed: false, reason: "notPending" });
+    expect(rowVerdicts(admin, { ...waiting, banned: true }).reject).toEqual({ allowed: false, reason: "alreadyBanned" });
+  });
+
+  test("an admin may not approve another admin (mirrors the server policy)", () => {
+    expect(rowVerdicts(admin, { ...waiting, id: "a2", role: "admin" }).approve).toEqual({ allowed: false, reason: "elevated" });
+    for (const action of ["approve", "reject"] as const) {
+      for (const target of ROLES) {
+        const allowed = rowVerdicts({ id: "sa", role: "super_admin" }, { ...waiting, role: target })[action].allowed;
+        expect(allowed).toBe(canManage({ id: "sa", role: "super_admin" }, { id: "u", role: target }, action));
+      }
+    }
+  });
+
+  test("the Pending tab asks the server for approval=pending", () => {
+    expect(userListQuery(tableReducer(initialTableState(), { type: "filter", id: "approval", value: "pending" }))).toEqual({ limit: "20", offset: "0", approval: "pending" });
+    expect(userListQuery(initialTableState({ filters: { approval: "nope" } }))).toEqual({ limit: "20", offset: "0" });
+  });
+});
+
 describe("ban duration mapping", () => {
   test("each preset maps to expiresInDays, forever sends none", () => {
     expect(BAN_PRESETS.map((p) => banBody(p.id, "").expiresInDays)).toEqual([1, 7, 30, undefined]);

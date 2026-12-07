@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { ApprovalStatus } from "../../shared/approval";
 import { ROLE_DEFAULT_PAGE, ROLES, type Role } from "../../shared/roles";
 import type { Session } from "../../shared/session.schema";
 import i18next, { registeredStrings } from "../i18n";
@@ -6,11 +7,34 @@ import { decideAccess, loginUrl, safeRedirect, type AccessRule, type Decision } 
 import { defineFeatureRoutes, routesForArea } from "./registry";
 import "./routes.strings";
 
-const user = (role: Role): Session["user"] => ({ id: "u1", name: "N", email: "n@x.test", role });
-const claimed = (role?: Role): Session => ({ instance: "claimed", user: role ? user(role) : null, impersonatedBy: null });
+const user = (role: Role, approvalStatus: ApprovalStatus = "approved"): Session["user"] => ({ id: "u1", name: "N", email: "n@x.test", role, approvalStatus });
+const claimed = (role?: Role, approvalStatus: ApprovalStatus = "approved"): Session => ({ instance: "claimed", user: role ? user(role, approvalStatus) : null, impersonatedBy: null });
 const redirectTo = (to: string): Decision => ({ type: "redirect", to });
 const allow: Decision = { type: "allow" };
 const auth = (min: Role): AccessRule => ({ kind: "auth", min });
+
+describe("decideAccess for an account waiting for approval", () => {
+  const pending = (role: Role = "user") => claimed(role, "pending");
+
+  test("only /profile opens; every other signed-in area redirects there and remembers the target", () => {
+    expect(decideAccess(pending(), "/profile", "", auth("user"))).toEqual(allow);
+    expect(decideAccess(pending(), "/profile", "?tab=security", auth("user"))).toEqual(allow);
+    expect(decideAccess(pending(), "/app/keys", "?a=1", auth("user"))).toEqual(redirectTo(`/profile?redirect=${encodeURIComponent("/app/keys?a=1")}`));
+    expect(decideAccess(pending("admin"), "/admin/users", "", auth("admin"))).toEqual(redirectTo(`/profile?redirect=${encodeURIComponent("/admin/users")}`));
+    expect(decideAccess(pending(), "/playground", "", auth("user"))).toEqual(redirectTo(`/profile?redirect=${encodeURIComponent("/playground")}`));
+  });
+
+  test("/ and login pages lead to /profile, keeping a safe redirect", () => {
+    expect(decideAccess(pending(), "/", "", { kind: "any" })).toEqual(redirectTo("/profile"));
+    expect(decideAccess(pending(), "/login", "", { kind: "public" })).toEqual(redirectTo("/profile"));
+    expect(decideAccess(pending(), "/login", "?redirect=%2Fapp", { kind: "public" })).toEqual(redirectTo(`/profile?redirect=${encodeURIComponent("/app")}`));
+    expect(decideAccess(pending(), "/login", "?redirect=%2F%2Fevil.test", { kind: "public" })).toEqual(redirectTo("/profile"));
+  });
+
+  test("once approved the same visitor reaches /app again", () => {
+    expect(decideAccess(claimed("user"), "/app", "", auth("user"))).toEqual(allow);
+  });
+});
 
 describe("decideAccess", () => {
   test("unclaimed instance sends every path except /setup to /setup", () => {

@@ -55,7 +55,7 @@ The binary keeps its data in `./data` next to the executable (`DATA_DIR`) and, o
 
 ## Accounts and roles
 
-Sign in with email and password, or with Google when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (the wizard can save them). Each user creates API keys at `/app/keys` (prefix `ngm_`) and sends them as `Authorization: Bearer ngm_...` to `/v1`; `TTS_API_KEYS` still works. `DISABLE_SIGNUP=true` turns off self-service sign-up.
+Sign in with email and password, or with Google when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (the wizard can save them). Each user creates API keys at `/app/keys` (prefix `ngm_`) and sends them as `Authorization: Bearer ngm_...` to `/v1`; `TTS_API_KEYS` still works. `DISABLE_SIGNUP=true` turns off self-service sign-up. With `REQUIRE_APPROVAL=true` (the default) a new sign-up can only use `/profile` until an admin approves it at `/admin/users` or with `nguomong user approve <email>`; until then `/v1` and its API keys answer 403 `account_pending`.
 
 | Role (API name) | Can |
 | --- | --- |
@@ -74,7 +74,7 @@ Run `nguomong <command> --help` (from source: `bun src/server/main.ts <command> 
 | `serve` | Start the server |
 | `setup-token [--regenerate]` | Print the setup token and claim link |
 | `claim --email <e>` or `--google <e>` | Claim the instance from the server |
-| `user list\|create\|delete\|reset-password\|set-role\|ban\|unban` | Manage accounts |
+| `user list [--pending]\|create\|approve\|delete\|reset-password\|set-role\|ban\|unban` | Manage accounts |
 | `secret rotate` | Replace the session secret; everyone is signed out |
 | `config list\|get\|set\|unset` | Read and save settings in the database |
 | `db path\|backup\|restore\|vacuum`, `migrate [status\|up]` | Database tools |

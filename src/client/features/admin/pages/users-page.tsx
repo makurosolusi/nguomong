@@ -6,25 +6,38 @@ import { toast } from "sonner";
 import type { AdminUser } from "../../../../shared/admin.schema";
 import { ConfirmDialog } from "../../../components/confirm-dialog";
 import { DataTable, type Column } from "../../../components/data-table";
-import { Badge, Button, initialTableState, tableReducer } from "../../../components/ui";
+import { Badge, Button, initialTableState, tableReducer, Tabs, TabsList, TabsTrigger } from "../../../components/ui";
 import { BanDialog } from "../components/ban-dialog";
 import { CreateUserDialog } from "../components/create-user-dialog";
+import { RejectDialog } from "../components/reject-dialog";
 import { useActor } from "../components/admin-layout";
-import { Initial, PageHeader, RoleBadge } from "../components/page-bits";
+import { Initial, PageHeader, RoleBadge, StatusBadge } from "../components/page-bits";
 import { UserRowActions } from "../components/user-row-actions";
-import { useAdminUsers, useBanUser, useCreateUser, useDeleteUser, useUnbanUser } from "../lib/admin-queries";
+import { useAdminStats, useAdminUsers, useApproveUser, useBanUser, useCreateUser, useDeleteUser, useRejectUser, useUnbanUser } from "../lib/admin-queries";
 import type { RowAction } from "../lib/user-policy";
 import { userListQuery } from "../lib/user-query";
 import "../admin.strings";
 
 type Pending = { action: RowAction; user: AdminUser } | null;
+const PENDING_TAB = "pending";
+const ALL_TAB = "all";
 
-/** `/admin/users`: searchable, filterable, sortable user table with ban / unban / delete and account creation. */
+/** `/admin/users`: searchable, filterable, sortable user table with approve / reject, ban / unban / delete and account creation. */
 export function UsersPage() {
   const { t, i18n } = useTranslation("admin");
   const actor = useActor();
   const [params] = useSearchParams();
-  const [state, dispatch] = useReducer(tableReducer, params.get("banned") === "true", (banned) => initialTableState(banned ? { filters: { banned: "true" } } : {}));
+  const [state, dispatch] = useReducer(tableReducer, params, (p) => {
+    const filters: Record<string, string> = {};
+    if (p.get("banned") === "true") filters.banned = "true";
+    if (p.get("approval") === PENDING_TAB) filters.approval = PENDING_TAB;
+    return initialTableState({ filters });
+  });
+  const stats = useAdminStats();
+  const waiting = stats.data?.pendingCount ?? 0;
+  const tab = state.filters.approval === PENDING_TAB ? PENDING_TAB : ALL_TAB;
+  const approve = useApproveUser();
+  const reject = useRejectUser();
   const query = useAdminUsers(userListQuery(state));
   const ban = useBanUser();
   const unban = useUnbanUser();
@@ -50,7 +63,10 @@ export function UsersPage() {
               {u.id === actor.id && <Badge variant="accent">{t("users.you")}</Badge>}
             </span>
             <span className="truncate text-xs text-muted-foreground md:hidden">{u.email}</span>
-            <span className="mt-1 flex flex-wrap gap-1 sm:hidden">{u.role !== "user" && <RoleBadge role={u.role} />}{u.banned && <Badge variant="danger">{t("users.status.banned")}</Badge>}</span>
+            <span className="mt-1 flex flex-wrap gap-1 sm:hidden">
+              {u.role !== "user" && <RoleBadge role={u.role} />}
+              <StatusBadge user={u} />
+            </span>
           </div>
         </div>
       ),
@@ -65,23 +81,31 @@ export function UsersPage() {
       cell: (u) =>
         u.banned ? (
           <div className="grid gap-0.5" title={u.banReason ? t("users.status.reason", { reason: u.banReason }) : undefined}>
-            <Badge variant="danger" className="w-fit">{t("users.status.banned")}</Badge>
-            <span className="text-xs text-muted-foreground">{u.banExpires ? t("users.status.until", { date: date.format(u.banExpires) }) : t("users.status.forever")}</span>
+            <StatusBadge user={u} className="w-fit" />
+            {u.approvalStatus !== "pending" && <span className="text-xs text-muted-foreground">{u.banExpires ? t("users.status.until", { date: date.format(u.banExpires) }) : t("users.status.forever")}</span>}
           </div>
         ) : (
-          <Badge variant="success">{t("users.status.active")}</Badge>
+          <StatusBadge user={u} />
         ),
     },
     { id: "createdAt", header: t("users.columns.joined"), sortable: true, className: "hidden lg:table-cell", cell: (u) => <span className="text-muted-foreground tabular-nums">{date.format(u.createdAt)}</span> },
-    { id: "actions", header: t("users.columns.actions"), className: "w-24 text-right", cell: (u) => <UserRowActions user={u} actor={actor} onAction={(action, user) => setPending({ action, user })} /> },
+    { id: "actions", header: t("users.columns.actions"), className: "w-32 text-right", cell: (u) => <UserRowActions user={u} actor={actor} onAction={(action, user) => (action === "approve" ? void approveNow(user) : setPending({ action, user }))} /> },
   ];
 
-  const done = (key: "banned" | "unbanned" | "deleted", name: string) => toast.success(t(`users.toast.${key}`, { name }));
+  const done = (key: "banned" | "unbanned" | "deleted" | "approved" | "rejected", name: string) => toast.success(t(`users.toast.${key}`, { name }));
   const fail = (e: unknown) => {
     toast.error(t("users.toast.failed", { message: e instanceof Error ? e.message : String(e) }));
     throw e;
   };
   const target = pending?.user;
+  const approveNow = async (user: AdminUser) => {
+    try {
+      await approve.mutateAsync({ id: user.id });
+      done("approved", user.name);
+    } catch (e) {
+      toast.error(t("users.toast.failed", { message: e instanceof Error ? e.message : String(e) }));
+    }
+  };
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 sm:p-6">
@@ -95,6 +119,20 @@ export function UsersPage() {
           </Button>
         }
       />
+
+      <Tabs value={tab} onValueChange={(v) => dispatch({ type: "filter", id: "approval", value: v === PENDING_TAB ? PENDING_TAB : null })}>
+        <TabsList>
+          <TabsTrigger value={ALL_TAB}>{t("users.tabs.all")}</TabsTrigger>
+          <TabsTrigger value={PENDING_TAB} className="gap-2">
+            {t("users.tabs.pending")}
+            {waiting > 0 && (
+              <span aria-label={t("users.tabs.pendingCount", { count: waiting })} className="grid min-w-5 place-items-center rounded-full bg-warning px-1.5 text-[0.68rem] font-semibold text-warning-foreground tabular-nums">
+                {waiting}
+              </span>
+            )}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <DataTable
         columns={columns}
@@ -112,8 +150,8 @@ export function UsersPage() {
         empty={
           <div className="grid justify-items-center gap-2">
             <UsersRound className="size-8 text-muted-foreground" aria-hidden="true" />
-            <p className="font-medium">{t("users.empty.title")}</p>
-            <p className="text-sm text-muted-foreground">{t("users.empty.hint")}</p>
+            <p className="font-medium">{tab === PENDING_TAB ? t("users.empty.pendingTitle") : t("users.empty.title")}</p>
+            <p className="text-sm text-muted-foreground">{tab === PENDING_TAB ? t("users.empty.pendingHint") : t("users.empty.hint")}</p>
           </div>
         }
       />
@@ -125,6 +163,15 @@ export function UsersPage() {
           if (!target) return;
           await ban.mutateAsync({ id: target.id, body }).catch(fail);
           done("banned", target.name);
+        }}
+      />
+      <RejectDialog
+        name={pending?.action === "reject" ? (target?.name ?? null) : null}
+        onClose={() => setPending(null)}
+        onConfirm={async (body) => {
+          if (!target) return;
+          await reject.mutateAsync({ id: target.id, body }).catch(fail);
+          done("rejected", target.name);
         }}
       />
       <ConfirmDialog

@@ -13,6 +13,7 @@ import { navFor } from "../components/shell/nav.config";
 import type { SessionProvider } from "../components/shell/session";
 import "../components/shell/shell.strings";
 import { SidebarNav } from "../components/shell/sidebar-nav";
+import { usePendingBadges } from "../components/shell/use-pending-badges";
 import { useSidebarCollapsed } from "../components/shell/sidebar-state";
 import { ThemeToggle } from "../components/shell/theme-toggle";
 import { UserMenu } from "../components/shell/user-menu";
@@ -28,7 +29,8 @@ export function AppShell({ session }: { session: SessionProvider }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
-  const groups = useMemo(() => navFor(session.user.role), [session.user.role]);
+  const groups = useMemo(() => navFor(session.user.role, session.user.approvalStatus), [session.user.role, session.user.approvalStatus]);
+  const badges = usePendingBadges(session.user);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
   // Move focus to the page on route change so keyboard and screen-reader users start at the new content.
@@ -69,7 +71,7 @@ export function AppShell({ session }: { session: SessionProvider }) {
             <Brand compact={collapsed} />
           </div>
           <div className="flex-1 overflow-y-auto px-3 py-2">
-            <SidebarNav groups={groups} pathname={pathname} collapsed={collapsed} />
+            <SidebarNav groups={groups} pathname={pathname} collapsed={collapsed} badges={badges} />
           </div>
           <div className={clsx("flex p-3", collapsed && "justify-center")}>
             <button type="button" onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")} title={collapsed ? t("sidebar.expand") : t("sidebar.collapse")} className="icon-btn">
@@ -95,7 +97,7 @@ export function AppShell({ session }: { session: SessionProvider }) {
                     </Dialog.Close>
                   </div>
                   <div className="flex-1 overflow-y-auto px-3 py-2">
-                    <SidebarNav groups={groups} pathname={pathname} onNavigate={() => setSheetOpen(false)} />
+                    <SidebarNav groups={groups} pathname={pathname} badges={badges} onNavigate={() => setSheetOpen(false)} />
                   </div>
                   <div className="border-t border-border p-3 sm:hidden">
                     <ThemeToggle className="w-fit" />
