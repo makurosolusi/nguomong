@@ -123,7 +123,7 @@ export function UsersPage() {
       <Tabs value={tab} onValueChange={(v) => dispatch({ type: "filter", id: "approval", value: v === PENDING_TAB ? PENDING_TAB : null })}>
         <TabsList>
           <TabsTrigger value={ALL_TAB}>{t("users.tabs.all")}</TabsTrigger>
-          <TabsTrigger value={PENDING_TAB} className="gap-2">
+          <TabsTrigger value={PENDING_TAB} className="inline-flex items-center gap-2">
             {t("users.tabs.pending")}
             {waiting > 0 && (
               <span aria-label={t("users.tabs.pendingCount", { count: waiting })} className="grid min-w-5 place-items-center rounded-full bg-warning px-1.5 text-[0.68rem] font-semibold text-warning-foreground tabular-nums">
