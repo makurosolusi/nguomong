@@ -126,7 +126,7 @@ describe("google hot reload", () => {
   test("watch() rebuilds on a ConfigRuntime reload of GOOGLE_* settings", async () => {
     const { holder } = setup();
     const store = memorySettingsStore();
-    const rt = new ConfigRuntime({ flags: {}, env: { BASE_URL: BASE } });
+    const rt = new ConfigRuntime({ flags: { autoEnvFile: false }, env: { BASE_URL: BASE } });
     await rt.withSettings(store);
     holder.watch(rt);
     await store.set("GOOGLE_CLIENT_ID", "cid");
