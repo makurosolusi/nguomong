@@ -1,5 +1,6 @@
-import { AudioLines, BarChart3, Ban, RefreshCw, Type, Users, Waves } from "lucide-react";
+import { AudioLines, BarChart3, Ban, RefreshCw, Type, UserCheck, Users, Waves } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { Button, cn } from "../../../components/ui";
 import { PageHeader, LoadError } from "../components/page-bits";
 import { QuickLink, RoleSplit, Tile, TileSkeleton, TrendFooter } from "../components/kpi-tiles";
@@ -33,13 +34,21 @@ export function OverviewPage() {
       ) : (
         <section aria-label={t("overview.title")} aria-busy={isPending} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
           {!data ? (
-            Array.from({ length: 5 }, (_, i) => <TileSkeleton key={i} className={i < 2 ? "xl:col-span-3" : "xl:col-span-2"} />)
+            Array.from({ length: 6 }, (_, i) => <TileSkeleton key={i} className="xl:col-span-2" />)
           ) : (
             <>
-              <Tile icon={Users} label={t("overview.kpi.users")} value={nf.format(data.users.total)} className="xl:col-span-3">
+              <Tile icon={Users} label={t("overview.kpi.users")} value={nf.format(data.users.total)} className="xl:col-span-2">
                 <RoleSplit stats={data.users} />
               </Tile>
-              <Tile icon={Ban} label={t("overview.kpi.banned")} value={nf.format(data.users.banned)} className="xl:col-span-3">
+              <Tile icon={UserCheck} label={t("overview.kpi.pending")} value={nf.format(data.pendingCount)} className="xl:col-span-2">
+                <p className="text-xs text-muted-foreground">{data.pendingCount === 0 ? t("overview.kpi.pendingNone") : t("overview.kpi.pendingHint")}</p>
+                {data.pendingCount > 0 && (
+                  <Link to="/admin/users?approval=pending" className="w-fit rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                    {t("overview.kpi.pendingReview")}
+                  </Link>
+                )}
+              </Tile>
+              <Tile icon={Ban} label={t("overview.kpi.banned")} value={nf.format(data.users.banned)} className="xl:col-span-2">
                 <div className="h-2 overflow-hidden rounded-full bg-border" role="img" aria-label={t("overview.kpi.banned")}>
                   <div className="h-full rounded-full bg-destructive transition-[width] duration-500 ease-out" style={{ width: `${share(data.users.banned, data.users.total) * 100}%` }} />
                 </div>

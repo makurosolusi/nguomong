@@ -28,6 +28,11 @@ export const AUTH_DEFS: ConfigDef[] = [
     schema: z.stringbool(), expect: "boolean", default: () => false, description: "Refuse new self-service sign-ups.",
   },
   {
+    ...flagOff, key: "requireApproval", env: "REQUIRE_APPROVAL", type: "boolean", restartRequired: false,
+    schema: z.stringbool(), expect: "boolean", default: () => true,
+    description: "New sign-ups wait for an admin to approve them. Turning it off does not approve accounts already waiting.",
+  },
+  {
     ...flagOff, key: "rateLimitEnabled", env: "RATE_LIMIT_ENABLED", type: "boolean", restartRequired: false,
     schema: z.stringbool(), expect: "boolean", default: () => true, description: "Rate limit auth and /v1 requests.",
   },

@@ -19,7 +19,10 @@ export const docsRoute: AppPlugin = (app: AnyElysia, ctx) => {
   app
     .onRequest(async ({ request }) => {
       if (!inDocs(request)) return;
-      if (loopbackOpen(request, ctx) || (await ctx.auth?.sessionFromRequest(request))) return;
+      if (loopbackOpen(request, ctx)) return;
+      const s = await ctx.auth?.sessionFromRequest(request);
+      if (s?.pending) throw ApiError.accountPending();
+      if (s) return;
       throw ApiError.unauthorized("Sign in to read the API docs.");
     })
     .onAfterHandle(({ request, set }) => {

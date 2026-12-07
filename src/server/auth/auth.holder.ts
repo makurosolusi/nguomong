@@ -3,6 +3,7 @@ import type { AppPlugin } from "../app";
 import type { AppConfig, ConfigRuntime } from "../config";
 import type { AppDb } from "../db";
 import type { Logger } from "../logger";
+import { ApiError, errorResponse } from "../http/errors";
 import { canonicalOrigin, effectiveBaseUrl } from "../http/base-url";
 import { ipOf } from "../routes/context";
 import { buildAuth, CLIENT_IP_HEADER, type Auth, type AuthBuildConfig, type AuthBuildDeps } from "./auth.build";
@@ -11,9 +12,11 @@ import { createMailer, type Mailer, type SmtpConfig } from "./mailer";
 
 export const AUTH_BASE_PATH = "/api/auth";
 const ADMIN_PREFIX = `${AUTH_BASE_PATH}/admin/`;
+/** API-key management is a feature, so it is closed to pending accounts (profile, password, sessions and sign-out stay open). */
+const API_KEY_PATH = new RegExp(`^${AUTH_BASE_PATH}/api-key(/|$)`);
 /** Config keys whose change needs a new better-auth instance (providers, origins, signup policy, mail transport, rate limit toggle). */
 export const AUTH_CONFIG_KEYS: ReadonlySet<keyof AppConfig> = new Set([
-  "googleClientId", "googleClientSecret", "baseUrl", "trustProxy", "trustedOrigins", "disableSignup", "rateLimitEnabled",
+  "googleClientId", "googleClientSecret", "baseUrl", "trustProxy", "trustedOrigins", "disableSignup", "requireApproval", "rateLimitEnabled",
   "smtpHost", "smtpPort", "smtpUser", "smtpPass", "smtpFrom",
 ]);
 /** Client-supplied address headers; better-auth would trust them, so none may reach it. */
@@ -45,6 +48,11 @@ export class AuthHolder {
     return this.auth;
   }
 
+  /** The live mailer (swapped on SMTP changes), for notifications sent outside better-auth. */
+  get mailer(): Mailer {
+    return this.mail;
+  }
+
   /** False when SMTP is not configured (mails are logged); the /dev notice reads this. */
   get smtpConfigured(): boolean {
     return this.mail.smtpConfigured;
@@ -68,6 +76,7 @@ export class AuthHolder {
     if (new URL(req.url).pathname.startsWith(ADMIN_PREFIX)) return new Response("Not found", { status: 404 });
     const blocked = await this.claim.allowAuthRequest(req);
     if (blocked) return blocked;
+    if (API_KEY_PATH.test(new URL(req.url).pathname) && (await this.isPending(req))) return errorResponse(ApiError.accountPending());
     const headers = new Headers(req.headers);
     for (const h of SPOOFABLE_HEADERS) headers.delete(h);
     headers.set(CLIENT_IP_HEADER, ip ?? "unknown");
@@ -79,6 +88,12 @@ export class AuthHolder {
     const safe = new Request(target, new Request(req, { headers }));
     const auth = this.auth;
     return this.claim.runInClaimContext(safe, () => auth.handler(safe));
+  }
+
+  /** True when the cookie session belongs to an account that is still waiting for approval. */
+  private async isPending(req: Request): Promise<boolean> {
+    const s = await this.auth.api.getSession({ headers: req.headers });
+    return (s?.user as { approvalStatus?: string | null } | undefined)?.approvalStatus === "pending";
   }
 
   private build(cfg: AuthHolderConfig): { auth: Auth; mailer: Mailer } {

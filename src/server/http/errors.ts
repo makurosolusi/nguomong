@@ -1,3 +1,5 @@
+import { ACCOUNT_PENDING_CODE } from "../../shared/approval";
+
 export type ErrorType = "invalid_request_error" | "rate_limit_error" | "server_error";
 
 /** An error that maps to an OpenAI-shaped JSON response. */
@@ -21,6 +23,9 @@ export class ApiError extends Error {
   }
   static rateLimited(retryAfterSec: number): ApiError {
     return new ApiError(429, "rate_limit_error", "rate_limit_exceeded", "Rate limit exceeded. Slow down and retry.", null, { "Retry-After": String(retryAfterSec) });
+  }
+  static accountPending(): ApiError {
+    return new ApiError(403, "invalid_request_error", ACCOUNT_PENDING_CODE, "Your account is waiting for approval by an administrator.");
   }
   static busy(retryAfterSec: number): ApiError {
     return new ApiError(429, "server_error", "server_busy", "The synthesis queue is full. Retry shortly.", null, { "Retry-After": String(retryAfterSec) });

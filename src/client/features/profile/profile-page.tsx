@@ -6,6 +6,7 @@ import { SHELL_ROUTE_ID } from "../../routes/shell-route";
 import { AccountsTab } from "./accounts-tab";
 import { DangerTab } from "./danger-tab";
 import { PasswordForm } from "./password-form";
+import { PendingBanner } from "./pending-banner";
 import { ProfileTab } from "./profile-tab";
 import "./profile.strings";
 import { SessionsPanel } from "./sessions-panel";
@@ -30,6 +31,7 @@ export function ProfilePage() {
         <h1 className="font-display text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </header>
+      {user.approvalStatus === "pending" && <PendingBanner />}
       <Tabs className="min-w-0" value={tab} onValueChange={(v) => setParams(v === "profile" ? {} : { tab: v }, { replace: true })}>
         <TabsList className="max-w-full overflow-x-auto">
           {TABS.map((id) => (

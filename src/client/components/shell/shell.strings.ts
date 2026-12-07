@@ -18,6 +18,7 @@ const en: Strings = {
     auditLog: "Audit log",
     logs: "Logs",
     apiDocs: "API docs",
+    pendingCount: "{{count}} waiting for approval",
   },
   crumb: {
     app: "App",
@@ -69,6 +70,7 @@ const id: Strings = {
     auditLog: "Log audit",
     logs: "Log",
     apiDocs: "Dokumentasi API",
+    pendingCount: "{{count}} menunggu persetujuan",
   },
   crumb: {
     app: "Aplikasi",

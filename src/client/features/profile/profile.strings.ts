@@ -5,6 +5,16 @@ registerStrings("profile", {
   en: {
     title: "Your account",
     subtitle: "Manage how you look, sign in and stay safe.",
+    pending: {
+      title: "Your account is waiting for approval by an administrator",
+      status: "Status:",
+      statusValue: "Pending approval",
+      body: "You can update your profile and security settings meanwhile. The rest of the app opens as soon as an administrator approves you.",
+      check: "Check again",
+      stillWaiting: "Still waiting for approval.",
+      approved: "Your account was approved. Welcome!",
+      checkFailed: "Could not check your status: {{message}}",
+    },
     tabs: { profile: "Profile", security: "Security", accounts: "Connected accounts", danger: "Danger zone" },
     profile: {
       title: "Profile",
@@ -100,6 +110,16 @@ registerStrings("profile", {
   id: {
     title: "Akunmu",
     subtitle: "Atur tampilan, cara masuk, dan keamananmu.",
+    pending: {
+      title: "Akunmu sedang menunggu persetujuan administrator",
+      status: "Status:",
+      statusValue: "Menunggu persetujuan",
+      body: "Sementara itu kamu bisa memperbarui profil dan pengaturan keamanan. Bagian aplikasi lainnya terbuka begitu administrator menyetujuimu.",
+      check: "Periksa lagi",
+      stillWaiting: "Masih menunggu persetujuan.",
+      approved: "Akunmu sudah disetujui. Selamat datang!",
+      checkFailed: "Status tidak bisa diperiksa: {{message}}",
+    },
     tabs: { profile: "Profil", security: "Keamanan", accounts: "Akun terhubung", danger: "Zona berbahaya" },
     profile: {
       title: "Profil",

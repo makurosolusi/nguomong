@@ -67,7 +67,7 @@ export class FakeEngine implements SpeechEngine {
 export class FakeAuth implements AuthLookup {
   keys = new Map<string, Awaited<ReturnType<AuthLookup["verifyApiKey"]>>>();
   /** cookie header value -> session */
-  sessions = new Map<string, { userId: string; role: string; banned: boolean }>();
+  sessions = new Map<string, { userId: string; role: string; banned: boolean; pending?: boolean }>();
 
   async verifyApiKey(key: string) {
     return this.keys.get(key) ?? null;

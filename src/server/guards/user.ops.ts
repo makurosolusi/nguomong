@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import type { Role } from "../../shared/roles";
+import { hasRole, type Role } from "../../shared/roles";
 import { audit, type AuditAction } from "../audit";
 import type { AppDb } from "../db";
 import { account, apikey, session, user } from "../db/schema";
@@ -35,7 +35,7 @@ export async function createUser(db: AppDb, by: Actor, input: { email: string; n
   const id = crypto.randomUUID();
   return db.transaction((tx) => {
     if (findUserByEmail(tx, email)) throw new ApiError(409, "invalid_request_error", "email_taken", "An account with this email already exists.");
-    tx.insert(user).values({ id, name: input.name, email, emailVerified: true, role: input.role }).run();
+    tx.insert(user).values({ id, name: input.name, email, emailVerified: true, role: input.role, approvalStatus: "approved" }).run();
     tx.insert(account).values({ id: crypto.randomUUID(), accountId: id, providerId: CREDENTIAL_PROVIDER, userId: id, password }).run();
     record(tx, by, "user.create", id, { role: input.role });
     return { id, email, name: input.name, role: input.role };
@@ -61,7 +61,9 @@ export function setUserRole(db: AppDb, by: Actor, userId: string, role: Role): v
     const target = tx.select({ role: user.role }).from(user).where(eq(user.id, userId)).get();
     if (!target) throw notFound();
     if (role !== "super_admin") assertNotLastSuperAdmin(tx, userId);
-    tx.update(user).set({ role }).where(eq(user.id, userId)).run();
+    // An admin account is never held back by approval, so promoting a pending account approves it.
+    const approve = hasRole(role, "admin") ? { approvalStatus: "approved", approvedAt: new Date(), approvedBy: by.userId } : {};
+    tx.update(user).set({ role, ...approve }).where(eq(user.id, userId)).run();
     record(tx, by, "user.role_change", userId, { from: target.role ?? "user", to: role });
   });
 }
@@ -83,6 +85,36 @@ export function unbanUser(db: AppDb, by: Actor, userId: string): void {
     if (!tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).get()) throw notFound();
     tx.update(user).set({ banned: false, banReason: null, banExpires: null }).where(eq(user.id, userId)).run();
     record(tx, by, "user.unban", userId);
+  });
+}
+
+/**
+ * Approves a pending account. A rejected account (pending and banned) is re-admitted: the ban is lifted in the same transaction.
+ * Idempotent: returns `changed: false` (and writes no audit row) when it was already approved.
+ */
+export function approveUser(db: AppDb, by: Actor, userId: string): { email: string; name: string; changed: boolean } {
+  return db.transaction((tx) => {
+    const target = tx.select({ email: user.email, name: user.name, approvalStatus: user.approvalStatus, banned: user.banned }).from(user).where(eq(user.id, userId)).get();
+    if (!target) throw notFound();
+    if (target.approvalStatus !== "pending") return { email: target.email, name: target.name, changed: false };
+    const wasRejected = target.banned === true;
+    const lift = wasRejected ? { banned: false, banReason: null, banExpires: null } : {};
+    tx.update(user).set({ approvalStatus: "approved", approvedAt: new Date(), approvedBy: by.userId, ...lift }).where(eq(user.id, userId)).run();
+    record(tx, by, "user.approve", userId, wasRejected ? { wasRejected: true } : {});
+    return { email: target.email, name: target.name, changed: true };
+  });
+}
+
+/** Rejects a pending account: bans it with the reason (shown to admins) and revokes its sessions; it stays `pending`. */
+export function rejectUser(db: AppDb, by: Actor, userId: string, reason?: string): void {
+  db.transaction((tx) => {
+    const target = tx.select({ approvalStatus: user.approvalStatus, banned: user.banned }).from(user).where(eq(user.id, userId)).get();
+    if (!target) throw notFound();
+    if (target.approvalStatus === "pending" && target.banned === true) throw new ApiError(409, "invalid_request_error", "already_rejected", "This account was already rejected.");
+    if (target.approvalStatus !== "pending") throw new ApiError(409, "invalid_request_error", "not_pending", "Only a pending account can be rejected.");
+    tx.update(user).set({ banned: true, banReason: reason ?? null, banExpires: null }).where(eq(user.id, userId)).run();
+    tx.delete(session).where(eq(session.userId, userId)).run();
+    record(tx, by, "user.reject", userId, { reason: reason ?? null });
   });
 }
 

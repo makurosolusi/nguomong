@@ -1,10 +1,11 @@
+import type { ApprovalStatus } from "../../../../shared/approval";
 import { hasRole, type Role } from "../../../../shared/roles";
 
 export interface PolicyActor { id: string; role: Role }
-export interface PolicyTarget { id: string; role: Role; banned: boolean }
-export type RowAction = "ban" | "unban" | "delete";
+export interface PolicyTarget { id: string; role: Role; banned: boolean; /** Missing = approved. */ approvalStatus?: ApprovalStatus }
+export type RowAction = "ban" | "unban" | "delete" | "approve" | "reject";
 /** Why an action is unavailable; the UI maps it to a tooltip. */
-export type DenyReason = "self" | "elevated" | "alreadyBanned" | "notBanned";
+export type DenyReason = "self" | "elevated" | "alreadyBanned" | "notBanned" | "notPending";
 export type Verdict = { allowed: true } | { allowed: false; reason: DenyReason };
 
 /** Client mirror of the server's `canManage` (src/server/guards/policy.ts); the server stays the authority. */
@@ -20,7 +21,14 @@ export function rowVerdicts(actor: PolicyActor, target: PolicyTarget): Record<Ro
     const reason = policy ?? state;
     return reason ? { allowed: false, reason } : { allowed: true };
   };
-  return { ban: gate(target.banned ? "alreadyBanned" : null), unban: gate(target.banned ? null : "notBanned"), delete: gate(null) };
+  const waiting = target.approvalStatus === "pending";
+  return {
+    ban: gate(target.banned ? "alreadyBanned" : null),
+    unban: gate(target.banned ? null : "notBanned"),
+    delete: gate(null),
+    approve: gate(waiting ? null : "notPending"),
+    reject: gate(!waiting ? "notPending" : target.banned ? "alreadyBanned" : null),
+  };
 }
 
 /** Only a super_admin may pick the role of a new account. */

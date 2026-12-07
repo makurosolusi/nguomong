@@ -11,7 +11,7 @@ import type { Mailer } from "./mailer";
 /** Header the holder sets from our own client-IP logic; the only one better-auth may read (it trusts X-Forwarded-For by default). */
 export const CLIENT_IP_HEADER = "x-ngm-client-ip";
 
-export type AuthBuildConfig = Partial<Pick<AppConfig, "trustProxy">> & Pick<AppConfig, "baseUrl" | "trustedOrigins" | "googleClientId" | "googleClientSecret" | "disableSignup" | "rateLimitEnabled">;
+export type AuthBuildConfig = Partial<Pick<AppConfig, "trustProxy" | "requireApproval">> & Pick<AppConfig, "baseUrl" | "trustedOrigins" | "googleClientId" | "googleClientSecret" | "disableSignup" | "rateLimitEnabled">;
 
 export interface AuthBuildDeps {
   secret: string;
@@ -36,7 +36,7 @@ export function buildAuth(cfg: AuthBuildConfig, db: AppDb, deps: AuthBuildDeps) 
   const mail = (kind: "verify-email" | "reset-password", subject: string) => async (d: { user: { id: string; email: string }; url: string }) => {
     await deps.mailer.send({ to: d.user.email, subject, kind, url: d.url, userId: d.user.id });
   };
-  const hooks = claimHooks(deps.claim, { disableSignup: cfg.disableSignup });
+  const hooks = claimHooks(deps.claim, { disableSignup: cfg.disableSignup, requireApproval: cfg.requireApproval ?? true });
 
   return betterAuth({
     secret: deps.secret,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { APPROVAL_STATUSES } from "./approval";
 import { ROLES } from "./roles";
 
 /** Lifecycle of the instance owner claim (PLAN/phase-2-design.md §1, "Claim state machine"). */
@@ -15,6 +16,7 @@ export const SessionUserSchema = z.object({
   email: z.string(),
   image: z.string().nullable().optional(),
   role: z.enum(ROLES),
+  approvalStatus: z.enum(APPROVAL_STATUSES),
   locale: z.string().nullable().optional(),
   theme: z.enum(THEMES).nullable().optional(),
 });
